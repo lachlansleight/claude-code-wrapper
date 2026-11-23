@@ -1,12 +1,13 @@
-// Sultana assembly viewer. Loads ../out/viewer/manifest.json (written by
-// sultana_body.py) and steps through the assembly.
+// Sultana assembly viewer. Loads data/manifest.json (written next to this page
+// by sultana_body.py) and steps through the assembly. Serve this folder with
+// any static server, e.g. `npx http-server .`.
 
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { STLLoader } from "three/addons/loaders/STLLoader.js";
 import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
 
-const DATA = "../out/viewer/";
+const DATA = "data/";
 const SHELLS = new Set(["bezel", "back_shell"]);
 const MOVE_SECONDS = 0.9;
 
@@ -65,15 +66,17 @@ async function load() {
     manifest = await res.json();
   } catch (err) {
     showError(
-      `Couldn't load <code>out/viewer/manifest.json</code> (${err.message}).<br><br>` +
-      `Export the model and serve this folder:<br><code>cd cad && .venv/bin/python sultana_body.py --serve</code><br>` +
-      `then open <code>http://127.0.0.1:8765/viewer/</code>. Opening the HTML file directly won't work.`);
+      `Couldn't load <code>data/manifest.json</code> (${err.message}).<br><br>` +
+      `Export the model first (<code>cd cad && .venv/bin/python sultana_body.py</code>), then serve this ` +
+      `folder: <code>cd cad/viewer && npx http-server .</code>. Opening the HTML file directly won't work.`);
     return;
   }
   state.manifest = manifest;
   const loader = new STLLoader();
+  // each export gets fresh mesh URLs, so a server's cache can't show old parts
+  const version = encodeURIComponent(manifest.generated);
   await Promise.all(manifest.parts.map(async (info) => {
-    const geo = await loader.loadAsync(DATA + info.file);
+    const geo = await loader.loadAsync(`${DATA}${info.file}?v=${version}`);
     const creased = toCreasedNormals(geo, THREE.MathUtils.degToRad(35));
     const hardware = info.group === "hardware";
     const material = new THREE.MeshStandardMaterial({
@@ -247,6 +250,10 @@ function buildPanel() {
     chip(r.back_shell_slide_on === "clear" ? "back shell slides on" : "back shell blocked", r.back_shell_slide_on === "clear");
     if ("display_module_in" in r) {
       chip(r.display_module_in === "clear" ? "display goes in" : "display blocked", r.display_module_in === "clear");
+    }
+    if ("back_shell_loading" in r) {
+      const ok = r.back_shell_loading === "clear";
+      chip(ok ? "shell parts go in and stay" : `${r.back_shell_loading.length} loading problems`, ok);
     }
   } else {
     chips.push(`<span class="chip">checks skipped (--quick)</span>`);

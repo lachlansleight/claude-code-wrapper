@@ -1,8 +1,9 @@
 """Export the model for the assembly viewer (viewer/index.html).
 
-Writes out/viewer/parts/<name>.stl for every part (printed, bought and
-fasteners) and out/viewer/manifest.json with each part's label, colour and
-group, the assembly steps, and the explode directions.
+Writes viewer/data/parts/<name>.stl for every part (printed, bought and
+fasteners) and viewer/data/manifest.json with each part's label, colour and
+group, the assembly steps, and the explode directions. The viewer folder is
+then self-contained: serve it with any static server (`npx http-server .`).
 
 A step is a list of moves. Each move takes some parts from an offset `from`
 to an offset `to` (world mm, relative to the assembled position), so a part
@@ -24,7 +25,10 @@ LABELS = {
     "back_shell": "Back shell",
     "carrier_front": "Front carrier (P1)",
     "carrier_back": "Motor plate (P2)",
-    "motor_strap": "Motor strap",
+    "motor_strap": "Ear straps (two pieces)",
+    "pd_clamp": "PD board clamp (fork)",
+    "speaker_clamp": "Speaker clamp",
+    "pinion_7t": "Brass pinion, 0.3 module, 7 teeth",
     "gear_left": "Left gear, on the X27 shaft",
     "gear_right": "Right gear, on the bearing",
     "arm_left": "Left arm",
@@ -45,6 +49,9 @@ COLOURS = {
     "carrier_front": "#7fb3d5",
     "carrier_back": "#5d9cc9",
     "motor_strap": "#4a86b5",
+    "pd_clamp": "#8e6cc0",
+    "speaker_clamp": "#86a8c8",
+    "pinion_7t": "#c9a227",
     "gear_left": "#7ee0c3",
     "gear_right": "#6fd3b5",
     "arm_left": "#7ee0c3",
@@ -67,6 +74,14 @@ def label_for(name: str) -> str:
         return f"M2×4 machine screw into a board standoff ({name[-1]})"
     if name.startswith("screw_m2x5_post"):
         return f"M2×5 self-tapping screw into a post ({name[-1]})"
+    if name.startswith("washer_m2"):
+        return f"M2 washer under a standoff screw ({name[-1]})"
+    if name.startswith("screw_m2x6_strap"):
+        return f"M2×6 self-tapping screw, ear strap ({name[-1]})"
+    if name.startswith("screw_m2x6_pd"):
+        return f"M2×6 self-tapping screw, PD clamp ({name[-1]})"
+    if name.startswith("screw_m2x6_speaker"):
+        return f"M2×6 countersunk self-tapping screw, speaker clamp ({name[-1]})"
     if name.startswith("magnet_bezel"):
         return f"5×1.5 mm magnet in the bezel ({name[-1]})"
     if name.startswith("magnet_back"):
@@ -77,7 +92,7 @@ def label_for(name: str) -> str:
 def colour_for(name: str) -> str:
     if name in COLOURS:
         return COLOURS[name]
-    if name.startswith("screw_"):
+    if name.startswith(("screw_", "washer_")):
         return "#9aa0a6"
     if name.startswith("magnet_"):
         return "#8d99ae"
@@ -87,7 +102,7 @@ def colour_for(name: str) -> str:
 def group_for(name: str, printed) -> str:
     if name in printed:
         return "printed"
-    if name.startswith(("screw_", "magnet_", "bearing_")):
+    if name.startswith(("screw_", "washer_", "magnet_", "bearing_")):
         return "hardware"
     return "bought"
 
@@ -110,7 +125,10 @@ def steps_for(m, names):
 
     back = world((0, 1, 0))       # body +Y: from behind
     front = _mul(back, -1)
+    up = (0.0, 0.0, 1.0)
     zero = (0.0, 0.0, 0.0)
+    n = m.back_n
+    inward = world((-n.X, -n.Y, -n.Z))  # away from the back flat, into the shell
     _, (ux, uz) = m.usb_mouth()
     usb_out = world((ux, 0, uz))
 
@@ -133,9 +151,14 @@ def steps_for(m, names):
     board_bench = _mul(back, 70)
     motor_bench = _mul(back, 75)
     shell_bench = _mul(back, 135)
-    shell_parts = ["back_shell", *pick("magnet_back"), "port_board", "led_ring", "speaker"]
-    motor_parts = ["carrier_back", "x27", "motor_strap", "vid6606_board", "gear_left"]
-    module = ["display_board", "usb_plug_keepout", "carrier_front", *pick("screw_m2x4_standoff")]
+    shell_parts = ["back_shell", *pick("magnet_back"), "led_ring", "speaker", "speaker_clamp",
+                   *pick("screw_m2x6_speaker"), "port_board", "pd_clamp", *pick("screw_m2x6_pd")]
+    motor_parts = ["carrier_back", "x27", "pinion_7t", "motor_strap", *pick("screw_m2x6_strap"),
+                   "vid6606_board", "gear_left"]
+    module = ["display_board", "usb_plug_keepout", "carrier_front", *pick("washer_m2"), *pick("screw_m2x4_standoff")]
+
+    def at(base, *offs):
+        return _add(base, *offs)
     unlocked = (-twist, -twist)
 
     steps = [
@@ -156,10 +179,11 @@ def steps_for(m, names):
         },
         {
             "title": "Front carrier onto the board",
-            "text": "Lay the front carrier on the board's three brass standoffs and fix it with M2×4 machine screws. "
-                    "The holes are slots, to take up error in the standoff positions, and the heads sit in "
-                    "counterbores below the gears. The board and carrier are now one module.",
+            "text": "Lay the front carrier on the board's three brass standoffs and fix it with M2×4 machine screws, "
+                    "an M2 washer under each head. The holes are slots, to take up error in the standoff positions, "
+                    "and the heads sit in counterbores below the gears. The board and carrier are now one module.",
             "moves": [mv(["carrier_front"], _add(board_bench, _mul(back, 35)), board_bench, unlocked),
+                      mv(pick("washer_m2"), _add(board_bench, _mul(back, 18)), board_bench, unlocked),
                       mv(pick("screw_m2x4_standoff"), _add(board_bench, _mul(back, 25)), board_bench, unlocked)],
         },
         {
@@ -181,12 +205,18 @@ def steps_for(m, names):
         },
         {
             "title": "Motor plate, on the bench",
-            "text": "Push the X27 into the motor plate's sleeve and put the strap over its rear pegs. Wire it to "
-                    "the VID6606 board and stick that on with foam tape. Power it, drive the X27 into its end "
-                    "stop, then press the left gear onto the shaft with its stub pointing where home should be.",
+            "text": "Press the brass pinion onto the X27's shaft, flush with its end, with a drop of retaining "
+                    "compound (Loctite 603 or 638) or thin CA. Push the X27 into the motor plate's sleeve, its two "
+                    "ears in the notches, then put a strap over each ear's rear peg and screw it to its post (M2×6). "
+                    "Wire the X27 to the VID6606 board and stick that on with foam tape. Power it and drive the X27 "
+                    "into its end stop. Fill the left gear's hex pocket with epoxy and press the gear onto the "
+                    "pinion with its stub pointing where home should be; let it cure before going on.",
             "moves": [mv(["carrier_back"], motor_bench, motor_bench),
-                      mv(["x27"], _add(motor_bench, _mul(back, 30)), motor_bench),
-                      mv(["motor_strap"], _add(motor_bench, _mul(back, 40)), motor_bench),
+                      mv(["x27"], _add(motor_bench, _mul(back, 30)), _add(motor_bench, _mul(back, 30))),
+                      mv(["pinion_7t"], _add(motor_bench, _mul(back, 30), _mul(front, 20)), _add(motor_bench, _mul(back, 30))),
+                      mv(["x27", "pinion_7t"], _add(motor_bench, _mul(back, 30)), motor_bench),
+                      mv(["motor_strap"], _add(motor_bench, _mul(back, 22)), motor_bench),
+                      mv(pick("screw_m2x6_strap"), _add(motor_bench, _mul(back, 30)), motor_bench),
                       mv(["vid6606_board"], _add(motor_bench, _mul(back, 35)), motor_bench),
                       mv(["gear_left"], _add(motor_bench, _mul(front, 30)), motor_bench)],
         },
@@ -198,15 +228,27 @@ def steps_for(m, names):
         },
         {
             "title": "Back shell, on the bench",
-            "text": ("Magnets into the back shell's pads, the " if pick("magnet_back") else "The ") +
-                    "PD board into the sleeve at the back, the LED ring "
-                    "onto the floor with its LEDs down in the windows, and the speaker face down on the ring. "
-                    "Then wire across: PD board 5 V and GND to the capacitor, the VID6606, the LED ring (through "
-                    "the diode) and the USB-C plug; its D+ and D- to the plug; LED data to GPIO12; the speaker to J10.",
+            "text": ("Magnets into the back shell's pads. " if pick("magnet_back") else "") +
+                    "Drop the LED ring onto the floor inside its low wall, LEDs down in the windows, and the speaker "
+                    "face down on the ring on a ring of thin foam tape. Lay the clamp over the back half of the "
+                    "speaker's rim and screw it into the three posts with countersunk M2×6s. Put the PD board's "
+                    "USB-C receptacle into the opening in the back, slide the fork down the board until it stops "
+                    "on the receptacle, and screw it to the two posts beside the receptacle (M2×6). Then wire "
+                    "across: PD board 5 V and GND to the capacitor, the VID6606, the LED ring (through the diode) "
+                    "and the USB-C plug; its D+ and D- to the plug; LED data to GPIO12; the speaker to J10.",
             "moves": [mv(["back_shell"], shell_bench, shell_bench),
-                      mv(pick("magnet_back"), _add(shell_bench, _mul(front, 25)), shell_bench),
-                      mv(["port_board"], _add(shell_bench, _mul(front, 45)), shell_bench),
-                      mv(["led_ring", "speaker"], _add(shell_bench, _mul(front, 55)), shell_bench)],
+                      mv(pick("magnet_back"), at(shell_bench, _mul(front, 25)), shell_bench),
+                      mv(["led_ring"], at(shell_bench, _mul(front, 50), _mul(up, 10)), at(shell_bench, _mul(up, 10))),
+                      mv(["led_ring"], at(shell_bench, _mul(up, 10)), shell_bench),
+                      mv(["speaker"], at(shell_bench, _mul(front, 50), _mul(up, 12)), at(shell_bench, _mul(up, 12))),
+                      mv(["speaker"], at(shell_bench, _mul(up, 12)), shell_bench),
+                      mv(["speaker_clamp"], at(shell_bench, _mul(front, 45), _mul(up, 15)), at(shell_bench, _mul(up, 15))),
+                      mv(["speaker_clamp"], at(shell_bench, _mul(up, 15)), shell_bench),
+                      mv(pick("screw_m2x6_speaker"), at(shell_bench, _mul(up, 18)), shell_bench),
+                      mv(["port_board"], at(shell_bench, _mul(front, 40), _mul(inward, 8)), at(shell_bench, _mul(inward, 8))),
+                      mv(["port_board"], at(shell_bench, _mul(inward, 8)), shell_bench),
+                      mv(["pd_clamp"], at(shell_bench, _mul(inward, 28)), shell_bench),
+                      mv(pick("screw_m2x6_pd"), at(shell_bench, _mul(inward, 30)), shell_bench)],
         },
         {
             "title": "Slide the back shell on",
@@ -250,8 +292,7 @@ def explode_for(steps, names):
     return out
 
 
-def export_viewer(m, parts, bought, report, out: Path):
-    vdir = out / "viewer"
+def export_viewer(m, parts, bought, report, vdir: Path):
     pdir = vdir / "parts"
     pdir.mkdir(parents=True, exist_ok=True)
     for old in pdir.glob("*.stl"):

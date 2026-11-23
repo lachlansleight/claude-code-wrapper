@@ -29,13 +29,18 @@ parts as placeholders, and every screw, magnet and the bearing.
 
 ## Assembly viewer
 
+Every export also writes the viewer's data to `viewer/data/`, so the `viewer/`
+folder is self-contained. Serve it with any static server:
+
 ```bash
-.venv/bin/python sultana_body.py --serve
+cd viewer && npx http-server . -c-1
 ```
 
-That exports as usual, then serves the viewer at http://127.0.0.1:8765/viewer/.
-It steps through the assembly one operation at a time, with each part sliding
-in along the direction it actually goes in. You get:
+(`-c-1` turns off caching, so a reload picks up a fresh export.)
+
+Then open the address it prints. The viewer steps through the assembly one
+operation at a time, with each part sliding in along the direction it actually
+goes in. You get:
 
 - **Steps:** arrow keys or the buttons step through; click a step to play it.
 - **Explode:** a slider that pulls everything apart along its assembly direction.
@@ -43,9 +48,8 @@ in along the direction it actually goes in. You get:
 - **Parts list:** every part by name, with a checkbox to hide it. Click a part,
   in the list or the 3D view, to see its name and the step it goes in at.
 
-The viewer loads three.js from a CDN, so it needs a network connection. It
-reads `out/viewer/`, which every export rewrites, so after changing a parameter
-re-export and reload.
+The viewer loads three.js from a CDN, so it needs a network connection. After
+changing a parameter, re-export and reload; the server can keep running.
 
 Override any parameter on the command line:
 
@@ -81,6 +85,10 @@ The ones you'll most likely want:
 | `gear_module`, `gear_teeth`, `pivot_z` | Gear size and pivot height; pivot spacing is module × teeth. |
 | `snap_angles`, `snap_t`, `snap_len`, `snap_engage`, `snap_hold_deg` | Where the catches sit, how stiff they are, how far they hook, and how hard they hold. |
 | `lock_angles`, `lock_twist_deg`, `lock_draw`, `lug_bearing` | The display module's twist-lock: where the legs sit, how far it turns, how much the ramp pulls it in, and how much the lugs grip. |
+| `posts` | The three posts between the carriers. Keep their screws out from under the X27, which goes on first. |
+| `strap_posts` | Where each X27 ear strap screws down, in the motor's own frame. |
+| `clamp_arc`, `clamp_post_angles` | The arc of speaker rim the speaker clamp covers, and its three posts. Only the back-right half has room for it. |
+| `pd_post_u`, `pd_post_gap` | The PD clamp's two posts, either side of the receptacle. |
 
 The rest (clearances, magnets, post positions, bought-part sizes) are in
 `Params` with a comment each.
@@ -89,30 +97,46 @@ The rest (clearances, magnets, post positions, bought-part sizes) are in
 
 Every run prints a JSON report (also saved as `out/report.json`):
 
-- **interference_mm3**: overlapping parts, including the bought-part placeholders.
-- **arm_travel**: the gears and arms rotated to both ends of `arm_travel_deg`, against everything else.
-- **back_shell_slide_on**: whether the back shell can slide on from behind without hitting anything inside.
+- **interference_mm3**: overlapping parts, including the bought-part placeholders,
+  screws and washers. Only parts that are meant to touch (a gear and its arm, say)
+  are skipped.
+- **arm_travel**: the gears and arms swept across `arm_travel_deg` every 5°, against everything else.
+- **back_shell_slide_on**: whether the back shell, with everything already fitted
+  in it, can slide on from behind without hitting anything inside.
 - **display_module_in**: the display module (board, USB plug, front carrier and its screws), turned to the twist-lock's start angle, pushed into the bezel from behind and then turned home, checked against the bezel at each step.
+- **back_shell_loading**: the back shell's bench work in order. The LED ring,
+  speaker and speaker clamp drop in from above; the PD board and its clamp slide
+  along the board. Each is checked against what's already there. Then the PD board
+  is pushed every way with its clamp on, to check nothing lets it move more than 0.4 mm.
 - **torque**: mass, centre of mass and inertia of each gear + arm from the actual geometry, the torque the X27 needs (gravity at the worst angle plus inertia at `accel_limit_dps2`), and the margin against the X27 datasheet.
 
-A clean run reports `none`, `clear`, `clear`, `clear`.
+A clean run reports `none` and then `clear` for the other four.
 
-The overlap check only looks at parts where they end up. The two path checks
-cover the moves that need room on the way in. Anything else that has to pass
-something during assembly isn't checked, so step through the viewer for that.
+`notes` lists anything the model adjusted for you. The front carrier, motor
+plate and straps come within half a millimetre of the speaker, so the model
+trims them to keep 0.4 mm clear of it and its clamp, and says how much it took
+(a few mm³ at the defaults). A big number there means a parameter change has
+pushed something into the speaker.
+
+The overlap check only looks at parts where they end up. The path checks cover
+the moves that need room on the way in. Screwdriver access and wiring aren't
+checked, so step through the viewer for those.
 
 ## Parts
 
 Printed (STLs in `out/`): `bezel`, `back_shell`, `carrier_front`,
-`carrier_back`, `motor_strap`, `gear_left`, `gear_right`, `arm_left`,
-`arm_right`.
+`carrier_back`, `motor_strap` (two small straps in one file), `gear_left`,
+`gear_right`, `arm_left`, `arm_right`, `pd_clamp`, `speaker_clamp`.
 
 Bought:
 
 - Waveshare ESP32-S3-Touch-LCD-1.85
 - X27.168 gauge stepper (the `.168` has the internal end stop the firmware homes against)
+- Brass pinion for the X27's shaft: 0.3 module, 7 teeth, 0.98 mm bore (2.63 mm
+  OD, 2.95 mm long), with Loctite 603 or 638 (or thin CA) to fix it to the shaft
+  and epoxy to fix it into the left gear
 - VID6606 stepper driver on an SOP-28 to DIP adapter, with 2 × 100 nF and 22 µF
-- Adafruit USB Type C Power Delivery Dummy, I2C or Switchable (HUSB238, ADA5991), switches set to 5 V; skip its terminal block
+- Adafruit USB Type C Power Delivery Dummy, I2C or Switchable (HUSB238, ADA5991), switches set to 5 V; leave its terminal block off
 - Short right-angle USB-C plug pigtail (USB 2.0 data + power) into the Waveshare board
 - 8 × WS2812B ring, 32 mm OD (e.g. https://www.amazon.co.uk/dp/B0BPN2DFL5)
 - 1N4001 (or any silicon diode) for the LED ring's supply, see wiring
@@ -120,11 +144,17 @@ Bought:
 - Speaker: Adafruit 1890 mini metal speaker (28 mm × 4.5 mm, 8 Ω, 0.25 W
   rated, 0.5 W max, wire leads); for a different one, set `speaker_size`. The
   board's amplifier can push about 1.3 W, several times what this speaker takes:
-  turn the board's volume trimmer well down and cap the volume in firmware
+  turn the board's volume trimmer well down and cap the volume in firmware.
+  Thin double-sided foam tape to seat it on the LED ring
 - MR105ZZ ball bearing (5 × 10 × 4 mm, metal shields rather than rubber seals,
   which drag) for the right gear; set `bearing=false` to use a plain printed pin
-- M2 screws: 3 × M2×4 machine screws into the board's brass standoffs; 3 × M2×5
-  self-tapping into the carrier posts
+- M2 screws, all pan head unless noted:
+  - 3 × M2×4 machine screws into the board's brass standoffs, each with an M2
+    washer (DIN 125, 5 mm OD) under the head
+  - 3 × M2×5 self-tapping, motor plate onto the carrier posts
+  - 2 × M2×6 self-tapping, X27 ear straps
+  - 2 × M2×6 self-tapping, PD board clamp
+  - 3 × M2×6 countersunk self-tapping, speaker clamp
 
 ## Wiring
 
@@ -165,21 +195,31 @@ The viewer animates these same steps.
 1. Lay the bezel face down.
 2. Plug the right-angle USB-C into the display board. Do this first: once the
    board is in the bezel there's no room to get it in.
-3. Screw `carrier_front` to the board's three brass standoffs (M2×4). The heads
-   sit in counterbores, below the gears. Board and carrier are now one module.
+3. Screw `carrier_front` to the board's three brass standoffs (M2×4, a washer
+   under each head). The heads sit in counterbores, below the gears. Board and
+   carrier are now one module.
 4. Line the carrier's three legs up with the slots in the bezel's back edge,
    push the module in glass first, and turn it 15° clockwise (looking from
    behind) until it stops. The lugs ride up a ramp in the groove and pull the
    glass down onto the face lip.
 5. Press the bearing into `gear_right` and push it onto the pin.
-6. On the bench: the X27 into `carrier_back`'s sleeve, `motor_strap` over its
-   rear pegs, the VID6606 board on with foam tape. Power it, drive the X27 into
-   its end stop, then press `gear_left` onto the shaft with its stub at the
-   angle you want as home. Ream the gear bore to 1.0 mm first; it prints
-   undersize on purpose.
+6. On the bench: press the brass pinion onto the X27's shaft, flush with its
+   end, with Loctite 603/638 or thin CA. Push the X27 into `carrier_back`'s
+   sleeve with its two ears in the notches, put a strap over each ear's rear peg
+   and screw it to its post (M2×6). Stick the VID6606 board on with foam tape
+   and wire it up. Power it and drive the X27 into its end stop. Fill
+   `gear_left`'s hex pocket with epoxy and press the gear onto the pinion with
+   its stub at the angle you want as home; let it cure. The pinion's teeth key
+   it into the epoxy, so it can't spin the way glue on a smooth shaft can.
 7. Slide that plate onto the three posts so the gears mesh, and screw it down (M2×5).
-8. On the bench: the PD board, the LED ring (LEDs down into the windows) and
-   the speaker into the back shell. Wire everything.
+8. On the bench, into the back shell: drop the LED ring onto the floor inside
+   its low wall, LEDs down into the windows, then the speaker face down on the
+   ring on thin foam tape. Lay `speaker_clamp` over the back half of the
+   speaker's rim and screw it into its three posts (countersunk M2×6). The
+   front carrier and motor plate stop the other half lifting once the shell is
+   on. Put the PD board's receptacle into the opening in the back, slide
+   `pd_clamp` down the board until it stops on the receptacle's inner end, and
+   screw it to the two posts beside the receptacle (M2×6). Wire everything.
 9. Slide the back shell on from behind until the three catches click.
 10. Push the arms through the slots into the gear stubs.
 
@@ -217,11 +257,18 @@ update `Params` before printing anything that matters:
   component height (`standoff_len`).
 - The right-angle USB-C plug envelope (`usb_plug_*`). Use a slim plug; a bulky
   overmould won't fit between the board's edge and the shell.
-- X27 peg positions on `motor_strap`.
-- The HUSB238 board's size without its terminal block.
-- Press fits (`bearing_fit`, `bearing_pin_fit`, `x27_bore_d`, `tongue_fit`)
+- The X27's mounting ears (position and size) and rear pegs, which the sleeve
+  notches and straps fit. Try the X27 in a printed `carrier_back` first.
+- The speaker as a plain 28 × 4.5 mm cylinder. The clamp presses its rim between
+  10 and 14 mm radius; if the real speaker's magnet cup stands proud of its rim,
+  raise `speaker_size`'s height to the cup and check the clamp still reaches the rim.
+- The brass pinion's hex pocket in `gear_left` (`pinion_pocket_af`): it only
+  needs to be loose enough for epoxy around the teeth.
+- Press fits (`bearing_fit`, `bearing_pin_fit`, `tongue_fit`)
   depend on your printer; print a test gear first.
 - The twist-lock's grip (`lock_draw`, `lug_bearing`) and the snap catches'
   hold: print the bezel and front carrier and try them before the rest.
 
-Nothing here has been printed yet.
+Printed so far: the shells, carriers and gears from an earlier revision; the
+twist-lock works. The washers, ear straps, speaker clamp, PD clamp and pinion
+pocket are new and untested.

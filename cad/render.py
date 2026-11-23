@@ -25,6 +25,9 @@ COLOURS = {
     "vid6606_board": "#2a9d8f",
     "led_ring": "#e63946",
     "speaker": "#495057",
+    "speaker_clamp": "#86a8c8",
+    "pd_clamp": "#8e6cc0",
+    "pinion_7t": "#c9a227",
 }
 SHELLS = ("bezel", "back_shell")
 OUTSIDE = ("bezel", "back_shell", "arm_left", "arm_right", "display_board")

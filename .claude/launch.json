@@ -3,8 +3,8 @@
   "configurations": [
     {
       "name": "cad-viewer",
-      "runtimeExecutable": "cad/.venv/bin/python",
-      "runtimeArgs": ["-m", "http.server", "8765", "--bind", "127.0.0.1", "--directory", "cad"],
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["--yes", "http-server", "cad/viewer", "-p", "8765", "-a", "127.0.0.1", "-c-1"],
       "port": 8765
     }
   ]

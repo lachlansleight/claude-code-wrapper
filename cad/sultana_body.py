@@ -5,7 +5,6 @@
     .venv/bin/python sultana_body.py --set sphere_d=70 face_tilt_deg=15
     .venv/bin/python sultana_body.py --render             # also write PNG previews
     .venv/bin/python sultana_body.py --min-sphere         # smallest sphere that fits everything
-    .venv/bin/python sultana_body.py --serve              # export, then serve the assembly viewer
     .venv/bin/python sultana_body.py --list               # print every parameter
 
 Every dimension lives in `Params`. Change a default there, or override it on
@@ -18,13 +17,14 @@ bezel          the front: face lip, glass seat, BOOT/RST pinholes, and the
 carrier_front  (P1) screws to the board's brass standoffs. Its three legs carry
                the twist-lock lugs; it also carries the right gear's pin and three
                posts to P2.
-carrier_back   (P2) holds the X27.168 in a sleeve (motor_strap closes it).
+carrier_back   (P2) holds the X27.168 in a sleeve; two straps (motor_strap) clamp its ears.
 gear_left/right  involute gears, each with a stub that reaches out to just
-               inside the shell. gear_left sits on the X27 shaft.
+               inside the shell. gear_left is epoxied onto a brass pinion pressed
+               on the X27 shaft; gear_right turns on a bearing.
 arm_left/right plug into the stubs from outside, through slots in the back shell.
-back_shell     slides on from behind. The arms then lock it in place (the slots
-               are closed), and two magnets at the bottom keep it snug.
-               Carries the back port, the base LEDs and the speaker.
+back_shell     slides on from behind and is held by three snap catches. Carries
+               the back port (PD board, held by pd_clamp), the LED ring and the
+               speaker (held by speaker_clamp).
 
 Frames
 ------
@@ -35,8 +35,8 @@ World frame: the body rotated about X so the face tilts up by face_tilt_deg.
 The bottom flat, the LED ring and a bottom speaker are built in world coordinates.
 
 Bought parts (display board, X27.168, port board, VID6606 board, LED ring,
-speaker) are simple placeholders taken from their drawings, so the fit checks
-mean something. They go into the STEP assembly but not the STLs.
+speaker, pinion) are simple placeholders taken from their drawings, so the fit
+checks mean something. They go into the STEP assembly but not the STLs.
 """
 
 from __future__ import annotations
@@ -54,10 +54,12 @@ from build123d import (
     Box,
     Circle,
     Compound,
+    Cone,
     Cylinder,
     Plane,
     Polygon,
     Pos,
+    Rectangle,
     Rot,
     Sphere,
     Vector,
@@ -126,12 +128,13 @@ class Params:
     magnet_angles: tuple = (250.0, 290.0)
 
     # --- Carrier plates ---------------------------------------------------
-    p1_t: float = 2.0
+    p1_t: float = 2.5               # thick enough for washer counterbores with a floor under them
     p2_t: float = 1.6
     gear_gap_front: float = 0.4     # P1 back face to gear front face
     gear_gap_back: float = 1.0      # gear back face to P2 (X27 shaft collar needs >= 0.8)
     post_d: float = 5.0             # P1-to-P2 posts (M2 screws through P2)
-    posts: tuple = (0.0, 14.0, -20.0, -10.0, 20.0, -10.0)  # x,z pairs, relative to (0, pivot_z)
+    posts: tuple = (0.0, 14.0, -24.0, -17.0, 20.0, -10.0)  # x,z pairs, relative to (0, pivot_z); keep the
+                                    # left one out from under the X27, whose housing covers its screw
     # The display module (board + front carrier) twist-locks into the bezel: lugs on
     # three legs of the front carrier go in through slots in the bezel's back edge,
     # then turn along a groove whose ramp pulls the glass down onto the face lip.
@@ -147,7 +150,8 @@ class Params:
     screw_pilot_d: float = 1.7      # M2 self-tapping into PLA
     screw_clear_d: float = 2.3
     screw_head: tuple = (3.8, 1.3)  # M2 pan head: diameter, height
-    counterbore: tuple = (4.3, 1.4) # P1's screw heads sit below its back face, clear of the gears
+    washer: tuple = (5.0, 0.3)      # M2 washer (DIN 125) under the standoff screws: OD, thickness. P1's
+                                    # counterbores fit it with the head below P1's back face, clear of the gears
 
     # --- Gears ----------------------------------------------------------------
     gear_module: float = 1.0
@@ -155,7 +159,11 @@ class Params:
     gear_t: float = 4.0
     gear_backlash: float = 0.15
     pivot_z: float = 4.0            # pivot height in the face plane (body frame)
-    x27_bore_d: float = 0.95        # gear on the 1 mm X27 shaft (print undersize, ream to fit)
+    # The left gear doesn't grip the X27's smooth 1 mm shaft itself: a brass pinion is pressed
+    # (and Loctited) onto the shaft, and epoxy locks it into a hex pocket in the gear's back face.
+    pinion: tuple = (2.63, 2.95)    # 0.3 module 7-tooth brass pinion, 0.98 mm bore: OD, length
+    pinion_pocket_af: float = 3.4   # hex pocket across flats; the gap fills with epoxy
+    x27_bore_d: float = 1.1         # centring bore through the rest of the gear (clearance)
     pin_d: float = 3.0              # without a bearing, the other gear runs on a printed pin from P1
     pin_clear: float = 0.3
     bearing: bool = True            # run gear_right on a 5x10x4 ball bearing (MR105ZZ) instead
@@ -191,17 +199,42 @@ class Params:
     x27_collar_h: float = 2.2       # the 2 mm collar at the shaft root
     x27_rear_h: float = 4.4         # pins and pegs behind the housing
     x27_peg_d: float = 1.85
+    x27_ears: tuple = (6.0, 13.5, 2.35)    # mounting bosses, full housing height: along, across (+-) from the shaft, radius
+    x27_pins: tuple = (2.19, 9.81, 11.43)  # rear solder pins at along = a or b, across = +-c
     sleeve_wall: float = 1.2
     sleeve_h: float = 5.0
+    # Each ear is clamped to the plate by a small strap: its rear peg goes through one end,
+    # an M2 x 6 through the other into a post fused to the sleeve. The peg stops the strap
+    # turning. The upper post sits toward the shaft to stay inside the shell.
+    strap_w: float = 4.0            # strap width, narrow enough to pass between the rear pins
+    strap_t: float = 1.6
+    strap_posts: tuple = (6.0, 18.8, -1.4, -17.6)  # (along, across) of the +across ear's post, then the -across ear's
+    strap_post_d: float = 5.0
 
     # --- Back port ----------------------------------------------------------
     port: str = "pd"                # "pd": Adafruit HUSB238 switchable (ADA5991); "fpc": USB-C extension socket
-    pd_size: tuple = (20.3, 29.1, 6.0)   # w, l, t without the terminal block
+    # ADA5991 layout from Adafruit's STEP, terminal block left off. Each box is
+    # (u0, u1, v0, v1, i0, i1): u across the width from its centre line, v up from the
+    # PCB's underside, i in from the USB end of the PCB.
+    pd_pcb: tuple = (-10.16, 10.16, 0.0, 1.57, 0.0, 27.81)
+    pd_usbc: tuple = (-4.46, 4.48, 0.57, 4.77, -1.12, 6.78)  # mid-mount, overhangs the PCB end
+    pd_tall: tuple = (-9.52, -4.57, 1.57, 4.53, 8.55, 14.55,   # STEMMA QT
+                      1.46, 9.46, 1.57, 4.09, 10.64, 19.84)     # DIP switch
+    pd_small_h: float = 1.0         # everything else on the top side
+    # The PD board is held by a forked plate that slides down the board until it meets the
+    # receptacle's inner end (everything else on the board is lower), then screws into two
+    # posts on the back wall, one each side of the receptacle: plug force goes into the
+    # posts, not the internals.
+    pd_clamp_t: float = 1.6
+    pd_post_u: float = 0.0          # the posts' height along the board's width (0 = level with the receptacle)
+    pd_post_d: float = 5.0
+    pd_post_gap: float = 0.4        # between each post and the board / receptacle
+    pd_slot_clear: float = 0.25
     fpc_size: tuple = (12.5, 12.0, 6.5)  # panel end of a 90-degree FPC USB-C extension
     port_offset_x: float = 4.5      # receptacle position on the back flat
     port_offset_z: float = 0.0
     port_roll_deg: float = 90.0     # 0 = board lies flat; 90 = stands on edge
-    usbc_cut: tuple = (9.4, 3.6)
+    usbc_cut: tuple = (9.4, 4.4)
     plug_recess: tuple = (13.0, 7.5)  # outside pocket for the cable's overmould
 
     # --- VID6606 on an SOP-28 adapter -------------------------------------------
@@ -227,6 +260,19 @@ class Params:
     speaker_back_pos: tuple = (0.0, 0.0)  # (x, z) on the back flat when speaker_mode = "back"
     grille_hole_d: float = 1.6
     grille_pitch: float = 3.0
+    # The LED ring drops onto the floor, the speaker onto the ring, and a clamp plate over
+    # the speaker screws down into three posts (countersunk M2 from the top). Over the
+    # speaker's front and left the display board, front carrier and motor plate come within
+    # 0.5 mm of it, so the plate is an arc over the back-right half; those parts stop the
+    # rest of the rim lifting once the shell is on.
+    clamp_t: float = 1.6
+    clamp_inner_r: float = 10.0     # the plate presses the speaker's rim outside this radius
+    clamp_arc: tuple = (320.0, 140.0)  # the plate runs counter-clockwise (seen from above) from the first angle to the second; 90 = back
+    clamp_post_r: float = 18.6      # posts, from the ring's centre: just clear of the LED ring
+    clamp_post_d: float = 4.5
+    clamp_post_angles: tuple = (335.0, 40.0, 115.0)
+    foot_angles: tuple = (30.0, 150.0, 270.0)
+    foot_r: float = 15.0
 
     # --- Material and motion (torque check) ---------------------------------------
     pla_density: float = 1.24       # g/cm^3; thin arms print nearly solid
@@ -377,6 +423,13 @@ def arm_outline(px, pz, angle_deg, r0, length, w0, w1, curve_deg, grow=0.0):
 
 def vol(s) -> float:
     return sum(x.volume for x in s.solids()) if s is not None else 0.0
+
+
+def boxes_meet(a, b) -> bool:
+    """Whether two BoundBoxes intersect. (build123d's BoundBox.overlaps is False when one box
+    contains the other, which made every check skip parts sitting inside a shell's box.)"""
+    return (a.min.X <= b.max.X and b.min.X <= a.max.X and a.min.Y <= b.max.Y and b.min.Y <= a.max.Y
+            and a.min.Z <= b.max.Z and b.min.Z <= a.max.Z)
 
 
 def overlap(a, b) -> float:
@@ -707,20 +760,19 @@ class Sultana:
         for ang in p.snap_angles:
             block, pocket = self.snap_block(ang)
             back = back + self.to_world(block) - self.to_world(pocket)
-        # back port: opening, outside recess for the plug overmould, inside sleeve
+        # back port: the receptacle's opening, an outside recess for the plug's overmould down
+        # to the receptacle's mouth, and the two posts the PD clamp screws to
         o, ax_u, n = self.port_frame()
-        w, l, t = self.port_size()
         cut = Plane(origin=o - n * 3, x_dir=ax_u, z_dir=n) * Box(*p.usbc_cut, 10, align=(Align.CENTER, Align.CENTER, Align.MIN))
-        recess = Plane(origin=o - n * (p.wall - 0.8), x_dir=ax_u, z_dir=n) * Box(
+        into_wall = -p.pd_usbc[4] - 0.1 if p.port == "pd" else 0.8  # how far the receptacle reaches into the wall
+        recess = Plane(origin=o - n * max(p.wall - into_wall, 0.0), x_dir=ax_u, z_dir=n) * Box(
             *p.plug_recess, 10, align=(Align.CENTER, Align.CENTER, Align.MIN))
-        sl_o = Plane(origin=o - n * (p.wall + 6), x_dir=ax_u, z_dir=n) * Box(
-            w + 3.2, t + 3.2, 6.5, align=(Align.CENTER, Align.CENTER, Align.MIN))
-        sl_i = Plane(origin=o - n * (p.wall + 7), x_dir=ax_u, z_dir=n) * Box(
-            w + 0.4, t + 0.4, 7.0, align=(Align.CENTER, Align.CENTER, Align.MIN))
-        back = back + (self.to_world(sl_o - sl_i) & self.outer_w)
+        if p.port == "pd":
+            back = back + (self.to_world(self.pd_posts()) & self.outer_w)
         back = back - self.to_world(cut) - self.to_world(recess)
 
-        # floor: LED windows, feet, ring locator
+        # floor: LED windows, feet, a low wall that locates the LED ring, and the speaker
+        # clamp's posts with their screw holes from underneath
         fz = self.floor_z
         top = fz + p.bottom_wall
         oy = p.base_offset_y
@@ -729,32 +781,22 @@ class Sultana:
             a = math.radians(p.led_ring_rot_deg + 360 * i / p.led_count)
             back = back - (Pos(r_led * math.cos(a), oy + r_led * math.sin(a), fz + p.bottom_wall / 2)
                            * Rot(Z=math.degrees(a)) * Box(p.led_window, p.led_window, p.bottom_wall + 2))
-        for i in range(3):
-            a = math.radians(90 + 120 * i)
-            rf = p.bottom_flat_d / 2 - 2.5
-            back = back + Pos(rf * math.cos(a), rf * math.sin(a), fz - p.foot_h / 2) * Cylinder(2.0, p.foot_h)
-        # the speaker sits on the ring (foam tape between); one wall locates both
+        for ang in p.foot_angles:
+            a = math.radians(ang)
+            back = back + Pos(p.foot_r * math.cos(a), p.foot_r * math.sin(a), fz - p.foot_h / 2) * Cylinder(2.0, p.foot_h)
         behind_split = self.to_world(y_box(ys + p.lip_h + p.lip_clear, BIG))
         r_wall = p.led_ring_od / 2 + 0.3
-        h_wall = p.led_ring_t + min(1.0, p.speaker_lift - 0.1)
-        sx, sy, sh = p.speaker_size
-        s_bot = top + p.led_ring_t + p.speaker_lift
-        # a speaker that fits inside the wall is located by it; a bigger one just sits on the ring
-        reach = sx / 2 if p.speaker_round else math.hypot(sx, sy) / 2
-        contained = p.speaker_mode == "bottom" and reach + 0.3 < r_wall
-        if contained:
-            h_wall = p.led_ring_t + p.speaker_lift + sh / 2
-        ring_wall = Pos(0, oy, top + h_wall / 2) * (Cylinder(r_wall + 1.1, h_wall) - Cylinder(r_wall, h_wall + 0.1))
-        if contained:
-            half = sx / 2 if p.speaker_round else max(sx, sy) / 2
-            if half + 0.3 < r_wall:  # ribs from the wall in to the speaker's edge
-                for i in range(3):
-                    a = 90 + 120 * i
-                    rib_l = r_wall - (half + 0.3) + 0.5
-                    rc = r_wall - rib_l / 2 + 0.25
-                    ring_wall = ring_wall + (Pos(rc * math.cos(math.radians(a)), oy + rc * math.sin(math.radians(a)),
-                                                 s_bot + sh / 4) * Rot(Z=a) * Box(rib_l, 1.6, sh / 2))
+        ring_wall = Pos(0, oy, top + p.led_ring_t / 2) * (
+            Cylinder(r_wall + 1.1, p.led_ring_t) - Cylinder(r_wall, p.led_ring_t + 0.1))
         back = back + (ring_wall & self.outer_w & behind_split)
+        if p.speaker_mode == "bottom":
+            # posts stop 0.2 below the speaker's top, so the plate squeezes the speaker's foam tape
+            s_top = self.speaker_top() - 0.2
+            pilot = 6.0 - p.clamp_t + 0.6  # an M2 x 6 through the plate, plus room at the tip
+            for px, py in self.clamp_post_xy():
+                post = Pos(px, py, (top - 1 + s_top) / 2) * Cylinder(p.clamp_post_d / 2, s_top - top + 1)
+                back = back + (post & self.outer_w & behind_split)
+                back = back - Pos(px, py, s_top - pilot / 2 + 0.05) * Cylinder(p.screw_pilot_d / 2, pilot + 0.1)
 
         if p.speaker_mode == "bottom":
             g_r = p.led_ring_id / 2 - 1.2
@@ -859,9 +901,10 @@ class Sultana:
         # so the bottom of the body stays free for the base LEDs and speaker
         g = self.lock_geom()
         r_leg = (g["r_leg_in"] + g["r_leg_out"]) / 2
+        cb_d, cb_h = self.counterbore()
         pts = []
         for sx, sz in self.board_standoffs():
-            pts += circle_pts(sx, sz, p.standoff_slot + 3.0, 24)
+            pts += circle_pts(sx, sz, p.standoff_slot + cb_d / 2 + 1.2, 24)
         for a in p.lock_angles:
             pts += circle_pts(r_leg * math.cos(math.radians(a)), r_leg * math.sin(math.radians(a)), p.leg_w / 2 + 1.0, 24)
         for px, pz in [*self.post_xz(), *self.pivots.values()]:
@@ -897,8 +940,9 @@ class Sultana:
         lx, lz = self.pivots["L"]
         sk = sk - circle_at(lx, lz, 2.4)
         plate = slab(sk, y0, y1) + self.lock_legs()
-        cb_d, cb_h = p.counterbore
         plate = plate - slab(standoff_slots(cb_d), y1 - cb_h, y1 + 0.1)
+        if p.p1_t - cb_h < 0.7:
+            self.notes.append(f"P1 leaves {p.p1_t - cb_h:.2f} mm under its counterbores; raise p1_t")
         rx, rz = self.pivots["R"]
         y_p2 = self.y(self.d_p2)
         y_gear0, y_gear1 = self.y(self.d_gear), self.y(self.d_gear + p.gear_t)
@@ -910,12 +954,32 @@ class Sultana:
             plate = plate + y_cyl(rx, rz, y1 - 0.1, y_gear1 + 0.5, p.pin_d)
         for px, pz in self.post_xz():
             plate = plate + (y_cyl(px, pz, y1 - 0.1, y_p2, p.post_d) - y_cyl(px, pz, y1 + 0.5, y_p2 + 0.1, p.screw_pilot_d))
-        return plate
+        return self._keep_out_of_speaker(plate, "carrier_front")
+
+    def counterbore(self):
+        """P1's standoff screw counterbores: a washer under the head, the head below P1's back face."""
+        p = self.p
+        return p.washer[0] + 0.3, p.screw_head[1] + p.washer[1] + 0.1
 
     def motor_centre(self):
         lx, lz = self.pivots["L"]
         a = math.radians(self.p.motor_dir_deg)
         return lx + self.p.x27_shaft_offset * math.cos(a), lz + self.p.x27_shaft_offset * math.sin(a)
+
+    def motor_xz(self, along, across):
+        """A point in the X27's own frame (along = shaft toward the housing centre) -> body x, z."""
+        lx, lz = self.pivots["L"]
+        a = math.radians(self.p.motor_dir_deg)
+        ax, az = math.cos(a), math.sin(a)
+        return lx + along * ax - across * az, lz + along * az + across * ax
+
+    def x27_ear_xz(self):
+        al, ac, _ = self.p.x27_ears
+        return [self.motor_xz(al, s * ac) for s in (-1, 1)]
+
+    def strap_post_xz(self):
+        q = self.p.strap_posts
+        return [self.motor_xz(q[0], q[1]), self.motor_xz(q[2], q[3])]
 
     def carrier_back(self):
         p = self.p
@@ -923,7 +987,7 @@ class Sultana:
         mcx, mcz = self.motor_centre()
         ms = p.x27_body_d / 2 + 0.15 + p.sleeve_wall
         pts = circle_pts(mcx, mcz, ms)
-        for px, pz in self.post_xz():
+        for px, pz in [*self.post_xz(), *self.strap_post_xz()]:
             pts += circle_pts(px, pz, p.post_d / 2 + 1.5, 24)
         dx, dz = p.drv_pos
         w, h, _ = p.drv_size
@@ -933,32 +997,55 @@ class Sultana:
         sk = sk - circle_at(lx, lz, 4.3)
         for px, pz in self.post_xz():
             sk = sk - circle_at(px, pz, p.screw_clear_d)
-        # let the port board through
-        if p.port:
-            o, ax_u, n = self.port_frame()
-            w2, l2, t2 = self.port_size()
-            port = Plane(origin=o - n * (p.wall + 0.3), x_dir=ax_u, z_dir=-n) * Box(
-                w2 + 1.2, t2 + 1.2, l2 + 5, align=(Align.CENTER, Align.CENTER, Align.MIN))
         plate = slab(sk, y0, y1)
+        # sleeve around the housing, notched for the two mounting ears so they key it
         r_in = p.x27_body_d / 2 + 0.15
-        plate = plate + (y_cyl(mcx, mcz, y1 - 0.1, y1 + p.sleeve_h, 2 * (r_in + p.sleeve_wall))
-                         - y_cyl(mcx, mcz, y1 - 0.2, y1 + p.sleeve_h + 0.1, 2 * r_in))
-        plate = plate - port
-        return plate & Sphere(self.r_pass)
+        sleeve = (y_cyl(mcx, mcz, y1 - 0.1, y1 + p.sleeve_h, 2 * (r_in + p.sleeve_wall))
+                  - y_cyl(mcx, mcz, y1 - 0.2, y1 + p.sleeve_h + 0.1, 2 * r_in))
+        # strap posts, fused into the sleeve: the strap clamps the ears down onto the plate.
+        # (Fusing them to the sleeve first, then the plate, keeps OCC's booleans happy.)
+        yb = self.y(self.d_motor_back)
+        for px, pz in self.strap_post_xz():
+            sleeve = sleeve + y_cyl(px, pz, y1 - 0.1, yb, p.strap_post_d)
+        ear_r = p.x27_ears[2]
+        for ex, ez in self.x27_ear_xz():
+            sleeve = sleeve - y_cyl(ex, ez, y1 - 0.2, y1 + p.sleeve_h + 0.1, 2 * (ear_r + 0.3))
+        plate = plate + sleeve
+        for px, pz in self.strap_post_xz():
+            plate = plate - y_cyl(px, pz, yb - 5.0, yb + 0.1, p.screw_pilot_d)
+        if p.port:
+            plate = plate - self.port_envelope()
+        return self._keep_out_of_speaker(plate & Sphere(self.r_pass), "carrier_back")
+
+    def _keep_out_of_speaker(self, part, name):
+        """Trim a body-frame part out of the speaker's room, noting how much went."""
+        if self.p.speaker_mode != "bottom":
+            return part
+        keep = Rot(X=self.p.face_tilt_deg) * self.speaker_keepout()
+        if not boxes_meet(part.bounding_box(), keep.bounding_box()):
+            return part
+        trimmed = part - keep
+        lost = part.volume - trimmed.volume
+        if lost > 0.05:
+            self.notes.append(f"{name}: trimmed {lost:.1f} mm3 to clear the speaker and its clamp")
+        return trimmed
 
     def motor_strap(self):
+        """Two straps (printed as one part with two pieces), one per ear: the ear's rear peg
+        through one end, a screw into the motor plate's post through the other. The ears are
+        clamped between straps and plate."""
         p = self.p
-        a = math.radians(p.motor_dir_deg)
         yb = self.y(self.d_motor_back)
-        lx, lz = self.pivots["L"]
-        ax, az = math.cos(a), math.sin(a)
-        nx, nz = -az, ax
-        cx, cz = lx + 6.0 * ax, lz + 6.0 * az
-        L = 2 * (p.x27_body_d / 2 + 0.15 + p.sleeve_wall)
-        bar = Pos(cx, yb + 0.6, cz) * Rot(Y=-math.degrees(math.atan2(nz, nx))) * Box(L, 1.2, 5)
-        for s in (-1, 1):
-            bar = bar - y_cyl(cx + s * 13.5 * nx, cz + s * 13.5 * nz, yb - 1, yb + 2, p.x27_peg_d + 0.25)
-        return bar
+        out = None
+        al, ac, _ = p.x27_ears
+        # the ear order matches strap_post_xz: the +across ear first
+        for (ex, ez), (px, pz) in zip([self.motor_xz(al, ac), self.motor_xz(al, -ac)], self.strap_post_xz()):
+            pts = circle_pts(ex, ez, p.strap_w / 2, 24) + circle_pts(px, pz, p.strap_post_d / 2, 24)
+            tab = slab(Polygon(*hull2(pts), align=None), yb, yb + p.strap_t)
+            tab = tab - y_cyl(px, pz, yb - 1, yb + p.strap_t + 1, p.screw_clear_d)
+            tab = tab - y_cyl(ex, ez, yb - 1, yb + p.strap_t + 1, p.x27_peg_d + 0.25)
+            out = tab if out is None else out + tab
+        return self._keep_out_of_speaker(out, "motor_strap")
 
     # -- gears and arms ---------------------------------------------------------------
     def gear(self, side):
@@ -987,6 +1074,11 @@ class Sultana:
             bore = p.pin_d + p.pin_clear
         sk = sk - circle_at(px, pz, bore)
         part = slab(sk, y0, y0 + p.gear_t)
+        if side == "L":  # hex pocket for the brass pinion, open to the back face
+            r = p.pinion_pocket_af / math.sqrt(3)
+            hexagon = Polygon(*[(px + r * math.cos(math.radians(60 * k)), pz + r * math.sin(math.radians(60 * k)))
+                                for k in range(6)], align=None)
+            part = part - slab(hexagon, y0 + p.gear_t - p.pinion[1] - 0.1, y0 + p.gear_t + 0.1)
         # arm socket in the stub end (flush with the stub's back face so the arm prints flat)
         sx, sz = px + math.cos(a) * (L - p.socket_len / 2), pz + math.sin(a) * (L - p.socket_len / 2)
         sock = slab(rect_at(sx, sz, p.socket_len + 0.02, p.socket_w, rest), y0 + p.gear_t - p.socket_t, y0 + p.gear_t + 0.1)
@@ -1009,21 +1101,122 @@ class Sultana:
 
     # -- other bought parts -----------------------------------------------------------
     def x27(self):
+        """Housing, its two mounting ears (with rear pegs), the four rear pins, collar and shaft."""
         p = self.p
         mcx, mcz = self.motor_centre()
         lx, lz = self.pivots["L"]
         yf, yb = self.y(self.d_motor), self.y(self.d_motor_back)
         body = y_cyl(mcx, mcz, yf, yb, p.x27_body_d)
-        rear = y_cyl(mcx, mcz, yb, yb + p.x27_rear_h, 16.0)
+        for ex, ez in self.x27_ear_xz():
+            body = body + y_cyl(ex, ez, yf, yb, 2 * p.x27_ears[2])
+            body = body + y_cyl(ex, ez, yb - 0.01, yb + p.x27_rear_h, p.x27_peg_d)
+        a1, a2, ac = p.x27_pins
+        for along in (a1, a2):
+            for s in (-1, 1):
+                px, pz = self.motor_xz(along, s * ac)
+                body = body + y_cyl(px, pz, yb - 0.01, yb + p.x27_rear_h, 1.2)  # pin + solder
         collar = y_cyl(lx, lz, yf - p.x27_collar_h, yf, 2.0)
         shaft = y_cyl(lx, lz, self.y(self.shaft_tip_depth), yf - p.x27_collar_h + 0.01, 1.0)
-        return body + rear + collar + shaft
+        return body + collar + shaft
+
+    def pinion(self):
+        p = self.p
+        lx, lz = self.pivots["L"]
+        back = self.d_gear + p.gear_t
+        return y_cyl(lx, lz, self.y(back - p.pinion[1]), self.y(back), p.pinion[0])
+
+    # -- the PD board, in its own frame -------------------------------------------------
+    def pd_axes(self):
+        """(origin, u, v, inward): origin is the middle of the PCB's USB end, on its underside.
+        The board's receptacle is centred on the back flat's opening."""
+        p = self.p
+        o, ax_u, n = self.port_frame()
+        v = n.cross(ax_u)
+        u0, u1, v0, v1, _, _ = p.pd_usbc
+        end = o - n * (p.wall + 0.1)
+        origin = end - ax_u * ((u0 + u1) / 2) - v * ((v0 + v1) / 2)
+        return origin, ax_u, v, -n
+
+    def pd_box(self, u0, u1, v0, v1, i0, i1):
+        origin, u, v, inward = self.pd_axes()
+        pl = Plane(origin=origin, x_dir=u, z_dir=inward)  # local y = inward x u = -v
+        return pl * Pos((u0 + u1) / 2, -(v0 + v1) / 2, (i0 + i1) / 2) * Box(u1 - u0, v1 - v0, i1 - i0)
 
     def port_board(self):
         p = self.p
-        o, ax_u, n = self.port_frame()
-        w, l, t = self.port_size()
-        return Plane(origin=o - n * (p.wall + 0.3), x_dir=ax_u, z_dir=-n) * Box(w, t, l, align=(Align.CENTER, Align.CENTER, Align.MIN))
+        if p.port != "pd":
+            o, ax_u, n = self.port_frame()
+            w, l, t = p.fpc_size
+            return Plane(origin=o - n * (p.wall + 0.3), x_dir=ax_u, z_dir=-n) * Box(
+                w, t, l, align=(Align.CENTER, Align.CENTER, Align.MIN))
+        pcb = p.pd_pcb
+        board = self.pd_box(*pcb) + self.pd_box(*p.pd_usbc)
+        board = board + self.pd_box(pcb[0], pcb[1], pcb[3] - 0.01, pcb[3] + p.pd_small_h, pcb[4], pcb[5])
+        t = p.pd_tall
+        for k in range(0, len(t), 6):
+            board = board + self.pd_box(*t[k:k + 6])
+        return board
+
+    def port_envelope(self):
+        """What the motor plate has to keep clear of: the port board plus clearance."""
+        p = self.p
+        if p.port != "pd":
+            o, ax_u, n = self.port_frame()
+            w, l, t = p.fpc_size
+            return Plane(origin=o - n * (p.wall + 0.3), x_dir=ax_u, z_dir=-n) * Box(
+                w + 1.2, t + 1.2, l + 5, align=(Align.CENTER, Align.CENTER, Align.MIN))
+        u0, u1, _, _, _, i1 = p.pd_pcb
+        top = max(p.pd_usbc[3], *p.pd_tall[3::6])
+        return self.pd_box(u0 - 0.6, u1 + 0.6, -0.6, top + 0.6, -3, i1 + 0.6)
+
+    def pd_clamp_i(self):
+        """Inward position of the PD clamp plate's wall side: the receptacle's inner end."""
+        return self.p.pd_usbc[5]
+
+    def pd_post_uv(self):
+        """(u, v) of the clamp's two posts: one under the PCB, one beside the receptacle."""
+        p = self.p
+        r = p.pd_post_d / 2
+        return [(p.pd_post_u, p.pd_pcb[2] - p.pd_post_gap - r), (p.pd_post_u, p.pd_usbc[3] + p.pd_post_gap + r)]
+
+    def pd_clamp(self):
+        """A fork across the board at the receptacle's inner end. The slot between its tines
+        passes the PCB and everything on it except the taller receptacle, so screwing it
+        toward the back wall clamps the board there. The slot runs out of the fork's lower
+        end, so nothing hangs below the board (the speaker is just under it)."""
+        p = self.p
+        c = p.pd_slot_clear
+        u0, u1, v0, v1, _, _ = p.pd_pcb
+        i0 = self.pd_clamp_i()
+        i1 = i0 + p.pd_clamp_t
+        (pu, va), (_, vb) = self.pd_post_uv()
+        r = p.pd_post_d / 2
+        plate = self.pd_box(min(pu - r - 1.2, p.pd_usbc[0]), u1 + c + 2.0, va - r - 1.0, vb + r + 1.0, i0, i1)
+        plate = plate - self.pd_box(u0 - c - 10, u1 + c, v0 - c, v1 + p.pd_small_h + c, i0 - 1, i1 + 1)
+        t = p.pd_tall
+        for k in range(0, len(t), 6):
+            tu0, tu1, _, tv1, _, _ = t[k:k + 6]
+            plate = plate - self.pd_box(tu0 - c, tu1 + c, v0 - c, tv1 + c, i0 - 1, i1 + 1)
+        for u, v in self.pd_post_uv():
+            plate = plate - self.pd_hole(u, v, i0 - 1, i1 + 1, p.screw_clear_d)
+        return plate
+
+    def pd_hole(self, u, v, i0, i1, d):
+        """A cylinder along the board's length at (u, v), from i0 to i1."""
+        origin, ax_u, ax_v, inward = self.pd_axes()
+        c = origin + ax_u * u + ax_v * v + inward * i0
+        return cyl_along((c.X, c.Y, c.Z), (inward.X, inward.Y, inward.Z), i1 - i0, d)
+
+    def pd_posts(self):
+        """The clamp's two posts on the back wall's inside, from the wall to the clamp. They
+        stop 0.15 short of it, so the screws pull the plate onto the receptacle."""
+        p = self.p
+        out = None
+        for u, v in self.pd_post_uv():
+            post = self.pd_hole(u, v, -p.wall - 0.5, self.pd_clamp_i() - 0.15, p.pd_post_d)
+            post = post - self.pd_hole(u, v, 0.8, self.pd_clamp_i() + 0.1, p.screw_pilot_d)
+            out = post if out is None else out + post
+        return out
 
     def driver_board(self):
         p = self.p
@@ -1044,15 +1237,31 @@ class Sultana:
         """{name: (shape in body frame, parts it is meant to overlap)}"""
         p = self.p
         out = {}
-        cb_d, cb_h = p.counterbore
+        cb_d, cb_h = self.counterbore()
         y_cb_floor = self.y(self.d_p1 + p.p1_t - cb_h)
+        wd, wt = p.washer
         for i, (sx, sz) in enumerate(self.board_standoffs(), 1):
-            out[f"screw_m2x4_standoff_{i}"] = (self._screw(sx, sz, y_cb_floor + p.screw_head[1], 4.0),
-                                              {"carrier_front", "display_board"})
+            out[f"washer_m2_{i}"] = (y_cyl(sx, sz, y_cb_floor, y_cb_floor + wt, wd) - y_cyl(sx, sz, y_cb_floor - 1, y_cb_floor + 1, 2.2),
+                                     {"carrier_front"})
+            out[f"screw_m2x4_standoff_{i}"] = (self._screw(sx, sz, y_cb_floor + wt + p.screw_head[1], 4.0),
+                                              {"carrier_front", "display_board", f"washer_m2_{i}"})
         y_p2_back = self.y(self.d_p2 + p.p2_t)
         for i, (x, z) in enumerate(self.post_xz(), 1):
             out[f"screw_m2x5_post_{i}"] = (self._screw(x, z, y_p2_back + p.screw_head[1], 5.0),
                                           {"carrier_back", "carrier_front"})
+        y_strap_back = self.y(self.d_motor_back) + p.strap_t
+        for i, (x, z) in enumerate(self.strap_post_xz(), 1):
+            out[f"screw_m2x6_strap_{i}"] = (self._screw(x, z, y_strap_back + p.screw_head[1], 6.0),
+                                           {"motor_strap", "carrier_back"})
+        if p.port == "pd":
+            origin, ax_u, ax_v, inward = self.pd_axes()
+            i_head = self.pd_clamp_i() + p.pd_clamp_t
+            for i, (u, v) in enumerate(self.pd_post_uv(), 1):
+                c = origin + ax_u * u + ax_v * v + inward * i_head
+                out_dir = Vector(-inward.X, -inward.Y, -inward.Z)
+                head = cyl_along((c.X, c.Y, c.Z), (inward.X, inward.Y, inward.Z), p.screw_head[1], p.screw_head[0])
+                shank = cyl_along((c.X, c.Y, c.Z), (out_dir.X, out_dir.Y, out_dir.Z), 6.0, 1.9)
+                out[f"screw_m2x6_pd_{i}"] = (head + shank, {"pd_clamp", "back_shell"})
         ys = self.y(self.d_split)
         rm = self.magnet_r()
         for i, ang in enumerate(self.magnet_list(), 1):
@@ -1072,6 +1281,58 @@ class Sultana:
         top = self.floor_z + p.bottom_wall
         return Pos(0, p.base_offset_y, top + p.led_ring_t / 2) * (
             Cylinder(p.led_ring_od / 2, p.led_ring_t) - Cylinder(p.led_ring_id / 2, p.led_ring_t + 1))
+
+    def speaker_top(self):
+        p = self.p
+        return self.floor_z + p.bottom_wall + p.led_ring_t + p.speaker_lift + p.speaker_size[2]
+
+    def clamp_post_xy(self):
+        p = self.p
+        return [(p.clamp_post_r * math.cos(math.radians(a)), p.base_offset_y + p.clamp_post_r * math.sin(math.radians(a)))
+                for a in p.clamp_post_angles]
+
+    def speaker_clamp_sketch(self, grow=0.0):
+        """The clamp plate's outline (world XY): an arc over the speaker's rim, a lug out to
+        each post."""
+        p = self.p
+        oy = p.base_offset_y
+        r_out = p.speaker_size[0] / 2 + 1.5
+        a0, a1 = p.clamp_arc
+        if a1 <= a0:
+            a1 += 360
+        sk = Pos(0, oy) * sector(0, 0, p.clamp_inner_r - grow, r_out + grow, a0 - grow * 4, a1 + grow * 4)
+        half = p.clamp_post_d / 2 + 0.5 + grow
+        for px, py in self.clamp_post_xy():
+            a = math.degrees(math.atan2(py - oy, px))
+            r0, r1 = p.clamp_inner_r + 1.0, p.clamp_post_r
+            mid = (r0 + r1) / 2
+            sk = sk + Pos(math.cos(math.radians(a)) * mid, oy + math.sin(math.radians(a)) * mid) * Rot(0, 0, a) * Rectangle(
+                r1 - r0, 2 * half)
+            sk = sk + Pos(px, py) * Circle(half)
+        return sk
+
+    def speaker_clamp(self):
+        """Arc plate over the speaker's rim, screwed down into the three posts from above with
+        countersunk M2 x 6s."""
+        p = self.p
+        s_top = self.speaker_top()
+        plate = Pos(0, 0, s_top) * extrude(self.speaker_clamp_sketch(), amount=p.clamp_t)
+        hd = p.screw_head[0] + 0.2
+        for px, py in self.clamp_post_xy():
+            plate = plate - Pos(px, py, s_top + p.clamp_t / 2) * Cylinder(p.screw_clear_d / 2, p.clamp_t + 0.2)
+            sink = (hd - p.screw_clear_d) / 2  # 90 degree countersink
+            plate = plate - Pos(px, py, s_top + p.clamp_t - sink / 2 + 0.05) * Cone(p.screw_clear_d / 2, hd / 2, sink + 0.1)
+        return plate
+
+    def speaker_keepout(self):
+        """World-frame room the speaker and its clamp need, for the internals to keep out of."""
+        p = self.p
+        oy = p.base_offset_y
+        r = p.speaker_size[0] / 2 + 0.4
+        z0 = self.floor_z + p.bottom_wall + p.led_ring_t
+        s_top = self.speaker_top()
+        keep = Pos(0, oy, (z0 + s_top + 0.4) / 2) * Cylinder(r, s_top + 0.4 - z0)
+        return keep + Pos(0, 0, s_top) * extrude(self.speaker_clamp_sketch(grow=0.4), amount=p.clamp_t + 0.4)
 
     def speaker(self):
         p = self.p
@@ -1102,10 +1363,16 @@ class Sultana:
             "arm_left": tw(self.arm("L")),
             "arm_right": tw(self.arm("R")),
         }
+        p = self.p
+        if p.port == "pd":
+            parts["pd_clamp"] = tw(self.pd_clamp())
+        if p.speaker_mode == "bottom":
+            parts["speaker_clamp"] = self.speaker_clamp()
         bought = {
             "display_board": tw(self.display_board()),
             "usb_plug_keepout": tw(self.usb_plug()),
             "x27": tw(self.x27()),
+            "pinion_7t": tw(self.pinion()),
             "port_board": tw(self.port_board()),
             "vid6606_board": tw(self.driver_board()),
             "led_ring": self.led_ring(),
@@ -1113,10 +1380,19 @@ class Sultana:
         spk = self.speaker()
         if spk is not None:
             bought["speaker"] = spk
-        self.hosts = {}
+        self.hosts = {"pinion_7t": {"x27"}}
         for name, (shape, hosts) in self.fasteners().items():
             bought[name] = tw(shape)
             self.hosts[name] = hosts
+        if p.speaker_mode == "bottom":  # countersunk screws down through the speaker clamp
+            top = self.speaker_top() + p.clamp_t
+            hd = p.screw_head[0]
+            sink = (hd - 2.0) / 2
+            for i, (px, py) in enumerate(self.clamp_post_xy(), 1):
+                screw = (Pos(px, py, top - sink / 2) * Cone(1.0, hd / 2, sink)
+                         + Pos(px, py, top - 3.0) * Cylinder(0.95, 6.0))
+                bought[f"screw_m2x6_speaker_{i}"] = screw
+                self.hosts[f"screw_m2x6_speaker_{i}"] = {"back_shell", "speaker_clamp"}
         return parts, bought
 
 
@@ -1181,10 +1457,11 @@ def fit_report(m: Sultana, parts, bought):
     """Interference between parts, over the arm travel, and while the back shell slides on."""
     hits = []
     allp = {**parts, **bought}
+    # Pairs that touch by design. Keep this short: every pair here is a blind spot (the
+    # X27's ears hitting the motor plate's sleeve hid behind ("x27", "carrier_back")).
     pairs_ok = {
         frozenset(x) for x in [
-            ("carrier_front", "gear_right"), ("carrier_front", "carrier_back"), ("x27", "gear_left"),
-            ("x27", "carrier_back"), ("carrier_back", "motor_strap"), ("x27", "motor_strap"),
+            ("carrier_front", "gear_right"), ("carrier_front", "carrier_back"),
             ("display_board", "usb_plug_keepout"), ("led_ring", "speaker"), ("gear_left", "gear_right"),
             ("gear_left", "arm_left"), ("gear_right", "arm_right"), ("bezel", "display_board"),
             ("bezel", "carrier_front"), ("carrier_front", "display_board"),
@@ -1197,7 +1474,7 @@ def fit_report(m: Sultana, parts, bought):
         for b in names[i + 1:]:
             if frozenset((a, b)) in pairs_ok or b in hosts.get(a, ()) or a in hosts.get(b, ()):
                 continue
-            if not bbs[a].overlaps(bbs[b]):
+            if not boxes_meet(bbs[a], bbs[b]):
                 continue
             v = overlap(allp[a], allp[b])
             if v > 0.3:
@@ -1211,38 +1488,110 @@ def fit_report(m: Sultana, parts, bought):
     # gears + arms over their travel (body frame, then to world)
     p = m.p
     sweep = []
-    fixed = {k: v for k, v in allp.items() if not k.startswith(("gear_", "arm_"))}
+    # rides with the gears: the pinion turns with the left gear, the bearing's outer race with the right
+    fixed = {k: v for k, v in allp.items() if not k.startswith(("gear_", "arm_", "pinion"))}
     lo, hi = p.arm_travel_deg
+    steps = max(2, int(math.ceil((hi - lo) / 5.0)))  # every ~5 deg: the ends alone miss things in between
     for side in ("L", "R"):
         moving = m.gear(side) + m.arm(side)
-        for off in (lo, hi):
+        if side == "L":
+            moving = moving + m.pinion()
+        hit_names = set()
+        for k in range(steps + 1):
+            off = lo + (hi - lo) * k / steps
             deg = off if side == "R" else -off
             moved = m.to_world(rotate_about(moving, m, side, deg))
+            mb = moved.bounding_box()
             for b, sb in fixed.items():
+                if b in hit_names or (side == "R" and b == "bearing_mr105zz") or not boxes_meet(mb, sb.bounding_box()):
+                    continue
                 if side == "L" and b == "x27":
-                    continue  # the shaft is a press fit in the bore
-                v = overlap(moved, sb)
+                    v = overlap(moved, sb) - overlap(m.to_world(rotate_about(m.pinion(), m, side, deg)), sb)
+                else:
+                    v = overlap(moved, sb)
                 if v > 0.3:
                     sweep.append(f"{side} at {off:+.0f} deg x {b}: {v:.1f}")
+                    hit_names.add(b)
 
     # assembly: the back shell slides on along body -Y, starting behind. Only its
     # material inside the pass radius can meet the internals on the way in.
+    # Everything fitted into the back shell on the bench comes along with it.
     tilt = m.p.face_tilt_deg
     inner_band = (Rot(X=tilt) * parts["back_shell"]) & (Rot(X=90) * Cylinder(m.r_pass + m.p.assembly_clear, BIG))
-    rides_with_back = ("back_shell", "arm_left", "arm_right", "led_ring", "speaker", "port_board")
-    internals = [k for k in allp if k != "bezel" and k not in rides_with_back and not k.startswith("magnet_back")]
-    inside = Compound(children=[s for k in internals for s in (Rot(X=tilt) * allp[k]).solids()])
+    riders = [k for k in allp if k in BACK_BENCH or k.startswith(BACK_BENCH_SCREWS)]
+    internals = [k for k in allp if k not in riders and k not in ("bezel", "back_shell", "arm_left", "arm_right")]
+    moving = Compound(children=list(inner_band.solids()) + [s for k in riders for s in (Rot(X=tilt) * allp[k]).solids()])
+    inside = {k: Rot(X=tilt) * allp[k] for k in internals}
     assembly = set()
-    ib = inside.bounding_box()
     t = 1.0
     while t < 50:
-        moved = Pos(0, t, 0) * inner_band
-        if moved.bounding_box().overlaps(ib) and overlap(moved, inside) > 0.3:
-            for k in internals:
-                if overlap(moved, Rot(X=tilt) * allp[k]) > 0.3:
-                    assembly.add(k)
+        moved = Pos(0, t, 0) * moving
+        mb = moved.bounding_box()
+        for k, s in inside.items():
+            if k not in assembly and boxes_meet(mb, s.bounding_box()) and overlap(moved, s) > 0.3:
+                assembly.add(k)
         t += 2.0
     return hits or "none", sweep or "clear", sorted(assembly) or "clear", display_path(m, allp)
+
+
+# What goes into the back shell on the bench, in order, before it slides on.
+BACK_BENCH = ("led_ring", "speaker", "speaker_clamp", "port_board", "pd_clamp")
+BACK_BENCH_SCREWS = ("screw_m2x6_speaker", "screw_m2x6_pd", "magnet_back")
+
+
+def world_dir(m: Sultana, v):
+    t = math.radians(-m.p.face_tilt_deg)
+    return Vector(v.X, v.Y * math.cos(t) - v.Z * math.sin(t), v.Y * math.sin(t) + v.Z * math.cos(t))
+
+
+def free_travel(shape, d, others, limit=6.0, step=0.1, tol=0.05):
+    """How far `shape` moves along unit vector `d` before it meets any of `others`."""
+    k = 1
+    while k * step <= limit + 1e-9:
+        moved = Pos(d.X * k * step, d.Y * k * step, d.Z * k * step) * shape
+        mb = moved.bounding_box()
+        if any(boxes_meet(mb, o.bounding_box()) and overlap(moved, o) > tol for o in others):
+            return (k - 1) * step
+        k += 1
+    return None  # more than `limit`
+
+
+def loading_report(m: Sultana, allp):
+    """The back shell's bench work, in order: each part comes in along the way it goes in,
+    against the shell and what's already in it. Then the PD board's retention: how far it
+    can move each way once its clamp is screwed down."""
+    p = m.p
+    out = []
+    shell = allp["back_shell"]
+    have = [shell]
+    up = Vector(0, 0, 1)
+    origin, ax_u, v, inward = m.pd_axes()
+    w_in = world_dir(m, inward)
+    out_n = Vector(-w_in.X, -w_in.Y, -w_in.Z)
+    # (part, the way it travels to its seat, how far out it starts)
+    moves = [("led_ring", -1 * up, 12.0), ("speaker", -1 * up, 12.0), ("speaker_clamp", -1 * up, 12.0)]
+    if p.port == "pd":
+        moves += [("port_board", out_n, 8.0), ("pd_clamp", out_n, 20.0)]
+    for name, d, dist in moves:
+        if name not in allp:
+            continue
+        back = Vector(-d.X, -d.Y, -d.Z)  # walk it back out along its path
+        free = free_travel(allp[name], back, have, limit=dist, step=0.5)
+        if free is not None:
+            out.append(f"{name} meets something {free + 0.5:.1f} mm before its seat")
+        have.append(allp[name])
+    for k in [k for k in allp if k.startswith(("screw_m2x6_speaker", "screw_m2x6_pd"))]:
+        have.append(allp[k])
+    if p.port == "pd" and "pd_clamp" in allp:
+        board = allp["port_board"]
+        others = [s for s in have if s is not board]
+        w_u, w_v = world_dir(m, ax_u), world_dir(m, v)
+        for label, d in (("inward", w_in), ("outward", out_n), ("+u", w_u), ("-u", -1 * w_u),
+                         ("+v", w_v), ("-v", -1 * w_v)):
+            free = free_travel(board, d, others, limit=2.0, step=0.05)
+            if free is None or free > 0.4:
+                out.append(f"port_board moves {'>2' if free is None else f'{free:.2f}'} mm {label} with its clamp on")
+    return out or "clear"
 
 
 def display_path(m: Sultana, allp):
@@ -1252,7 +1601,7 @@ def display_path(m: Sultana, allp):
     p = m.p
     tilt = p.face_tilt_deg
     mod_names = [k for k in allp if k in ("display_board", "usb_plug_keepout", "carrier_front")
-                 or k.startswith("screw_m2x4_standoff")]
+                 or k.startswith(("screw_m2x4_standoff", "washer_m2"))]
     module = Compound(children=[s for k in mod_names for s in (Rot(X=tilt) * allp[k]).solids()])
     fixed = Compound(children=[s for k in allp if k == "bezel" or k.startswith("magnet_bezel")
                                for s in (Rot(X=tilt) * allp[k]).solids()])
@@ -1263,7 +1612,7 @@ def display_path(m: Sultana, allp):
     t = 0.5
     while t < 30:
         moved = Pos(0, t, 0) * start
-        if moved.bounding_box().overlaps(fb):
+        if boxes_meet(moved.bounding_box(), fb):
             v = overlap(moved, fixed)
             if v > 0.5:
                 hits.append(f"pushing in, {t:.1f} mm out: {v:.1f}")
@@ -1307,12 +1656,15 @@ def check(p: Params, quick=False):
         rep["arm_travel"] = sweep
         rep["back_shell_slide_on"] = asm
         rep["display_module_in"] = disp
+        rep["back_shell_loading"] = loading_report(m, {**parts, **bought})
     return m, parts, bought, rep
 
 
+CHECKS = ("interference_mm3", "arm_travel", "back_shell_slide_on", "display_module_in", "back_shell_loading")
+
+
 def is_clear(rep):
-    return all(rep.get(k) in ("none", "clear")
-               for k in ("interference_mm3", "arm_travel", "back_shell_slide_on", "display_module_in"))
+    return all(rep.get(k) in ("none", "clear") for k in CHECKS)
 
 
 # ----------------------------------------------------------------------------
@@ -1369,8 +1721,6 @@ def main(argv=None):
     ap.add_argument("--render", action="store_true", help="write PNG previews to renders/")
     ap.add_argument("--min-sphere", action="store_true", help="find the smallest sphere_d with no collisions")
     ap.add_argument("--list", action="store_true", help="print all parameters and exit")
-    ap.add_argument("--serve", nargs="?", const=8765, type=int, metavar="PORT",
-                    help="after exporting, serve the assembly viewer (default port 8765)")
     args = ap.parse_args(argv)
 
     p = parse_overrides(Params(), args.set)
@@ -1397,28 +1747,12 @@ def main(argv=None):
         from viewer_export import export_viewer
 
         export_all(parts, bought, report, p, Path(args.out))
-        export_viewer(m, parts, bought, report, Path(args.out))
-        print(f"exported to {args.out}")
+        export_viewer(m, parts, bought, report, HERE / "viewer" / "data")
+        print(f"exported to {args.out} and viewer/data")
     if args.render:
         from render import render_all
 
         render_all(parts, bought, HERE / "renders")
-    if args.serve:
-        serve(args.serve)
-
-
-def serve(port: int):
-    """Serve cad/ so viewer/index.html can load out/viewer/."""
-    import functools
-    import http.server
-
-    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(HERE))
-    with http.server.ThreadingHTTPServer(("127.0.0.1", port), handler) as httpd:
-        print(f"assembly viewer: http://127.0.0.1:{port}/viewer/  (Ctrl-C to stop)", flush=True)
-        try:
-            httpd.serve_forever()
-        except KeyboardInterrupt:
-            pass
 
 
 if __name__ == "__main__":
