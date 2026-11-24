@@ -45,8 +45,10 @@ plugin/                       # bridge service (Node)
   .claude-plugin/plugin.json
 .claude-plugin/marketplace.json
 sultana-plugin/               # the Claude Code plugin: hooks.json only (HTTP hooks)
-robot_v3/                     # ESP32-S3 firmware
+robot_v3/                     # ESP32-S3 firmware for the robot that exists today (240 px GC9A01, servo)
   host/                       # SultanaCore: the firmware built for a desktop, replay CLI, fixtures, make test
+robot_v4/                     # firmware for the next body: Waveshare ESP32-S3-Touch-LCD-1.85 (robot_v4/README.md)
+  host/                       # its own copy of the host build; also simulates the stepper
 sultana-dock/                 # the Sultana macOS app (Xcode project; links SultanaCore)
   bridge/                     # Embed Bridge and Plugin build phase, the pinned Node (node.env, fetch-node.sh), its entitlements
   install.sh, release.sh      # local install; signed + notarised DMG for others (docs/INSTALL.md)
@@ -58,8 +60,13 @@ examples/                     # browser WS client + sample hooks-settings.json
 docs/                         # all documentation (start at docs/README.md)
 ```
 
-`robot_experiment/` no longer exists — all firmware work lives in
-`robot_v3/`.
+`robot_experiment/` no longer exists. `robot_v3/` is the firmware on the
+built robot and the one the Sultana app links. `robot_v4/` started as a copy
+of it for new hardware (360 px ST77916 over QSPI, X27.168 stepper, LED ring,
+touch, speaker, mic, IMU) and is free to diverge; it will replace
+`robot_v3/` once the new body works. Behaviour fixes that apply to both need
+making in both. The firmware quick-map below describes `robot_v3/`; where
+`robot_v4/` differs, `robot_v4/README.md` says how.
 
 ## Bridge architecture
 
@@ -149,7 +156,9 @@ adapter keeps one pending request per session and infers the resolution
   diffs golden traces. Run it after behaviour changes; if a change is
   intended, `make golden` and commit the new traces with it. A new firmware
   `.cpp` must be added to `FIRMWARE_SRCS` in `robot_v3/host/Makefile` and to
-  the SultanaCore target in `sultana-dock/`.
+  the SultanaCore target in `sultana-dock/`. `robot_v4/host` has the same
+  `make test`, with its own goldens and a stepper simulation; its hardware
+  drivers get a host version under `robot_v4/host/hal/` instead.
 - There is no bridge test suite. Verify the bridge via the smoke test in
   `README.md`.
 
