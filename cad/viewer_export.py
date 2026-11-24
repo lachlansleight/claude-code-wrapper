@@ -80,6 +80,8 @@ def label_for(name: str) -> str:
         return f"M2×6 self-tapping screw, ear strap ({name[-1]})"
     if name.startswith("screw_m2x6_pd"):
         return f"M2×6 self-tapping screw, PD clamp ({name[-1]})"
+    if name.startswith("screw_m2x") and "_port_" in name:
+        return f"M2×{name.split('x')[1].split('_')[0]} self-tapping screw, USB-C socket ({name[-1]})"
     if name.startswith("screw_m2x6_speaker"):
         return f"M2×6 countersunk self-tapping screw, speaker clamp ({name[-1]})"
     if name.startswith("magnet_bezel"):
@@ -139,6 +141,9 @@ def steps_for(m, names):
     def pick(prefix):
         return [n for n in names if n.startswith(prefix)]
 
+    port = m.p.port
+    port_screws = [n for n in names if n.startswith("screw_m2x") and "_port_" in n]
+
     twist_axis = list(world((0, -1, 0)))  # turning about it is counter-clockwise from the front
     twist = m.p.lock_twist_deg
 
@@ -152,7 +157,7 @@ def steps_for(m, names):
     motor_bench = _mul(back, 75)
     shell_bench = _mul(back, 135)
     shell_parts = ["back_shell", *pick("magnet_back"), "led_ring", "speaker", "speaker_clamp",
-                   *pick("screw_m2x6_speaker"), "port_board", "pd_clamp", *pick("screw_m2x6_pd")]
+                   *pick("screw_m2x6_speaker"), "port_board", "pd_clamp", *pick("screw_m2x6_pd"), *port_screws]
     motor_parts = ["carrier_back", "x27", "pinion_7t", "motor_strap", *pick("screw_m2x6_strap"),
                    "vid6606_board", "gear_left"]
     module = ["display_board", "usb_plug_keepout", "carrier_front", *pick("washer_m2"), *pick("screw_m2x4_standoff")]
@@ -231,11 +236,18 @@ def steps_for(m, names):
             "text": ("Magnets into the back shell's pads. " if pick("magnet_back") else "") +
                     "Drop the LED ring onto the floor inside its low wall, LEDs down in the windows, and the speaker "
                     "face down on the ring on a ring of thin foam tape. Lay the clamp over the back half of the "
-                    "speaker's rim and screw it into the three posts with countersunk M2×6s. Put the PD board's "
-                    "USB-C receptacle into the opening in the back, slide the fork down the board until it stops "
-                    "on the receptacle, and screw it to the two posts beside the receptacle (M2×6). Then wire "
-                    "across: PD board 5 V and GND to the capacitor, the VID6606, the LED ring (through the diode) "
-                    "and the USB-C plug; its D+ and D- to the plug; LED data to GPIO12; the speaker to J10.",
+                    "speaker's rim and screw it into the three posts with countersunk M2×6s. " + (
+                        f"Solder the wires to the USB-C socket first. Lay it mouth down on the pad inside the back "
+                        f"wall, over the opening, and screw it down through its two holes with M2×{m.p.sock_screw_len:g} "
+                        "self-tappers, straight in from the shell's open side. Then wire across: the socket's 5 V "
+                        "and GND to the capacitor, the VID6606, the LED ring (through the diode) and the USB-C "
+                        "plug; its D+ and D- to the plug; LED data to GPIO12; the speaker to J10."
+                        if port == "socket" else
+                        "Put the PD board's "
+                        "USB-C receptacle into the opening in the back, slide the fork down the board until it stops "
+                        "on the receptacle, and screw it to the two posts beside the receptacle (M2×6). Then wire "
+                        "across: PD board 5 V and GND to the capacitor, the VID6606, the LED ring (through the diode) "
+                        "and the USB-C plug; its D+ and D- to the plug; LED data to GPIO12; the speaker to J10."),
             "moves": [mv(["back_shell"], shell_bench, shell_bench),
                       mv(pick("magnet_back"), at(shell_bench, _mul(front, 25)), shell_bench),
                       mv(["led_ring"], at(shell_bench, _mul(front, 50), _mul(up, 10)), at(shell_bench, _mul(up, 10))),
@@ -245,10 +257,13 @@ def steps_for(m, names):
                       mv(["speaker_clamp"], at(shell_bench, _mul(front, 45), _mul(up, 15)), at(shell_bench, _mul(up, 15))),
                       mv(["speaker_clamp"], at(shell_bench, _mul(up, 15)), shell_bench),
                       mv(pick("screw_m2x6_speaker"), at(shell_bench, _mul(up, 18)), shell_bench),
-                      mv(["port_board"], at(shell_bench, _mul(front, 40), _mul(inward, 8)), at(shell_bench, _mul(inward, 8))),
-                      mv(["port_board"], at(shell_bench, _mul(inward, 8)), shell_bench),
-                      mv(["pd_clamp"], at(shell_bench, _mul(inward, 28)), shell_bench),
-                      mv(pick("screw_m2x6_pd"), at(shell_bench, _mul(inward, 30)), shell_bench)],
+                      *([mv(["port_board"], at(shell_bench, _mul(inward, 45)), shell_bench),
+                         mv(port_screws, at(shell_bench, _mul(inward, 50)), shell_bench)]
+                        if port == "socket" else
+                        [mv(["port_board"], at(shell_bench, _mul(front, 40), _mul(inward, 8)), at(shell_bench, _mul(inward, 8))),
+                         mv(["port_board"], at(shell_bench, _mul(inward, 8)), shell_bench),
+                         mv(["pd_clamp"], at(shell_bench, _mul(inward, 28)), shell_bench),
+                         mv(pick("screw_m2x6_pd"), at(shell_bench, _mul(inward, 30)), shell_bench)])],
         },
         {
             "title": "Slide the back shell on",
@@ -302,12 +317,13 @@ def export_viewer(m, parts, bought, report, vdir: Path):
     for name, shape in allp.items():
         export_stl(shape, str(pdir / f"{name}.stl"), tolerance=0.04, angular_tolerance=0.2)
     steps = steps_for(m, names)
+    labels = {"port_board": {"socket": "Panel-mount USB-C socket", "fpc": "USB-C extension socket"}.get(m.p.port)}
     placed = {n for s in steps for mv_ in s["moves"] for n in mv_["parts"]}
     manifest = {
         "generated": time.strftime("%Y-%m-%d %H:%M:%S"),
         "units": "mm",
         "up": [0, 0, 1],
-        "parts": [{"name": n, "label": label_for(n), "group": group_for(n, parts), "colour": colour_for(n),
+        "parts": [{"name": n, "label": labels.get(n) or label_for(n), "group": group_for(n, parts), "colour": colour_for(n),
                    "file": f"parts/{n}.stl"} for n in names],
         "unplaced": sorted(set(names) - placed),
         "steps": steps,

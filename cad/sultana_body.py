@@ -23,8 +23,8 @@ gear_left/right  involute gears, each with a stub that reaches out to just
                on the X27 shaft; gear_right turns on a bearing.
 arm_left/right plug into the stubs from outside, through slots in the back shell.
 back_shell     slides on from behind and is held by three snap catches. Carries
-               the back port (PD board, held by pd_clamp), the LED ring and the
-               speaker (held by speaker_clamp).
+               the back port (a panel-mount USB-C socket, screwed on from the
+               inside), the LED ring and the speaker (held by speaker_clamp).
 
 Frames
 ------
@@ -212,7 +212,26 @@ class Params:
     strap_post_d: float = 5.0
 
     # --- Back port ----------------------------------------------------------
-    port: str = "pd"                # "pd": Adafruit HUSB238 switchable (ADA5991); "fpc": USB-C extension socket
+    # "socket": a panel-mount USB-C socket on a small board, screwed on from the inside.
+    # "pd": Adafruit HUSB238 switchable (ADA5991), held by pd_clamp; it wants
+    # port_offset_x=4.5 and port_roll_deg=90. "fpc": a USB-C extension socket.
+    port: str = "socket"
+    # The panel-mount socket: the receptacle stands up from the back of a small board and
+    # its mouth is flush with the board's front face. The board sits face-on against a pad
+    # inside the back wall and two screws go through its holes into the pad, from the
+    # inside. The pad is there for the screws: the wall alone is too thin for them to bite
+    # without coming through. That puts the mouth further in, so the pocket for the cable's
+    # overmould (plug_recess) is cut deeper to meet it.
+    sock_board: tuple = (20.5, 7.0, 1.0)  # length (along the receptacle's width), height, thickness
+    sock_hole_pitch: float = 16.0   # the two mounting holes, either side of the receptacle
+    sock_hole_d: float = 2.5
+    sock_body: tuple = (9.2, 3.5, 7.5)  # receptacle behind the board: width, height, depth (assumed)
+    sock_wire_room: float = 6.0     # kept clear behind the receptacle for its solder joints and wires
+    sock_screw_len: float = 5.0     # M2 self-tapping pan head, through the board into the pad
+    sock_tip_room: float = 0.4      # hole depth past the screw's tip
+    sock_floor: float = 0.8         # plastic left between the end of each screw hole and the outside
+    sock_skin: float = 0.6          # wall left between the plug pocket's floor and the board (0 = none)
+    sock_pad_margin: float = 1.2    # pad beyond the board, and beyond the plug pocket
     # ADA5991 layout from Adafruit's STEP, terminal block left off. Each box is
     # (u0, u1, v0, v1, i0, i1): u across the width from its centre line, v up from the
     # PCB's underside, i in from the USB end of the PCB.
@@ -231,9 +250,9 @@ class Params:
     pd_post_gap: float = 0.4        # between each post and the board / receptacle
     pd_slot_clear: float = 0.25
     fpc_size: tuple = (12.5, 12.0, 6.5)  # panel end of a 90-degree FPC USB-C extension
-    port_offset_x: float = 4.5      # receptacle position on the back flat
+    port_offset_x: float = 0.0      # receptacle position on the back flat
     port_offset_z: float = 0.0
-    port_roll_deg: float = 90.0     # 0 = board lies flat; 90 = stands on edge
+    port_roll_deg: float = 0.0      # 0 = the receptacle lies level; 90 = it stands on end
     usbc_cut: tuple = (9.4, 4.4)
     plug_recess: tuple = (13.0, 7.5)  # outside pocket for the cable's overmould
 
@@ -488,6 +507,12 @@ class Sultana:
         # pass through its narrowest point.
         self.r_pass = self.r_inner_at(self.d_split + p.lip_h) - p.assembly_clear
         self.stub_len = self._stub_len()
+
+        if p.port == "socket":
+            beside = p.sock_hole_pitch / 2 - p.screw_pilot_d / 2 - p.plug_recess[0] / 2
+            if beside < 0.6:
+                self.notes.append(f"port: only {beside:.2f} mm of plastic between the plug pocket and each "
+                                  "screw hole; narrow plug_recess")
 
         e = math.radians(p.back_flat_elev_deg)
         self.back_n = Vector(0, math.cos(e), math.sin(e))
@@ -763,13 +788,24 @@ class Sultana:
         # back port: the receptacle's opening, an outside recess for the plug's overmould down
         # to the receptacle's mouth, and the two posts the PD clamp screws to
         o, ax_u, n = self.port_frame()
-        cut = Plane(origin=o - n * 3, x_dir=ax_u, z_dir=n) * Box(*p.usbc_cut, 10, align=(Align.CENTER, Align.CENTER, Align.MIN))
-        into_wall = -p.pd_usbc[4] - 0.1 if p.port == "pd" else 0.8  # how far the receptacle reaches into the wall
-        recess = Plane(origin=o - n * max(p.wall - into_wall, 0.0), x_dir=ax_u, z_dir=n) * Box(
+        if p.port == "socket":
+            mouth = p.wall + self.sock_pad_h()  # from the outside in to the receptacle's mouth
+            recess_depth = max(mouth - p.sock_skin, 0.0)
+        else:
+            mouth = 2.5
+            into_wall = -p.pd_usbc[4] - 0.1 if p.port == "pd" else 0.8  # how far the receptacle reaches into the wall
+            recess_depth = max(p.wall - into_wall, 0.0)
+        cut = Plane(origin=o - n * (mouth + 0.5), x_dir=ax_u, z_dir=n) * Box(
+            *p.usbc_cut, mouth + 10, align=(Align.CENTER, Align.CENTER, Align.MIN))
+        recess = Plane(origin=o - n * recess_depth, x_dir=ax_u, z_dir=n) * Box(
             *p.plug_recess, 10, align=(Align.CENTER, Align.CENTER, Align.MIN))
         if p.port == "pd":
             back = back + (self.to_world(self.pd_posts()) & self.outer_w)
+        if p.port == "socket":
+            back = back + (self.to_world(self.sock_pad()) & self.outer_w)
         back = back - self.to_world(cut) - self.to_world(recess)
+        if p.port == "socket":
+            back = back - self.to_world(self.sock_pilots())
 
         # floor: LED windows, feet, a low wall that locates the LED ring, and the speaker
         # clamp's posts with their screw holes from underneath
@@ -1125,6 +1161,63 @@ class Sultana:
         back = self.d_gear + p.gear_t
         return y_cyl(lx, lz, self.y(back - p.pinion[1]), self.y(back), p.pinion[0])
 
+    # -- the panel-mount socket, in its own frame ----------------------------------------
+    def sock_pad_h(self):
+        """How far the socket's board stands in from the back wall's inside: enough plastic
+        under it for the screws to bite and still leave sock_floor between them and the outside."""
+        p = self.p
+        need = (p.sock_screw_len - p.sock_board[2]) + p.sock_tip_room + p.sock_floor
+        return max(need - p.wall, 0.0)
+
+    def sock_axes(self):
+        """(origin, u, v, inward): origin is the middle of the receptacle's mouth, on the
+        board's front face. u runs along the board's length, inward points into the shell."""
+        o, ax_u, n = self.port_frame()
+        origin = o - n * (self.p.wall + self.sock_pad_h())
+        return origin, ax_u, n.cross(ax_u), -n
+
+    def sock_box(self, u0, u1, v0, v1, i0, i1):
+        origin, u, v, inward = self.sock_axes()
+        pl = Plane(origin=origin, x_dir=u, z_dir=inward)  # local y = inward x u = -v
+        return pl * Pos((u0 + u1) / 2, -(v0 + v1) / 2, (i0 + i1) / 2) * Box(u1 - u0, v1 - v0, i1 - i0)
+
+    def sock_hole_u(self):
+        return (-self.p.sock_hole_pitch / 2, self.p.sock_hole_pitch / 2)
+
+    def sock_hole(self, u, i0, i1, d):
+        """A cylinder square to the board at u along its length, from i0 to i1 (inward)."""
+        origin, ax_u, ax_v, inward = self.sock_axes()
+        c = origin + ax_u * u + inward * i0
+        return cyl_along((c.X, c.Y, c.Z), (inward.X, inward.Y, inward.Z), i1 - i0, d)
+
+    def sock_pad(self):
+        """The block on the back wall's inside that the board sits on. It also walls in the
+        plug pocket, which is cut into it from outside."""
+        p = self.p
+        length, height, _ = p.sock_board
+        hu = max(length, p.plug_recess[0]) / 2 + p.sock_pad_margin
+        hv = max(height, p.plug_recess[1]) / 2 + p.sock_pad_margin
+        return self.sock_box(-hu, hu, -hv, hv, -(self.sock_pad_h() + p.wall + 0.5), 0.0)
+
+    def sock_pilots(self):
+        """Blind pilot holes for the two screws, from the pad's face toward the outside."""
+        p = self.p
+        depth = p.sock_screw_len - p.sock_board[2] + p.sock_tip_room
+        out = None
+        for u in self.sock_hole_u():
+            hole = self.sock_hole(u, -depth, 0.1, p.screw_pilot_d)
+            out = hole if out is None else out + hole
+        return out
+
+    def sock_screw_names(self):
+        return [f"screw_m2x{self.p.sock_screw_len:g}_port_{i}" for i in (1, 2)]
+
+    def sock_driver_paths(self, length=45.0, d=4.0):
+        """A screwdriver's shaft standing on each socket screw's head."""
+        p = self.p
+        start = p.sock_board[2] + p.screw_head[1] + 0.2
+        return [self.sock_hole(u, start, start + length, d) for u in self.sock_hole_u()]
+
     # -- the PD board, in its own frame -------------------------------------------------
     def pd_axes(self):
         """(origin, u, v, inward): origin is the middle of the PCB's USB end, on its underside.
@@ -1144,6 +1237,13 @@ class Sultana:
 
     def port_board(self):
         p = self.p
+        if p.port == "socket":
+            length, height, t = p.sock_board
+            bw, bh, bd = p.sock_body
+            board = self.sock_box(-length / 2, length / 2, -height / 2, height / 2, 0.0, t)
+            for u in self.sock_hole_u():
+                board = board - self.sock_hole(u, -1.0, t + 1.0, p.sock_hole_d)
+            return board + self.sock_box(-bw / 2, bw / 2, -bh / 2, bh / 2, 0.0, t + bd)
         if p.port != "pd":
             o, ax_u, n = self.port_frame()
             w, l, t = p.fpc_size
@@ -1160,6 +1260,14 @@ class Sultana:
     def port_envelope(self):
         """What the motor plate has to keep clear of: the port board plus clearance."""
         p = self.p
+        if p.port == "socket":
+            length, height, t = p.sock_board
+            bw, bh, bd = p.sock_body
+            c = 0.6
+            heads = t + p.screw_head[1] + c
+            return (self.sock_box(-length / 2 - c, length / 2 + c, -height / 2 - c, height / 2 + c, -0.5, heads)
+                    + self.sock_box(-bw / 2 - 1.5, bw / 2 + 1.5, -bh / 2 - 1.5, bh / 2 + 1.5, 0.0,
+                                    t + bd + p.sock_wire_room))
         if p.port != "pd":
             o, ax_u, n = self.port_frame()
             w, l, t = p.fpc_size
@@ -1262,6 +1370,14 @@ class Sultana:
                 head = cyl_along((c.X, c.Y, c.Z), (inward.X, inward.Y, inward.Z), p.screw_head[1], p.screw_head[0])
                 shank = cyl_along((c.X, c.Y, c.Z), (out_dir.X, out_dir.Y, out_dir.Z), 6.0, 1.9)
                 out[f"screw_m2x6_pd_{i}"] = (head + shank, {"pd_clamp", "back_shell"})
+        if p.port == "socket":
+            origin, ax_u, ax_v, inward = self.sock_axes()
+            out_dir = Vector(-inward.X, -inward.Y, -inward.Z)
+            for name, u in zip(self.sock_screw_names(), self.sock_hole_u()):
+                c = origin + ax_u * u + inward * p.sock_board[2]  # under the head, on the board's back
+                head = cyl_along((c.X, c.Y, c.Z), (inward.X, inward.Y, inward.Z), p.screw_head[1], p.screw_head[0])
+                shank = cyl_along((c.X, c.Y, c.Z), (out_dir.X, out_dir.Y, out_dir.Z), p.sock_screw_len, 1.9)
+                out[name] = (head + shank, {"port_board", "back_shell"})
         ys = self.y(self.d_split)
         rm = self.magnet_r()
         for i, ang in enumerate(self.magnet_list(), 1):
@@ -1536,7 +1652,8 @@ def fit_report(m: Sultana, parts, bought):
 
 # What goes into the back shell on the bench, in order, before it slides on.
 BACK_BENCH = ("led_ring", "speaker", "speaker_clamp", "port_board", "pd_clamp")
-BACK_BENCH_SCREWS = ("screw_m2x6_speaker", "screw_m2x6_pd", "magnet_back")
+BACK_BENCH_SCREWS = ("screw_m2x6_speaker", "screw_m2x6_pd", "screw_m2x4_port", "screw_m2x5_port",
+                     "screw_m2x6_port", "magnet_back")
 
 
 def world_dir(m: Sultana, v):
@@ -1558,7 +1675,8 @@ def free_travel(shape, d, others, limit=6.0, step=0.1, tol=0.05):
 
 def loading_report(m: Sultana, allp):
     """The back shell's bench work, in order: each part comes in along the way it goes in,
-    against the shell and what's already in it. Then the PD board's retention: how far it
+    against the shell and what's already in it. Then, for the panel-mount socket, whether a
+    screwdriver can reach its two screws in a straight line; for the PD board, how far it
     can move each way once its clamp is screwed down."""
     p = m.p
     out = []
@@ -1572,6 +1690,8 @@ def loading_report(m: Sultana, allp):
     moves = [("led_ring", -1 * up, 12.0), ("speaker", -1 * up, 12.0), ("speaker_clamp", -1 * up, 12.0)]
     if p.port == "pd":
         moves += [("port_board", out_n, 8.0), ("pd_clamp", out_n, 20.0)]
+    elif p.port == "socket":
+        moves += [("port_board", out_n, 25.0)]
     for name, d, dist in moves:
         if name not in allp:
             continue
@@ -1582,6 +1702,15 @@ def loading_report(m: Sultana, allp):
         have.append(allp[name])
     for k in [k for k in allp if k.startswith(("screw_m2x6_speaker", "screw_m2x6_pd"))]:
         have.append(allp[k])
+    if p.port == "socket":
+        fitted = {k: allp[k] for k in allp
+                  if k in ("back_shell", *BACK_BENCH) or k.startswith("screw_m2x6_speaker")}
+        for name, path in zip(m.sock_screw_names(), m.sock_driver_paths()):
+            shaft = m.to_world(path)
+            sb = shaft.bounding_box()
+            blocked = [k for k, s in fitted.items() if boxes_meet(sb, s.bounding_box()) and overlap(shaft, s) > 0.05]
+            if blocked:
+                out.append(f"no straight screwdriver path to {name}: {', '.join(blocked)} in the way")
     if p.port == "pd" and "pd_clamp" in allp:
         board = allp["port_board"]
         others = [s for s in have if s is not board]
@@ -1643,6 +1772,13 @@ def summary(m: Sultana, parts):
         "arm_reach_from_pivot": round(m.stub_len + p.arm_len, 1),
         "x27_shaft_in_gear_mm": round(m.shaft_engage, 2),
         "pivot_spacing": round(2 * m.pitch_r, 2),
+        **({"port": {
+            "type": p.port,
+            "mouth_behind_outside": round(p.wall + m.sock_pad_h(), 2),
+            "plug_pocket": [*p.plug_recess, round(max(p.wall + m.sock_pad_h() - p.sock_skin, 0.0), 2)],
+            "screw_thread_in_plastic": round(p.sock_screw_len - p.sock_board[2], 2),
+            "plastic_beside_screw_hole": round(p.sock_hole_pitch / 2 - p.screw_pilot_d / 2 - p.plug_recess[0] / 2, 2),
+        }} if p.port == "socket" else {"port": {"type": p.port}}),
     }
 
 

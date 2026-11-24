@@ -81,14 +81,17 @@ The ones you'll most likely want:
 | `arm_curve_deg` | Bend the arm upward along its length. |
 | `bottom_flat_d`, `back_flat_d` | The flat it sits on, and the flat that carries the USB-C port. |
 | `speaker_mode`, `speaker_size`, `speaker_round` | `"bottom"` (fires down through the LED ring), `"back"` or `"none"`; size as w, d, h (a round speaker uses w as its diameter). |
-| `port` | `"pd"` (Adafruit HUSB238 board) or `"fpc"` (a plain USB-C extension socket). |
+| `port` | `"socket"` (a panel-mount USB-C socket screwed on from inside, the default), `"pd"` (Adafruit HUSB238 board, held by a printed clamp; set `port_offset_x=4.5 port_roll_deg=90` with it) or `"fpc"` (a USB-C extension socket). |
+| `sock_board`, `sock_hole_pitch`, `sock_body` | The panel-mount socket: its board (length, height, thickness), the spacing of its two screw holes, and the receptacle behind the board. |
+| `sock_screw_len`, `sock_floor`, `sock_skin` | The socket's screws, the plastic left between their tips and the outside, and the wall left between the plug pocket and the board. |
+| `plug_recess` | The pocket on the outside for the cable's overmould: width, height. |
 | `gear_module`, `gear_teeth`, `pivot_z` | Gear size and pivot height; pivot spacing is module × teeth. |
 | `snap_angles`, `snap_t`, `snap_len`, `snap_engage`, `snap_hold_deg` | Where the catches sit, how stiff they are, how far they hook, and how hard they hold. |
 | `lock_angles`, `lock_twist_deg`, `lock_draw`, `lug_bearing` | The display module's twist-lock: where the legs sit, how far it turns, how much the ramp pulls it in, and how much the lugs grip. |
 | `posts` | The three posts between the carriers. Keep their screws out from under the X27, which goes on first. |
 | `strap_posts` | Where each X27 ear strap screws down, in the motor's own frame. |
 | `clamp_arc`, `clamp_post_angles` | The arc of speaker rim the speaker clamp covers, and its three posts. Only the back-right half has room for it. |
-| `pd_post_u`, `pd_post_gap` | The PD clamp's two posts, either side of the receptacle. |
+| `pd_post_u`, `pd_post_gap` | With `port="pd"`: the PD clamp's two posts, either side of the receptacle. |
 
 The rest (clearances, magnets, post positions, bought-part sizes) are in
 `Params` with a comment each.
@@ -105,9 +108,11 @@ Every run prints a JSON report (also saved as `out/report.json`):
   in it, can slide on from behind without hitting anything inside.
 - **display_module_in**: the display module (board, USB plug, front carrier and its screws), turned to the twist-lock's start angle, pushed into the bezel from behind and then turned home, checked against the bezel at each step.
 - **back_shell_loading**: the back shell's bench work in order. The LED ring,
-  speaker and speaker clamp drop in from above; the PD board and its clamp slide
-  along the board. Each is checked against what's already there. Then the PD board
-  is pushed every way with its clamp on, to check nothing lets it move more than 0.4 mm.
+  speaker and speaker clamp drop in from above; the USB-C socket comes straight in
+  onto its pad. Each is checked against what's already there. Then a screwdriver
+  shaft is stood on each of the socket's screws, to check it has a straight path out
+  of the shell's open side. (With `port="pd"` the PD board and its clamp are checked
+  instead, and the board is pushed every way to check the clamp holds it.)
 - **torque**: mass, centre of mass and inertia of each gear + arm from the actual geometry, the torque the X27 needs (gravity at the worst angle plus inertia at `accel_limit_dps2`), and the margin against the X27 datasheet.
 
 A clean run reports `none` and then `clear` for the other four.
@@ -126,7 +131,8 @@ checked, so step through the viewer for those.
 
 Printed (STLs in `out/`): `bezel`, `back_shell`, `carrier_front`,
 `carrier_back`, `motor_strap` (two small straps in one file), `gear_left`,
-`gear_right`, `arm_left`, `arm_right`, `pd_clamp`, `speaker_clamp`.
+`gear_right`, `arm_left`, `arm_right`, `speaker_clamp` (and `pd_clamp` with
+`port="pd"`).
 
 Bought:
 
@@ -136,7 +142,10 @@ Bought:
   OD, 2.95 mm long), with Loctite 603 or 638 (or thin CA) to fix it to the shaft
   and epoxy to fix it into the left gear
 - VID6606 stepper driver on an SOP-28 to DIP adapter, with 2 × 100 nF and 22 µF
-- Adafruit USB Type C Power Delivery Dummy, I2C or Switchable (HUSB238, ADA5991), switches set to 5 V; leave its terminal block off
+- Panel-mount USB-C socket on a small board: 20.5 × 7 mm, 1 mm thick, two 2.5 mm
+  holes 16 mm apart, the receptacle's mouth flush with the board's front face
+- 2 × 5.1 kΩ resistors, one from each of the socket's CC pads to GND, unless the
+  board already has them
 - Short right-angle USB-C plug pigtail (USB 2.0 data + power) into the Waveshare board
 - 8 × WS2812B ring, 32 mm OD (e.g. https://www.amazon.co.uk/dp/B0BPN2DFL5)
 - 1N4001 (or any silicon diode) for the LED ring's supply, see wiring
@@ -152,8 +161,8 @@ Bought:
   - 3 × M2×4 machine screws into the board's brass standoffs, each with an M2
     washer (DIN 125, 5 mm OD) under the head
   - 3 × M2×5 self-tapping, motor plate onto the carrier posts
+  - 2 × M2×5 self-tapping, USB-C socket
   - 2 × M2×6 self-tapping, X27 ear straps
-  - 2 × M2×6 self-tapping, PD board clamp
   - 3 × M2×6 countersunk self-tapping, speaker clamp
 
 ## Wiring
@@ -161,7 +170,7 @@ Bought:
 Power and data come in through one USB-C port on the back:
 
 ```
-Mac ── USB-C ── HUSB238 board (negotiates 5 V / 3 A)
+Mac ── USB-C ── socket (CC1 and CC2 each to GND through 5.1 kΩ)
                  ├─ 5 V + GND ─┬─ 1000 µF
                  │             ├─ VID6606 VDD
                  │             ├─ diode ── LED ring 5 V
@@ -169,13 +178,17 @@ Mac ── USB-C ── HUSB238 board (negotiates 5 V / 3 A)
                  └─ D+ / D- ─────── USB-C plug D+/D- ───┴── Waveshare board USB-C
 ```
 
+The two 5.1 kΩ resistors are what make a USB-C host or charger turn its 5 V on,
+and it then supplies up to 1.5 A or 3 A without any negotiation. There is no
+Power Delivery chip: a power-only one (the HUSB238 used before) stopped the
+Mac from seeing the board over a C-to-C cable.
+
 | ESP32-S3 pin | Where | Use |
 |---|---|---|
 | GPIO44 | UART header RXD | VID6606 f(scx) (step); quiet during boot |
 | GPIO43 | UART header TXD | VID6606 CW/CCW (direction); it chatters at boot, which is harmless here |
 | GPIO12 | test pad TP1 (labelled IO12, next to BOOT) | LED ring data |
 | GPIO13 | test pad TP2 (labelled IO13) | VID6606 RESET; hold low for ~1 ms after power-up |
-| GPIO10/11 | I2C header | HUSB238 (optional), to read what the port offers |
 
 - The Waveshare I2C header's pin order is SCL, SDA, 3V3, GND, the reverse of
   STEMMA QT, so make up a cable rather than using a stock Qwiic cable. Check
@@ -217,9 +230,10 @@ The viewer animates these same steps.
    ring on thin foam tape. Lay `speaker_clamp` over the back half of the
    speaker's rim and screw it into its three posts (countersunk M2×6). The
    front carrier and motor plate stop the other half lifting once the shell is
-   on. Put the PD board's receptacle into the opening in the back, slide
-   `pd_clamp` down the board until it stops on the receptacle's inner end, and
-   screw it to the two posts beside the receptacle (M2×6). Wire everything.
+   on. Solder the wires to the USB-C socket first, then lay it mouth down on
+   the pad inside the back wall, over the opening, and screw it down through
+   its two holes (M2×5), straight in from the shell's open side. Nothing shows
+   on the outside but the pocket and the socket's mouth. Wire everything.
 9. Slide the back shell on from behind until the three catches click.
 10. Push the arms through the slots into the gear stubs.
 
@@ -262,6 +276,12 @@ update `Params` before printing anything that matters:
 - The speaker as a plain 28 × 4.5 mm cylinder. The clamp presses its rim between
   10 and 14 mm radius; if the real speaker's magnet cup stands proud of its rim,
   raise `speaker_size`'s height to the cup and check the clamp still reaches the rim.
+- The USB-C socket's receptacle behind its board (`sock_body`, assumed 9.2 ×
+  3.5 × 7.5 mm deep) and that its screw holes are centred on the receptacle.
+- The plug pocket (`plug_recess`, 13 × 7.5 mm). The socket's mouth sits 5.2 mm
+  in from the outside, so a cable whose overmould is bigger than the pocket
+  won't reach it. Measure your cable. The pocket leaves 0.65 mm of plastic
+  beside each screw hole, so don't widen it without need.
 - The brass pinion's hex pocket in `gear_left` (`pinion_pocket_af`): it only
   needs to be loose enough for epoxy around the teeth.
 - Press fits (`bearing_fit`, `bearing_pin_fit`, `tongue_fit`)
@@ -270,5 +290,5 @@ update `Params` before printing anything that matters:
   hold: print the bezel and front carrier and try them before the rest.
 
 Printed so far: the shells, carriers and gears from an earlier revision; the
-twist-lock works. The washers, ear straps, speaker clamp, PD clamp and pinion
-pocket are new and untested.
+twist-lock works. The washers, ear straps, speaker clamp, pinion pocket and
+the USB-C socket's pad are new and untested.
