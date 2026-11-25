@@ -185,8 +185,8 @@ Clients can also send messages **back** to the bridge:
 
 - `emit_agent_event` — broadcast as an `agent_event` (the simulator path).
 - `config_change` / `setColor` / `set_servo_position` — relayed to all
-  clients. `set_servo_position` arrives with `position` where the
-  firmware reads `angle`, so use `POST /api/raw/servo/hold` instead.
+  clients. `set_servo_position` takes `{ angle, duration_ms? }` (fractional
+  degrees; `position` is accepted for `angle`).
 - `send_message` — appended to a chat log; broadcast as `inbound_message`.
 - `permission_verdict` — accepted, but nothing acts on it. See
   "Permission verdicts" below.

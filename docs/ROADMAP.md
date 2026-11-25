@@ -5,9 +5,10 @@ What's planned or known to be broken, in one place. Finished plans are in
 
 ## Next: sultana-bot-v4 as the primary robot
 
-- The arm angle becomes a float everywhere (`sultana_core_arm_offset_deg()`
-  and the bridge's servo commands); v3 converts it to an int for its servo.
-- The Mac app moves onto v4's core: 360×360 frames and the float arm angle.
+Done: the arm angle is a float in both robots and the bridge (v3 rounds it
+for its servo), the Mac app runs v4's core (360×360 frames), and the face
+editor's previews render at 360×360.
+
 - The face editor gains LED ring and speaker data. It already writes the same
   headers to both robots; v3 ignores anything for hardware it lacks.
 - Once the v4 body works, retire `robot/sultana-bot-v3/`. Until then, behaviour
@@ -42,9 +43,6 @@ What's planned or known to be broken, in one place. Finished plans are in
   a bridge token. Change both, move v3's `SERVO_PIN` into a board header (v4
   already has no `config.h` dependency outside provisioning), then untrack
   `config.h` in both and gitignore it.
-- **WebSocket `set_servo_position`** is forwarded as `position`, but the
-  firmware reads `angle`, so the arm always goes to 0°. `POST
-  /api/raw/servo/hold` works.
 - **WebSocket `permission_verdict`** does nothing: the bridge emits an event
   no one listens to. `POST /api/permissions/:id` clears the bridge's list but
   broadcasts a `permission_resolved` frame the robot and app ignore, so their

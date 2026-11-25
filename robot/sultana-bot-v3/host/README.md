@@ -1,9 +1,9 @@
 # SultanaCore: the sultana-bot-v3 firmware on a desktop
 
 This folder builds the firmware's own behaviour, face and motion code for a
-desktop host, unmodified, and drives it through a small C API. It is the
-engine inside the Sultana Mac app (`sultana-app/macos/`) and, through the
-`sultana-replay` CLI, the firmware's regression test suite.
+desktop host, unmodified, and drives it through a small C API. Through the
+`sultana-replay` CLI it is the firmware's regression test suite. (The Sultana
+Mac app uses `robot/sultana-bot-v4/host` instead.)
 
 Nothing here is compiled into the ESP32 build: Arduino only compiles the
 sketch's `src/` folder.

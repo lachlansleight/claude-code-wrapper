@@ -61,8 +61,9 @@ face-editor/                  # Next.js face editor (TS port of the face engine)
 docs/                         # all documentation (start at docs/README.md)
 ```
 
-`robot/sultana-bot-v3/` is the firmware on the built robot and the one the
-Sultana app links. `robot/sultana-bot-v4/` started as a copy of it for new
+`robot/sultana-bot-v3/` is the firmware on the built robot.
+`robot/sultana-bot-v4/` is the primary target and the one the Sultana app
+links (360×360 frames, a float arm angle). It started as a copy of v3 for new
 hardware (360 px ST77916 over QSPI, X27.168 stepper, LED ring, touch,
 speaker, mic, IMU) and is free to diverge; it will replace
 `robot/sultana-bot-v3/` once the new body works. Behaviour fixes that apply
@@ -165,14 +166,18 @@ adapter keeps one pending request per session and infers the resolution
 - When editing firmware, **test on-device**. Type-checking / Arduino
   compile aren't enough for servo or display work. If no hardware is
   available, say so explicitly.
-- Firmware behaviour has a regression test: `cd robot/sultana-bot-v3/host && make test`
-  replays recorded bridge sessions through the unmodified firmware and
-  diffs golden traces. Run it after behaviour changes; if a change is
+- Firmware behaviour has a regression test: `cd robot/sultana-bot-v4/host && make test`
+  (and the same in `robot/sultana-bot-v3/host`) replays recorded bridge
+  sessions through the unmodified firmware and diffs golden traces; v4's also
+  runs a stepper simulation. Run it after behaviour changes; if a change is
   intended, `make golden` and commit the new traces with it. A new firmware
-  `.cpp` must be added to `FIRMWARE_SRCS` in `robot/sultana-bot-v3/host/Makefile` and to
-  the SultanaCore target in `sultana-app/macos/`. `robot/sultana-bot-v4/host` has the same
-  `make test`, with its own goldens and a stepper simulation; its hardware
-  drivers get a host version under `robot/sultana-bot-v4/host/hal/` instead.
+  `.cpp` must be added to `FIRMWARE_SRCS` in each robot's `host/Makefile`, and
+  for v4 also to the SultanaCore target in `sultana-app/macos/`. v4's hardware
+  drivers get a host version under `robot/sultana-bot-v4/host/hal/` instead
+  (also added to SultanaCore).
+- The arm angle is a float in both robots' APIs (`Motion::holdPosition`,
+  `currentOffsetDeg`, `sultana_core_arm_offset_deg`, `set_servo_position`);
+  v3 rounds it to whole degrees for its servo.
 - There is no bridge test suite. Verify the bridge via the smoke test in
   [`sultana-app/common/bridge/README.md`](sultana-app/common/bridge/README.md#smoke-test).
 

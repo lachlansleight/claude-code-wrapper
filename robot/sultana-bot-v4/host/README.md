@@ -4,10 +4,10 @@ This folder builds the firmware's own behaviour, face and motion code for a
 desktop host, unmodified, and drives it through a small C API. Through the
 `sultana-replay` CLI it is the firmware's regression test suite.
 
-The Sultana Mac app (`sultana-app/macos/`) still links `robot/sultana-bot-v3/host`, not this
-folder. This copy renders at the new panel's 360x360 and has two additions
-to the C API (a fractional arm angle and the LED ring colour), so moving the
-app over will need small changes there.
+It is also the engine inside the Sultana Mac app (`sultana-app/macos/`),
+which compiles the same files. It renders at the panel's 360x360; the C API
+returns a fractional arm angle and has the LED ring colour, which the app
+doesn't use yet.
 
 Nothing here is compiled into the ESP32 build: Arduino only compiles the
 sketch's `src/` folder.

@@ -139,6 +139,5 @@ How to send each:
   `foreground`; the full list is `tryParseNamedColor` in
   `BridgeControl.cpp`.
 - **`set_servo_position`**: `POST /api/raw/servo/hold` with
-  `{ angle, duration_ms? }`. Don't send it over the WebSocket: the bridge
-  takes `position` there and relays it as `position`, but the firmware
-  reads `angle`, so the arm just goes to centre (a known bug).
+  `{ angle, duration_ms? }`, or over the WebSocket as shown. The angle is in
+  degrees and may be fractional; sultana-bot-v3 rounds it for its servo.

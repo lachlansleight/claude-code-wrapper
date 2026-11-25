@@ -10,8 +10,8 @@ The next Sultana body. Behaviour, face and bridge code are the same as
 | Arm | hobby servo | X27.168 gauge stepper + VID6606 driver |
 | New | | touch, speaker, microphone, IMU, 8-LED ring |
 
-`robot/sultana-bot-v3/` is still the firmware for the robot that exists today, and the
-Sultana Mac app still builds `robot/sultana-bot-v3/host`.
+`robot/sultana-bot-v3/` is still the firmware for the robot that exists today. This
+is the primary target, and the Sultana Mac app builds `robot/sultana-bot-v4/host`.
 
 ## Status
 

@@ -298,7 +298,7 @@ These are the only types the bridge accepts; anything else gets
 { type: "emit_agent_event", agent?, session_id?, turn_id?, event }   // simulator path
 { type: "config_change", display_mode?: "face"|"text"|"debug", motors_disabled?: boolean }
 { type: "setColor", key, r, g, b }                        // or color: { r, g, b }
-{ type: "set_servo_position", position, duration_ms? }    // see known bugs
+{ type: "set_servo_position", angle, duration_ms? }       // degrees, fractional; default 5000 ms
 { type: "permission_verdict", request_id, behavior: "allow"|"deny" }   // see known bugs
 ```
 
@@ -318,10 +318,6 @@ Known bugs:
 - **`permission_verdict` has no effect.** The bridge accepts it and puts it
   on its internal bus, but nothing listens: no state changes and nothing is
   broadcast. Use `POST /api/permissions/:id`.
-- **`set_servo_position` loses the angle.** The bridge relays it as
-  `{ position, duration_ms }` (duration default 5000 ms), but the firmware
-  reads `angle`, so the arm goes to centre whatever you send. Use
-  `POST /api/raw/servo/hold`, which sends `angle`.
 
 ## Smoke test
 
