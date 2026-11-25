@@ -22,20 +22,23 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:3999.
+Then open http://localhost:3999 (it goes to /emotions).
 
-## Tabs
+## Pages
 
-| Tab | What it does |
+Every page has the same header: the page links, and on the right the bridge's
+address (editable, remembered for every page), whether it's up, and who's
+connected (robots, the Sultana app, browsers). The editor stays loaded as you
+move between pages, so unsaved changes survive; Save is on Emotions and Verbs.
+
+| Page | What it does |
 |---|---|
-| **Emotions** | The blend diagram: drag emotion anchors, move the valence/arousal sample point, click an anchor to edit that emotion's values. Add or remove emotions. Emotion buttons send the robot to an emotion. |
-| **Verbs** | Pick a verb, edit its keyframes and loop length, play it back over any emotion. Add or remove verbs. |
-| **Logs** | Load a bridge turn log (from `sultana-app/common/bridge/logs/` or a file), step through it, and replay it to the bridge so the robot and app act it out. |
-| **Settings** | Robot display mode (face, text, debug) and whether the arm motors move. |
+| **Emotions** (`/emotions`) | The blend diagram: drag emotion anchors, move the valence/arousal sample point, click an anchor to edit that emotion's values. Add or remove emotions. Emotion buttons send the robot to an emotion. |
+| **Verbs** (`/verbs`) | Pick a verb, edit its keyframes and loop length, play it back over any emotion. Add or remove verbs. |
+| **Logs** (`/logs`) | Load a bridge turn log (from `sultana-app/common/bridge/logs/` or a file), step through it, and replay it to the bridge so the robot and app act it out. |
+| **Control** (`/control`) | Drives the robot through the bridge without a real agent, and shows everything the bridge broadcasts (below). |
 
-**Bridge control** (the link under the tabs, or http://localhost:3999/control)
-drives the robot through the bridge without a real agent, and shows everything
-the bridge broadcasts:
+Control's sections:
 
 | Section | What it does |
 |---|---|
@@ -44,10 +47,8 @@ the bridge broadcasts:
 | **Emotion drivers** | Nudge valence and arousal; hold valence at a target, as an open permission prompt does. |
 | **Face colours** | The face's background and line colour. |
 | **Custom broadcast** | Send any JSON object to every WebSocket client. |
+| **Robot display mode**, **Arm movement** | Face, text or debug screen; whether the arm motors move. |
 | **Bridge feed** | The live WebSocket stream: agent events from every agent, raw commands, open permission requests. |
-
-The bar at the top shows whether the bridge is up and who's connected (robots,
-the Sultana app, browsers), and changes the bridge address for every page.
 
 ## Saving
 
@@ -74,10 +75,10 @@ match.
 
 ## Talking to the robot
 
-Emotion and verb buttons, Logs replay, Settings and Bridge control send
-commands to the bridge at `http://localhost:8787` (its `/api/raw/*` and
-`/hooksRaw/*` routes), which passes them on to the robot and the app. Change
-the address in Bridge control's top bar. Those routes need the bridge's token:
+Emotion and verb buttons, Logs replay and the Control page send commands to
+the bridge at `http://localhost:8787` (its `/api/raw/*` and `/hooksRaw/*`
+routes), which passes them on to the robot and the app. Change the address in
+the header. Those routes need the bridge's token:
 put it in `face-editor/.env` (gitignored) and restart `npm run dev`:
 
 ```
@@ -91,14 +92,16 @@ under Setup ▸ Robot.
 
 ```
 src/app/
-  page.tsx                    # the editor (FaceSimulator)
-  control/page.tsx            # Bridge control
+  page.tsx                    # redirects to /emotions
+  (editor)/layout.tsx         # every page: EditorShell (header + one FaceSimulator)
+  (editor)/*/page.tsx         # emotions, verbs, logs, control: empty; the URL picks the mode
   api/                        # loadFaceConfig, saveData, bridgeLogs (server-side, Node)
-  _components/face-editor/    # the editor's UI
-  _components/control/        # Bridge control's UI
+  _components/EditorShell.tsx, EditorHeader.tsx
+  _components/face-editor/    # the editor's UI (FaceSimulator and its panels)
+  _components/control/        # the Control page's UI
   _lib/face-engine/           # TS port of the firmware face stack; no React (see its README)
   _lib/face-config-codegen/   # load, validate and emit the face config (.ts, .h, snapshot)
-  _lib/face-editor/           # UI helpers: bridge client, blend diagram maths, log replay
+  _lib/face-editor/           # UI helpers: pages, bridge client, blend diagram maths, log replay
 scripts/emit-face-config.ts   # npm run emit-config
 ```
 

@@ -1,7 +1,5 @@
-"use client";
-
-import { FaceSimulator } from "./_components/face-editor/FaceSimulator";
+import { redirect } from "next/navigation";
 
 export default function HomePage() {
-    return <FaceSimulator />;
+    redirect("/emotions");
 }

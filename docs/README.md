@@ -66,7 +66,7 @@ Every doc in the repo, by what you're trying to do. The top-level
 ## The face editor
 
 - [../face-editor/README.md](../face-editor/README.md): running it, its
-  tabs, saving the face data, and the Bridge control page.
+  pages, saving the face data, and the Control page.
 - [../face-editor/EDITOR_OUTPUT.md](../face-editor/EDITOR_OUTPUT.md): every
   table in the face config and which ones the UI edits.
 - [../face-editor/src/app/_lib/face-engine/README.md](../face-editor/src/app/_lib/face-engine/README.md):

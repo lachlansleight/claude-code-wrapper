@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Expression } from "../../_lib/face-engine/FACE_CONFIG_DATA";
 import type { FaceConfigState } from "../../_lib/face-engine/faceConfigState";
@@ -34,9 +35,8 @@ import { VerbTimelinePanel } from "./VerbTimelinePanel";
 import { EmotionSchemaPanel } from "./EmotionSchemaPanel";
 import { VerbSchemaPanel } from "./VerbSchemaPanel";
 import { VerbButtons } from "./VerbButtons";
-import PanelModeSwitcher, { type SimulatorPanelMode } from "./PanelModeSwitcher";
+import { modeForPath } from "../../_lib/face-editor/editorPages";
 import { LogEntryInspector, LogReplayPanel } from "./LogReplayPanel";
-import { SettingsPanel } from "./SettingsPanel";
 import type { TurnLogEntry } from "../../_lib/face-editor/logReplay";
 import { SaveFaceConfigButton } from "./SaveFaceConfigButton";
 import { StreamEffectPanel } from "./StreamEffectPanel";
@@ -92,6 +92,8 @@ export function FaceSimulator() {
 
 function FaceSimulatorInner({ fc }: { fc: FrameController }) {
     const faceCanvasRef = useRef<HTMLCanvasElement>(null);
+    /** The page's URL picks the mode (see editorPages.ts). */
+    const simulatorMode = modeForPath(usePathname());
 
     const [currentExpr, setCurrentExpr] = useState(fc.currentExpression());
     const [blendOn, setBlendOn] = useState(true);
@@ -118,7 +120,6 @@ function FaceSimulatorInner({ fc }: { fc: FrameController }) {
     const [inspectorStrengths, setInspectorStrengths] = useState<FaceParams | null>(null);
     const [streamEffect, setStreamEffect] = useState<StreamEffectPreview>("none");
 
-    const [simulatorMode, setSimulatorMode] = useState<SimulatorPanelMode>("blend");
     const [logSelectedIndex, setLogSelectedIndex] = useState<number | null>(null);
     const [logEntries, setLogEntries] = useState<TurnLogEntry[]>([]);
     const [verbTimelineName, setVerbTimelineName] = useState("VerbThinking");
@@ -133,7 +134,7 @@ function FaceSimulatorInner({ fc }: { fc: FrameController }) {
 
     const verbTimelineMode = simulatorMode === "verbTimeline";
     const logReplayMode = simulatorMode === "logReplay";
-    const settingsMode = simulatorMode === "settings";
+    const controlMode = simulatorMode === "control";
     const verbTimelinePlaying = verbPlaySpeed !== 0;
 
     const verbEnum = useMemo(
@@ -188,7 +189,6 @@ function FaceSimulatorInner({ fc }: { fc: FrameController }) {
     const setModeBlend = useCallback(() => {
         verbDropdownAwaitingEngineRef.current = false;
         fc.setBlendVerbPreview(null);
-        setSimulatorMode("blend");
         setBlendOn(true);
         setStaticOn(false);
         fc.setStaticMode(false);
@@ -206,7 +206,6 @@ function FaceSimulatorInner({ fc }: { fc: FrameController }) {
         setInspectorEmotion(null);
         setInspectorParams(null);
         setInspectorStrengths(null);
-        setSimulatorMode("verbTimeline");
         setVerbPlaySpeed(0);
     }, [fc]);
 
@@ -215,16 +214,22 @@ function FaceSimulatorInner({ fc }: { fc: FrameController }) {
         fc.setBlendVerbPreview(null);
         setVerbPlaySpeed(0);
         fc.setVerbTimelinePreview(null);
-        setSimulatorMode("logReplay");
     }, [fc]);
 
-    const setModeSettings = useCallback(() => {
+    const setModeControl = useCallback(() => {
         verbDropdownAwaitingEngineRef.current = false;
         fc.setBlendVerbPreview(null);
         setVerbPlaySpeed(0);
         fc.setVerbTimelinePreview(null);
-        setSimulatorMode("settings");
     }, [fc]);
+
+    /** Entering a page sets the preview up for its mode. */
+    useEffect(() => {
+        if (simulatorMode === "blend") setModeBlend();
+        if (simulatorMode === "verbTimeline") setModeVerbTimeline();
+        if (simulatorMode === "logReplay") setModeLogReplay();
+        if (simulatorMode === "control") setModeControl();
+    }, [simulatorMode, setModeBlend, setModeVerbTimeline, setModeLogReplay, setModeControl]);
 
     useEffect(() => {
         const canvas = faceCanvasRef.current;
@@ -255,18 +260,6 @@ function FaceSimulatorInner({ fc }: { fc: FrameController }) {
         raf = requestAnimationFrame(step);
         return () => cancelAnimationFrame(raf);
     }, [fc, staticOn, blendOn, verbTimelineMode]);
-
-    useEffect(() => {
-        if (blendOn && verbTimelineMode) {
-            setModeBlend();
-        }
-    }, [blendOn, verbTimelineMode, setModeBlend]);
-
-    useEffect(() => {
-        if (staticOn && verbTimelineMode) {
-            setModeBlend();
-        }
-    }, [staticOn, verbTimelineMode, setModeBlend]);
 
     /**
      * `FrameController.tick()` only samples verb timelines when `currentExpression`
@@ -520,16 +513,7 @@ function FaceSimulatorInner({ fc }: { fc: FrameController }) {
         <div className="mx-auto max-w-[1600px] px-4 py-0 text-face-text">
             <div className="grid grid-cols-1 items-start gap-0 min-[881px]:grid-cols-12">
                 <div className="col-span-3">
-                    <SaveFaceConfigButton fc={fc} />
-                    <PanelModeSwitcher
-                        mode={simulatorMode}
-                        setMode={m => {
-                            if (m === "blend") setModeBlend();
-                            if (m === "verbTimeline") setModeVerbTimeline();
-                            if (m === "logReplay") setModeLogReplay();
-                            if (m === "settings") setModeSettings();
-                        }}
-                    />
+                    {logReplayMode || controlMode ? null : <SaveFaceConfigButton fc={fc} />}
 
                     <FaceStage
                         canvasRef={faceCanvasRef}
@@ -538,7 +522,7 @@ function FaceSimulatorInner({ fc }: { fc: FrameController }) {
                         fps={fps}
                     />
 
-                    {logReplayMode || settingsMode ? null : verbTimelineMode ? (
+                    {logReplayMode || controlMode ? null : verbTimelineMode ? (
                         <>
                             <VerbSchemaPanel
                                 fc={fc}
@@ -566,7 +550,7 @@ function FaceSimulatorInner({ fc }: { fc: FrameController }) {
                         </>
                     )}
 
-                    {logReplayMode || settingsMode ? null : (
+                    {logReplayMode || controlMode ? null : (
                         <StreamEffectPanel value={streamEffect} onChange={setStreamEffect} />
                     )}
                 </div>
@@ -578,9 +562,7 @@ function FaceSimulatorInner({ fc }: { fc: FrameController }) {
                             onSelectIndex={setLogSelectedIndex}
                             onEntriesChange={setLogEntries}
                         />
-                    ) : settingsMode ? (
-                        <SettingsPanel />
-                    ) : verbTimelineMode ? (
+                    ) : controlMode ? null : verbTimelineMode ? (
                         <>
                             <VerbTimelinePanel
                                 key={schemaRev}
@@ -638,7 +620,7 @@ function FaceSimulatorInner({ fc }: { fc: FrameController }) {
                                     : null
                             }
                         />
-                    ) : settingsMode ? null : verbTimelineMode ? (
+                    ) : controlMode ? null : verbTimelineMode ? (
                         <KeyframeInspector
                             verbName={verbTimelineName}
                             tab={verbTab}

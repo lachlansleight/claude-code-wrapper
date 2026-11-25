@@ -55,7 +55,7 @@ Any WebSocket client may inject synthetic lifecycle events using:
 Over HTTP, `POST /hooksRaw/<agent>` with
 `{ "events": [{ "event": { "kind": "turn.started" }, "session_id": "s1", "turn_id": "t1" }] }`
 does the same, and also tracks permission requests and resolutions. The face
-editor's **Bridge control** page (`/control`, see
+editor's **Control** page (`/control`, see
 [`face-editor/README.md`](../../face-editor/README.md)) uses it to drive a
 simulated agent, and shows the bridge's live WebSocket feed.
 

@@ -127,7 +127,7 @@ function EmotionSection(): JSX.Element {
     return (
         <Section
             title="Emotion drivers"
-            hint="Nudge the mood, or hold valence toward a target the way an open permission prompt does. Set an exact point from the Emotions tab's blend diagram."
+            hint="Nudge the mood, or hold valence toward a target the way an open permission prompt does. Set an exact point from the Emotions page's blend diagram."
             status={status}
         >
             <Row>

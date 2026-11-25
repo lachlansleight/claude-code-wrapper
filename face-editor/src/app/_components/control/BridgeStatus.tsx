@@ -31,7 +31,7 @@ function clientLabel(c: ClientInfo): string {
  * Bridge address (shared with the editor's other pages), whether a token is
  * set, and who is connected. Polls every 3 s.
  */
-export function BridgeStatus({ onBaseChange }: { onBaseChange: (base: string) => void }): JSX.Element {
+export function BridgeStatus(): JSX.Element {
     const [draft, setDraft] = useState("");
     const [health, setHealth] = useState<Health | null>(null);
     const [clients, setClients] = useState<ClientInfo[] | null>(null);
@@ -63,7 +63,6 @@ export function BridgeStatus({ onBaseChange }: { onBaseChange: (base: string) =>
         const base = setBridgeBase(draft);
         setDraft(base);
         setRev(r => r + 1);
-        onBaseChange(base);
     };
 
     return (

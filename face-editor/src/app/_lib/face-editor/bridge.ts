@@ -18,6 +18,9 @@ export function bridgeBase(): string {
     }
 }
 
+/** Fired on `window` when `setBridgeBase` changes the address. */
+export const BRIDGE_BASE_CHANGE_EVENT = "bridge-base-change";
+
 /** Remember another bridge address for every page of the editor. */
 export function setBridgeBase(raw: string): string {
     const base = normalizeBridgeBase(raw);
@@ -26,6 +29,7 @@ export function setBridgeBase(raw: string): string {
     } catch {
         // Storage blocked: the address applies to this page load only.
     }
+    window.dispatchEvent(new Event(BRIDGE_BASE_CHANGE_EVENT));
     return base;
 }
 

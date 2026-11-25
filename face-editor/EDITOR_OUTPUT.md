@@ -46,8 +46,8 @@ Types and helpers live in [`faceConfigTypes.ts`](src/app/_lib/face-engine/faceCo
 
 | What                   | UI location                                                                                              |
 | ---------------------- | -------------------------------------------------------------------------------------------------------- |
-| Add / remove emotions  | **Emotions** tab → [`EmotionSchemaPanel.tsx`](src/app/_components/face-editor/EmotionSchemaPanel.tsx)    |
-| Add / remove verbs     | **Verbs** tab → [`VerbSchemaPanel.tsx`](src/app/_components/face-editor/VerbSchemaPanel.tsx) (verbs the firmware's behaviour code uses can't be removed) |
+| Add / remove emotions  | **Emotions** page → [`EmotionSchemaPanel.tsx`](src/app/_components/face-editor/EmotionSchemaPanel.tsx)    |
+| Add / remove verbs     | **Verbs** page → [`VerbSchemaPanel.tsx`](src/app/_components/face-editor/VerbSchemaPanel.tsx) (verbs the firmware's behaviour code uses can't be removed) |
 
 Adding or removing one rewrites the expression list, `kBaseTargets`,
 `kIdleAnim`, the emotion tables and the generated verb enum on Save.
@@ -59,7 +59,7 @@ Adding or removing one rewrites the expression list, `kBaseTargets`,
 
 | What                                        | UI location                                                                                                                         |
 | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Anchor positions `(v, a)` per named emotion | **Emotions** tab → blend diagram canvas ([`BlendPanel.tsx`](src/app/_components/face-editor/BlendPanel.tsx)): drag emotion anchors |
+| Anchor positions `(v, a)` per named emotion | **Emotions** page → blend diagram canvas ([`BlendPanel.tsx`](src/app/_components/face-editor/BlendPanel.tsx)): drag emotion anchors |
 | Triangle mesh                               | Recomputed automatically (`delaunator`) on drag and before save                                                                     |
 
 `emotionPoints` and `emotionTriangulation.anchors` stay in sync when anchors move
@@ -71,7 +71,7 @@ Adding or removing one rewrites the expression list, `kBaseTargets`,
 
 | What                                                     | UI location                                                                                                                                                      |
 | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Per-field **value** and **strength** for a named emotion | **Emotions** tab → click anchor on blend diagram → [`EmotionPointInspector.tsx`](src/app/_components/face-editor/EmotionPointInspector.tsx) (`ParamSliderGrid`) |
+| Per-field **value** and **strength** for a named emotion | **Emotions** page → click anchor on blend diagram → [`EmotionPointInspector.tsx`](src/app/_components/face-editor/EmotionPointInspector.tsx) (`ParamSliderGrid`) |
 | Arm min/max (°), period/interval (ms)                    | Same inspector — **Arm** section at bottom of `ParamSliderGrid`                                                                                                  |
 | Valence / arousal readout                                | Top of `EmotionPointInspector` (from live anchor)                                                                                                                |
 
@@ -89,7 +89,7 @@ anchors ([`emotionBlend.ts`](src/app/_lib/face-engine/emotionBlend.ts)).
 
 | What                                             | UI location                                                                                                                                                                          |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Keyframe times, override fields/values/strengths | **Verbs** tab → [`VerbTimelinePanel.tsx`](src/app/_components/face-editor/VerbTimelinePanel.tsx) + [`KeyframeInspector.tsx`](src/app/_components/face-editor/KeyframeInspector.tsx) |
+| Keyframe times, override fields/values/strengths | **Verbs** page → [`VerbTimelinePanel.tsx`](src/app/_components/face-editor/VerbTimelinePanel.tsx) + [`KeyframeInspector.tsx`](src/app/_components/face-editor/KeyframeInspector.tsx) |
 | Arm overrides (same four fields as emotions)     | Keyframe inspector — add `arm_*` fields like any other param                                                                                                                         |
 | Loop duration                                    | Verb timeline panel                                                                                                                                                                  |
 | Preview playhead / speed                         | Verb timeline panel + [`FaceStage`](src/app/_components/face-editor/FaceStage.tsx) canvas                                                                                            |
@@ -108,11 +108,11 @@ arm); tune arm per verb in the timeline or by editing generated data.
 
 | What                   | UI location                                                                                          | Notes                                                                              |
 | ---------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Blend sample point V/A | **Emotions** tab → valence/arousal sliders in `BlendPanel`                                           | Moves preview only; does not update `kEmotionPoints` unless you drag an **anchor** |
+| Blend sample point V/A | **Emotions** page → valence/arousal sliders in `BlendPanel`                                           | Moves preview only; does not update `kEmotionPoints` unless you drag an **anchor** |
 | Static face override   | **Static mode** panel ([`StaticModePanel.tsx`](src/app/_components/face-editor/StaticModePanel.tsx)) | `staticOverride` for preview + C++ copy snippet; does **not** patch `kBaseTargets` |
 | Read/write code streams | [`StreamEffectPanel.tsx`](src/app/_components/face-editor/StreamEffectPanel.tsx)                    | Previews the effects drawn while the agent reads or writes                          |
 | Emotion / verb buttons | [`EmotionButtons.tsx`](src/app/_components/face-editor/EmotionButtons.tsx), [`VerbButtons.tsx`](src/app/_components/face-editor/VerbButtons.tsx) | Send V/A or a verb to the robot through the bridge; do not edit stored tables      |
-| Logs, Settings tabs    | [`LogReplayPanel.tsx`](src/app/_components/face-editor/LogReplayPanel.tsx), [`SettingsPanel.tsx`](src/app/_components/face-editor/SettingsPanel.tsx) | Runtime only: replay turn logs, robot display mode, arm motors on/off             |
+| Logs, Control pages    | [`LogReplayPanel.tsx`](src/app/_components/face-editor/LogReplayPanel.tsx), [`SettingsPanel.tsx`](src/app/_components/face-editor/SettingsPanel.tsx) | Runtime only: replay turn logs, robot display mode, arm motors on/off             |
 
 ---
 
@@ -188,13 +188,13 @@ separate `kArmPresets` / `kMotion` tables.
 
 ---
 
-## 5. Quick reference — UI tabs
+## 5. Quick reference — pages
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│  Save Face Config Data                                       │
+│  Sultana  Emotions  Verbs  Logs  Control      bridge status  │
 ├──────────────────────────────────────────────────────────────┤
-│  [ Emotions ] [ Verbs ] [ Logs ] [ Settings ]                │
+│  Save Face Config Data (Emotions and Verbs, left sidebar)    │
 ├──────────────────────────────────────────────────────────────┤
 │  EMOTIONS                                                    │
 │    BlendPanel: V/A sliders, blend diagram (anchor drag)      │
@@ -208,9 +208,8 @@ separate `kArmPresets` / `kMotion` tables.
 │    VerbSchemaPanel: add / remove verbs                       │
 │                                                              │
 │  LOGS       replay bridge turn logs to the robot             │
-│  SETTINGS   robot display mode, arm motors on/off            │
-│  Bridge control → /control: simulated agent, arm, colours,   │
-│                   live bridge feed (runtime only)            │
+│  CONTROL    simulated agent, arm, colours, display mode,     │
+│             motors, live bridge feed (runtime only)          │
 └──────────────────────────────────────────────────────────────┘
 ```
 

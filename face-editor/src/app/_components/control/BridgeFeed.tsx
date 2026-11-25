@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { bridgeWsUrl, getBridgeJson } from "../../_lib/face-editor/bridge";
+import { BRIDGE_BASE_CHANGE_EVENT, bridgeWsUrl, getBridgeJson } from "../../_lib/face-editor/bridge";
 import Panel from "../face-editor/atoms/Panel";
 import { Btn } from "./ui";
 
@@ -94,7 +94,7 @@ function describeFrame(frame: Frame): { tone: string; head: string; body: string
  * commands, permission requests. Read-only; reconnects every 2 s when the
  * bridge goes away.
  */
-export function BridgeFeed({ base }: { base: string }): JSX.Element {
+export function BridgeFeed(): JSX.Element {
     const [entries, setEntries] = useState<FeedEntry[]>([]);
     const [status, setStatus] = useState("connecting");
     const [showRaw, setShowRaw] = useState(false);
@@ -102,6 +102,13 @@ export function BridgeFeed({ base }: { base: string }): JSX.Element {
     const [pending, setPending] = useState<Pending[]>([]);
     const listRef = useRef<HTMLDivElement>(null);
     const nextId = useRef(0);
+    const [base, setBase] = useState(0);
+
+    useEffect(() => {
+        const onChange = () => setBase(n => n + 1);
+        window.addEventListener(BRIDGE_BASE_CHANGE_EVENT, onChange);
+        return () => window.removeEventListener(BRIDGE_BASE_CHANGE_EVENT, onChange);
+    }, []);
 
     useEffect(() => {
         let ws: WebSocket | null = null;
