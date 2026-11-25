@@ -160,7 +160,7 @@ function emitRawToClients(payload: Record<string, unknown>): void {
   bus.emit('raw_client_broadcast', payload)
 }
 
-/** Static catalog for GET /api/raw/capabilities and the raw-emotion control panel. */
+/** Static catalog for GET /api/raw/capabilities. */
 function rawCapabilitiesCatalog(): Record<string, unknown> {
   return {
     description:

@@ -44,7 +44,12 @@ Any WebSocket client may inject synthetic lifecycle events using:
   "event": { "kind": "turn.started" } }
 ```
 
-This is how the legacy `control/index.html` panel could drive the robot without a real agent. The `control/` tree has been removed; use **`face-editor`** (`npm run dev` in that package) for the v3 face simulator and raw bridge calls from the UI.
+Over HTTP, `POST /hooksRaw/<agent>` with
+`{ "events": [{ "event": { "kind": "turn.started" }, "session_id": "s1", "turn_id": "t1" }] }`
+does the same, and also tracks permission requests and resolutions. The face
+editor's **Bridge control** page (`/control`, see
+[`face-editor/README.md`](../../face-editor/README.md)) uses it to drive a
+simulated agent, and shows the bridge's live WebSocket feed.
 
 ## Controlling behaviour directly (verb / emotion)
 

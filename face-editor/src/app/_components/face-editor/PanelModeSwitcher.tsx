@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Panel from "./atoms/Panel";
 
 export type SimulatorPanelMode = "blend" | "verbTimeline" | "logReplay" | "settings";
@@ -55,6 +56,13 @@ const PanelModeSwitcher = ({
             >
                 Settings
             </button>
+            <Link
+                href="/control"
+                title="Simulated agent, arm, colours and the live bridge feed"
+                className="rounded border border-face-border bg-face-panel px-3 py-1.5 text-center text-sm text-face-text hover:bg-face-panel-2"
+            >
+                Bridge control →
+            </Link>
         </Panel>
     );
 };

@@ -33,6 +33,22 @@ Then open http://localhost:3999.
 | **Logs** | Load a bridge turn log (from `sultana-app/common/bridge/logs/` or a file), step through it, and replay it to the bridge so the robot and app act it out. |
 | **Settings** | Robot display mode (face, text, debug) and whether the arm motors move. |
 
+**Bridge control** (the link under the tabs, or http://localhost:3999/control)
+drives the robot through the bridge without a real agent, and shows everything
+the bridge broadcasts:
+
+| Section | What it does |
+|---|---|
+| **Simulated agent** | Start and end a session and turns (done, failed, stopped), read/write/run activities, and a permission request you can allow or deny. Sent as the `simulator` agent, so the robot and the app run their whole event pipeline. |
+| **Arm position** | Hold the arm at an angle for a while. |
+| **Emotion drivers** | Nudge valence and arousal; hold valence at a target, as an open permission prompt does. |
+| **Face colours** | The face's background and line colour. |
+| **Custom broadcast** | Send any JSON object to every WebSocket client. |
+| **Bridge feed** | The live WebSocket stream: agent events from every agent, raw commands, open permission requests. |
+
+The bar at the top shows whether the bridge is up and who's connected (robots,
+the Sultana app, browsers), and changes the bridge address for every page.
+
 ## Saving
 
 **Save Face Config Data** (`POST /api/saveData`) writes:
@@ -58,9 +74,10 @@ match.
 
 ## Talking to the robot
 
-Emotion and verb buttons, Logs replay and Settings send commands to the bridge
-at `http://localhost:8787` (its `/api/raw/*` and `/hooksRaw/*` routes), which
-passes them on to the robot and the app. Those routes need the bridge's token:
+Emotion and verb buttons, Logs replay, Settings and Bridge control send
+commands to the bridge at `http://localhost:8787` (its `/api/raw/*` and
+`/hooksRaw/*` routes), which passes them on to the robot and the app. Change
+the address in Bridge control's top bar. Those routes need the bridge's token:
 put it in `face-editor/.env` (gitignored) and restart `npm run dev`:
 
 ```
@@ -75,8 +92,10 @@ under Setup ▸ Robot.
 ```
 src/app/
   page.tsx                    # the editor (FaceSimulator)
+  control/page.tsx            # Bridge control
   api/                        # loadFaceConfig, saveData, bridgeLogs (server-side, Node)
-  _components/face-editor/    # the UI
+  _components/face-editor/    # the editor's UI
+  _components/control/        # Bridge control's UI
   _lib/face-engine/           # TS port of the firmware face stack; no React (see its README)
   _lib/face-config-codegen/   # load, validate and emit the face config (.ts, .h, snapshot)
   _lib/face-editor/           # UI helpers: bridge client, blend diagram maths, log replay

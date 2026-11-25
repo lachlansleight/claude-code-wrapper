@@ -119,8 +119,9 @@ void dispatch(JsonDocument& doc) {
     const uint8_t b = (uint8_t)(doc["b"] | 0);
     Settings::NamedColor color = Settings::NamedColor::Background;
 
-    // Current control UI sends string keys ("thinking", "blocked", ...).
-    // Keep numeric index support for older senders.
+    // String keys ("background", "foreground", ...) or a NamedColor index
+    // in "color" (what POST /api/raw/config/set-color and the face editor's
+    // /control page send).
     const char* key = doc["key"] | doc["name"] | "";
     if (!tryParseNamedColor(key, &color)) {
       const int colorIndex = doc["color"] | -1;

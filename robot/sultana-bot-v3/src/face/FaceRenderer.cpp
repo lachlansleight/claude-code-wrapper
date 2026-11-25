@@ -12,7 +12,7 @@ static inline float curveAt(int16_t apex, int16_t corner, float n) {
   return (float)corner + ((float)apex - (float)corner) * r;
 }
 
-// Matches control/scripts/face-v3.js: corner throw uses
+// Matches face-editor's faceRenderer.ts: corner throw uses
 // S = max(open_amt, kArcCurlFloorK) so closed mouths can still smile/frown.
 static constexpr int16_t kArcCurlFloorK = 20;
 

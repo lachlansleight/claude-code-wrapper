@@ -208,6 +208,8 @@ separate `kArmPresets` / `kMotion` tables.
 │                                                              │
 │  LOGS       replay bridge turn logs to the robot             │
 │  SETTINGS   robot display mode, arm motors on/off            │
+│  Bridge control → /control: simulated agent, arm, colours,   │
+│                   live bridge feed (runtime only)            │
 └──────────────────────────────────────────────────────────────┘
 ```
 

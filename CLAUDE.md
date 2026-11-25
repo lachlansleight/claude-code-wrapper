@@ -55,8 +55,7 @@ robot/                        # the physical robot
   sultana-bot-v4/             # firmware for the next body: Waveshare ESP32-S3-Touch-LCD-1.85 (its README.md)
     host/                     # its own copy of the host build; also simulates the stepper
   cad/                        # parametric build123d model of the body (robot/cad/README.md)
-face-editor/                  # Next.js face editor (TS port of the face engine)
-control/                      # old browser simulator and bridge console (being folded into face-editor)
+face-editor/                  # Next.js face editor (TS port of the face engine); /control drives the robot via the bridge
 .claude-plugin/marketplace.json
 docs/                         # all documentation (start at docs/README.md)
 ```
