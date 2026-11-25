@@ -9,15 +9,25 @@
  *
  * Owns a single `WebSocketsClient` configured with auto-reconnect and a
  * heartbeat (15 s interval, 3 s ping timeout, 2 consecutive failures =
- * dead). Inbound text frames are JSON-parsed into an ArduinoJson
- * `JsonDocument` and forwarded to the registered MessageHandler. The
- * higher-level dispatcher (typically `AgentEvents::dispatch` and
- * `BridgeControl::dispatch`) decides what each `type` means.
+ * dead). The socket lives on its own task: connecting can block for
+ * seconds (an unreachable host, a TLS handshake), and the face has to keep
+ * animating meanwhile. Received frames wait in a queue; tick(), on the main
+ * loop, parses each into an ArduinoJson `JsonDocument` and forwards it to
+ * the registered MessageHandler. So the handlers, and everything they
+ * touch, still only ever run on the main loop.
  *
- * The bridge URL is `ws://<host>:<port>/ws?token=<token>`. Port and
- * token come from Provisioning at boot; the host is whatever
- * BridgeDiscovery found. If discovery fails begin() is never called and
- * tick() is a no-op.
+ * Two kinds of bridge:
+ *
+ *  - On this network (begin): `ws://<host>:<port>/ws?token=<token>`. Port
+ *    and token come from Provisioning; the host is whatever
+ *    BridgeDiscovery found. If discovery fails begin() is never called and
+ *    tick() is a no-op.
+ *  - Hosted (beginCloud): `wss://<host>/ws?bus=<bus>`, with this robot's
+ *    key in an `Authorization` header and the server's certificate checked
+ *    against the CA bundle built into the ESP32 core.
+ *
+ * Both ask the bridge to trim long text (`max_text`): the WebSocket library
+ * drops the connection on any frame over 15 KB.
  */
 namespace Bridge {
 
@@ -27,17 +37,28 @@ using MessageHandler = void (*)(JsonDocument& doc);
 /// Called on each connect / disconnect transition.
 using ConnectionHandler = void (*)(bool connected);
 
+/// Longest string the bridge is asked to leave in a frame.
+static constexpr uint16_t kMaxText = 1500;
+
 /**
- * Open the WebSocket and start auto-reconnect + heartbeat. Connection
- * is asynchronous — isConnected() returns true after the
- * `WStype_CONNECTED` event fires. Subsequent calls reconfigure.
+ * Connect to a bridge on this network and start auto-reconnect +
+ * heartbeat. Connection is asynchronous — isConnected() returns true once
+ * tick() has seen the socket come up. Call once, from `setup()`.
  */
 void begin(const char* host, uint16_t port, const char* token);
 
-/// Pump the WebSocket state machine (`ws.loop`). Call every loop.
+/**
+ * Connect to a hosted bridge with this robot's key, following @p bus
+ * (empty for none: the robot then waits to be given one). With @p tls the
+ * server's certificate is verified, which needs the clock set first.
+ * Call once, from `setup()`, instead of begin().
+ */
+void beginCloud(const char* host, uint16_t port, bool tls, const char* key, const char* bus);
+
+/// Hand what the socket has received to the handlers. Call every loop.
 void tick();
 
-/// True between `WStype_CONNECTED` and `WStype_DISCONNECTED`.
+/// True between the connect and disconnect events tick() has delivered.
 bool isConnected();
 
 /**
@@ -52,8 +73,8 @@ void onConnection(ConnectionHandler handler);
 
 /**
  * Send an arbitrary JSON string. Returns true if the frame was queued
- * for transmission, false if the socket is not connected. No
- * validation is performed on the payload.
+ * for the socket's task to send, false if the socket is not connected or
+ * the queue is full. No validation is performed on the payload.
  */
 bool sendRaw(const char* json);
 

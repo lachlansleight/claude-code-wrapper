@@ -54,7 +54,9 @@ void onWsEvent(WStype_t type, uint8_t* payload, size_t length) {
 }  // namespace
 
 void begin(const char* host, uint16_t port, const char* token) {
-  String path = String("/ws?token=") + token;
+  // max_text asks the bridge to trim long text: the WebSocket library drops
+  // the connection on any frame over 15 KB. Bridges that predate it ignore it.
+  String path = String("/ws?token=") + token + "&max_text=1500";
   ws.begin(host, port, path.c_str());
   ws.onEvent(onWsEvent);
   ws.setReconnectInterval(kReconnectMs);

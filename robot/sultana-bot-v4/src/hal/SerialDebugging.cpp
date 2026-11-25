@@ -4,6 +4,7 @@
 
 #include "../core/DebugLog.h"
 #include "Board.h"
+#include "CloudConfig.h"
 #include "Display.h"
 #include "Imu.h"
 #include "LedRing.h"
@@ -216,6 +217,63 @@ void dispatch(const String& raw) {
     return;
   }
 
+  if (cmd == "/cloud") {
+    CloudConfig::Config c;
+    CloudConfig::load(c);
+    LOG_INFO("cloud: %s, server %s://%s:%u, device %s, key %s, bus %s", c.enabled ? "on" : "off",
+             c.tls ? "https" : "http", c.host.c_str(), (unsigned)c.port,
+             c.device_id.length() ? c.device_id.c_str() : "(none)", c.key.length() ? "set" : "not set",
+             c.bus.length() ? c.bus.c_str() : "(none)");
+    return;
+  }
+  if (cmd == "/set-cloud") {
+    String host;
+    uint16_t port = 0;
+    bool tls = true;
+    if (!CloudConfig::parseUrl(arg, host, port, tls)) {
+      LOG_WARN("serial: /set-cloud needs a server, e.g. https://sultanabridge.of.glass "
+               "or http://192.168.1.150:8798");
+      return;
+    }
+    LOG_INFO("serial: /set-cloud %s (rebooting)", arg.c_str());
+    CloudConfig::setServer(true, host, port, tls);
+    delay(100);
+    ESP.restart();
+    return;
+  }
+  if (cmd == "/cloud-off") {
+    CloudConfig::Config c;
+    CloudConfig::load(c);
+    LOG_INFO("serial: /cloud-off (back to a bridge on this network; rebooting)");
+    CloudConfig::setServer(false, c.host, c.port, c.tls);
+    delay(100);
+    ESP.restart();
+    return;
+  }
+  if (cmd == "/set-cloud-key") {
+    // "<key> [bus]": for testing without pairing. Pairing is the normal way.
+    const int space = arg.indexOf(' ');
+    const String key = space < 0 ? arg : arg.substring(0, space);
+    String bus = space < 0 ? String() : arg.substring(space + 1);
+    bus.trim();
+    if (key.length() == 0) {
+      LOG_WARN("serial: /set-cloud-key needs a key, and optionally a bus");
+      return;
+    }
+    LOG_INFO("serial: /set-cloud-key (rebooting)");
+    CloudConfig::setCredentials("", key, bus);
+    delay(100);
+    ESP.restart();
+    return;
+  }
+  if (cmd == "/cloud-forget") {
+    LOG_INFO("serial: /cloud-forget (the robot will pair again; rebooting)");
+    CloudConfig::clearCredentials();
+    delay(100);
+    ESP.restart();
+    return;
+  }
+
   if (dispatchHardware(cmd, arg)) return;
 
   LOG_WARN("serial: unknown command \"%s\"", cmd.c_str());
@@ -231,6 +289,9 @@ void displayStartMessage() {
   LOG_INFO("/provision - One-shot portal on next boot");
   LOG_INFO("/clear-provisioning - Wipe NVS");
   LOG_INFO("/set-provisioning-address <url> - Set bridge host/port");
+  LOG_INFO("/cloud - Show hosted-bridge settings, /set-cloud <url> - Use a hosted bridge");
+  LOG_INFO("/cloud-off - Use a bridge on this network, /cloud-forget - Pair again");
+  LOG_INFO("/set-cloud-key <key> [bus] - Set the key by hand (testing)");
   LOG_INFO("Hardware checks:");
   LOG_INFO("/beep [hz] [ms], /tune, /volume [0-100] - Speaker");
   LOG_INFO("/led [r g b], /led-boot, /led-brightness [0-100] - LED ring");
@@ -250,7 +311,7 @@ void tick() {
     }
   }
 
-  static char buf[96];
+  static char buf[160];
   static size_t len = 0;
   while (Serial.available() > 0) {
     const char c = static_cast<char>(Serial.read());

@@ -294,6 +294,33 @@ void drawBridgeNotFound() {
   endScreen();
 }
 
+void drawCloudConnecting(const char* host) {
+  if (!fbReady) return;
+  beginScreen();
+  drawCentered("Connecting to", kH / 2 - kLineOffset, kTextSizeBody, kForeground565);
+  drawCentered(host && *host ? host : "?", kH / 2 + kLineOffset, kTextSizeSmall, kAccent565);
+  endScreen();
+}
+
+void drawCloudUnreachable(const char* host) {
+  if (!fbReady) return;
+  beginScreen();
+  drawCentered("Can't reach", kH / 2 - kLineOffset, kTextSizeBody, kError565);
+  drawCentered(host && *host ? host : "?", kH / 2 + kLineOffset, kTextSizeSmall, kError565);
+  endScreen();
+}
+
+void drawPairingCode(const char* code, const char* site) {
+  if (!fbReady) return;
+  beginScreen();
+  drawCentered("Add this robot at", kH / 2 - Screen::px(52), kTextSizeSmall, kForeground565);
+  drawCentered(site && *site ? site : "the dashboard", kH / 2 - Screen::px(34), kTextSizeSmall,
+               kForeground565);
+  drawCentered(code && *code ? code : "----", kH / 2, kTextSizeTitle, kAccent565);
+  drawCentered("with this code", kH / 2 + Screen::px(34), kTextSizeSmall, kForeground565);
+  endScreen();
+}
+
 void drawPortalScreen(const char* ssid, const char* ip) {
   if (!fbReady) return;
   beginScreen();

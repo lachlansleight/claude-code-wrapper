@@ -83,4 +83,16 @@ void drawSearchingForBridge(uint16_t scanned, uint16_t total);
 /// Full-screen "Bridge Server Not Found" error. Shown when discovery fails.
 void drawBridgeNotFound();
 
+/// Full-screen "Connecting to <host>" splash for a hosted bridge.
+void drawCloudConnecting(const char* host);
+
+/// Full-screen "Can't reach <host>" notice, while pairing keeps trying.
+void drawCloudUnreachable(const char* host);
+
+/**
+ * Full-screen pairing notice: the code to type into the dashboard, in
+ * large letters, and the site to type it at. Shown until someone does.
+ */
+void drawPairingCode(const char* code, const char* site);
+
 }  // namespace Display
