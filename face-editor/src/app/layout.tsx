@@ -5,7 +5,7 @@ const inter = Inter({ subsets: ["latin"] });
 
 export const metadata = {
     title: "Face editor — v3 simulator",
-    description: "Browser preview of robot_v3 face renderer and frame controller",
+    description: "Browser preview of sultana-bot-v3 face renderer and frame controller",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

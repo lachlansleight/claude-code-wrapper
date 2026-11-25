@@ -3,7 +3,7 @@
 This folder is a **self-contained product + engineering brief**. One
 audience is a future agent building the **face animation editor** (separate
 repo). The other is anyone implementing **Phase 1** in this monorepo
-(`robot_v3/`): **`FACE_CONFIG.h`**, the **render pipeline**, and related
+(`sultana-bot-v3/`): **`FACE_CONFIG.h`**, the **render pipeline**, and related
 rewiring.
 
 ## Start here
@@ -27,7 +27,7 @@ runtime; **`01`** is a snapshot of **today’s** code.
 ## Glossary (quick)
 
 - **`FACE_CONFIG.h`**: Generated / editor-owned header under
-  `robot_v3/src/face/`; single source for expression + emotion + verb
+  `sultana-bot-v3/src/face/`; single source for expression + emotion + verb
   timelines + motion + idle animation **policy** numbers.
 - **Pipeline B**: `ParamI16` presets, strength-aware Delaunay blend,
   **emotion-only** ~250 ms tween, verb **sparse** keyframe overrides,
@@ -39,7 +39,7 @@ runtime; **`01`** is a snapshot of **today’s** code.
 
 ## Repo paths (firmware)
 
-- Face runtime: `robot_v3/src/face/`, `robot_v3/src/behaviour/`
+- Face runtime: `sultana-bot-v3/src/face/`, `sultana-bot-v3/src/behaviour/`
 - Triangulation script: `scripts/gen_emotion_triangulation.py`
 - Legacy web reference: `control/simulator_v3.html` (keep until editor ships;
   **no** Phase 1 requirement to keep it in sync)

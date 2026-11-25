@@ -29,7 +29,7 @@ quickstart; the rest lives here.
 - [getting-started/CURSOR.md](getting-started/CURSOR.md)
 - [getting-started/OPENCODE.md](getting-started/OPENCODE.md)
 
-## Firmware (`robot_v3/`)
+## Firmware (`sultana-bot-v3/`)
 
 - [firmware/OVERVIEW.md](firmware/OVERVIEW.md) — what the firmware does,
   runtime flow, and module map.
@@ -67,13 +67,13 @@ quickstart; the rest lives here.
 - [mac-app/README.md](mac-app/README.md) — goals and design brief for
   the Sultana app, a macOS app that shows the robot's face, built by
   compiling the firmware's behaviour and face C++ into the app.
-- [../robot_v3/host/README.md](../robot_v3/host/README.md) — SultanaCore,
+- [../sultana-bot-v3/host/README.md](../sultana-bot-v3/host/README.md) — SultanaCore,
   the firmware core built for a desktop: C API, the `sultana-replay` CLI,
   recorded fixtures and golden-trace regression tests (`make test`).
 - [../sultana-dock/README.md](../sultana-dock/README.md) — the Sultana
   app: building, settings, replay, developer aids, measured cost.
 - [mac-app/PLAN.md](mac-app/PLAN.md) — the finalised plan: architecture,
-  host build of the firmware (`robot_v3/host/`), C API, app design,
+  host build of the firmware (`sultana-bot-v3/host/`), C API, app design,
   phases, open decisions.
 - [mac-app/BRIDGE.md](mac-app/BRIDGE.md), [mac-app/ENGINE.md](mac-app/ENGINE.md),
   [mac-app/MACOS.md](mac-app/MACOS.md) — reference material from the

@@ -1,6 +1,6 @@
 # Mac app: finalised plan
 
-**Status:** Phases 1–4 done (`robot_v3/host/`, `sultana-dock/`, bridge and
+**Status:** Phases 1–4 done (`sultana-bot-v3/host/`, `sultana-dock/`, bridge and
 firmware fixes). Phase 5 (design) is largely covered by Lachlan's Figma
 work; see `sultana-dock/README.md`.
 **Written:** 2026-10-24 against `main` at `0baabc3`.
@@ -85,7 +85,7 @@ main before injecting.
 ## 3. Repo layout
 
 ```
-robot_v3/
+sultana-bot-v3/
   src/                        unchanged firmware sources
   host/                       NEW: host build of the firmware core
     stubs/                    Arduino.h, TFT_eSPI.h, ESP32Servo.h, Preferences.h, esp_random.h
@@ -105,19 +105,19 @@ scripts/
 ```
 
 The Xcode `SultanaCore` target compiles the same firmware file list as
-`FIRMWARE_SRCS` in the `Makefile`, by file reference into `robot_v3/`. The
+`FIRMWARE_SRCS` in the `Makefile`, by file reference into `sultana-bot-v3/`. The
 Makefile is the canonical list; keep the two in sync. (CMake was the
 original plan; it isn't installed here and plain make covers the need.)
 
 ---
 
-## 4. The host core (`robot_v3/host/`)
+## 4. The host core (`sultana-bot-v3/host/`)
 
 ### 4.1 What gets compiled
 
 | Compiled unmodified | Not compiled (hardware only) |
 |---|---|
-| `app/EventRouter.cpp`, `app/SceneContextFill.cpp` | `robot_v3.ino` |
+| `app/EventRouter.cpp`, `app/SceneContextFill.cpp` | `sultana-bot-v3.ino` |
 | `behaviour/EmotionBlend.cpp`, `EmotionSystem.cpp`, `VerbSystem.cpp` | `hal/WiFiManager.cpp` |
 | `agents/AgentEvents.cpp`, `agents/BridgeControl.cpp` | `hal/Provisioning.cpp`, `hal/ProvisioningUI.cpp` |
 | `core/AsciiCopy.cpp` | `hal/SerialDebugging.cpp` |
@@ -286,7 +286,7 @@ sultana-replay fixtures/claude-turn.jsonl [--seed 1] [--trace] [--frames out/ --
   `scripts/simulate-hooks.js` was not used: it is randomised and never
   produces Executing, Straining or AttractingAttention.
 
-Build: `make` in `robot_v3/host`. Clang or gcc; on Windows, MSYS2 (untried).
+Build: `make` in `sultana-bot-v3/host`. Clang or gcc; on Windows, MSYS2 (untried).
 `##__VA_ARGS__` in `DebugLog.h` rules out plain MSVC.
 
 ---
@@ -481,7 +481,7 @@ Estimates are rough and assume one person.
 
 ### Phase 1 — host core and CLI — **done**
 
-Delivered in `robot_v3/host/` (see its `README.md`):
+Delivered in `sultana-bot-v3/host/` (see its `README.md`):
 
 1. Stubs, host HAL, `sultana_core` C API, Makefile.
 2. TFT_eSPI's sprite primitives ported line for line, including the
@@ -503,7 +503,7 @@ Not checked: the ESP32 build. `arduino-cli` can't run on this Mac at the
 moment (its x86-only `ctags` needs Rosetta, which isn't installed), so no
 firmware build was possible on any branch. Phase 1 changes no firmware
 source, and Arduino compiles only the sketch root and `src/`, so
-`robot_v3/host/` is copied into the build folder but never compiled.
+`sultana-bot-v3/host/` is copied into the build folder but never compiled.
 
 ### Phase 2 — app shell and Dock tile — **done**
 
@@ -626,7 +626,7 @@ window's final look.
 
 ## 7. Later, not in this plan
 
-- **WebAssembly build** of `robot_v3/host` for the face editor: an exact
+- **WebAssembly build** of `sultana-bot-v3/host` for the face editor: an exact
   firmware preview beside the editable TS engine.
 - **Menu-bar face** (`NSStatusItem`) for people who auto-hide the Dock.
 - **Badge** with the number of sessions waiting on the user, and a Dock
@@ -654,7 +654,7 @@ window's final look.
 | Error-turn reaction (Phase 4) | **decided:** no Celebrating; `clearVerb()`; impulse `(−0.3, 0)`; aborted turns just go idle | — |
 | Dock fps cap default | **decided:** 30, after measuring (see `sultana-dock/README.md`) | — |
 | `SERVO_PIN` for the host build | **resolved:** the firmware's own `config.h` (§4.1) | — |
-| Committed `robot_v3/src/config.h` with credentials | out of scope here; untrack it and rotate the token | leave as is |
+| Committed `sultana-bot-v3/src/config.h` with credentials | out of scope here; untrack it and rotate the token | leave as is |
 | Palette persistence on the Mac | none in v1 | `UserDefaults`-backed `Preferences` stub |
 
 ---

@@ -1,6 +1,6 @@
 import type { FaceParams, ParamField } from "../face-engine/faceParams";
 
-/** kBaseTargets paste format — matches robot_v3 FrameController.cpp layout. */
+/** kBaseTargets paste format — matches sultana-bot-v3 FrameController.cpp layout. */
 export function formatKBaseTargetsCpp(
     exprName: string,
     params: FaceParams,

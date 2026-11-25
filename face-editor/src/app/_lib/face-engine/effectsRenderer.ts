@@ -1,5 +1,5 @@
 /**
- * Port of `robot_v3/src/face/EffectsRenderer.cpp` — procedural read/write code streams.
+ * Port of `sultana-bot-v3/src/face/EffectsRenderer.cpp` — procedural read/write code streams.
  */
 
 import { rgb888To565, type TFTSprite } from "./tftSprite";

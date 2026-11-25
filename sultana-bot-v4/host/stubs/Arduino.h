@@ -1,5 +1,5 @@
 #pragma once
-// Host stand-in for <Arduino.h>: only what robot_v4's face, behaviour and
+// Host stand-in for <Arduino.h>: only what sultana-bot-v4's face, behaviour and
 // agents code uses. The clock, RNG and serial sink are provided by
 // host/core/sultana_core.cpp.
 

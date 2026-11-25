@@ -27,7 +27,7 @@ namespace Display {
 ### Critical constraints
 
 - **Pins are baked at compile time** by TFT_eSPI from
-  `robot_v3/User_Setup.h`. `config.h` does not control display wiring.
+  `sultana-bot-v3/User_Setup.h`. `config.h` does not control display wiring.
   If you change the panel wiring, edit `User_Setup.h` and recompile.
 - **The framebuffer must live in internal SRAM**, not PSRAM. The
   ESP32-S3's SPI master DMA is not safe against PSRAM. `Display::begin()`
@@ -94,7 +94,7 @@ portal.
 
 ### Boot decision
 
-`robot_v3.ino` runs the portal if any of:
+`sultana-bot-v3.ino` runs the portal if any of:
 
 - No network is configured.
 - The boot button (GPIO 0) is held ≥ 800 ms during boot.
@@ -195,9 +195,9 @@ emoji-laden assistant text.
 
 ## config.h vs config.example.h
 
-`robot_v3/src/config.h` is the per-board build config (pin
+`sultana-bot-v3/src/config.h` is the per-board build config (pin
 assignments, calibration constants). `config.example.h` is checked in;
 `config.h` is the local copy users edit. Note that **TFT pin
 assignments do not live here** — TFT_eSPI bakes them from
-`robot_v3/User_Setup.h`. Servo pin and other non-display pins do live
+`sultana-bot-v3/User_Setup.h`. Servo pin and other non-display pins do live
 in `config.h`.

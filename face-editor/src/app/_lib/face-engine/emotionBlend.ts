@@ -1,5 +1,5 @@
 /**
- * Port of `robot_v3/src/behaviour/EmotionBlend.cpp` — barycentric blend using
+ * Port of `sultana-bot-v3/src/behaviour/EmotionBlend.cpp` — barycentric blend using
  * `kBaseTargets`, `kIdleAnim` from `FACE_CONFIG_DATA.ts`.
  */
 

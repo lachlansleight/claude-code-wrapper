@@ -1,17 +1,17 @@
-# robot_v4: Sultana firmware for the Waveshare ESP32-S3-Touch-LCD-1.85
+# sultana-bot-v4: Sultana firmware for the Waveshare ESP32-S3-Touch-LCD-1.85
 
 The next Sultana body. Behaviour, face and bridge code are the same as
-`robot_v3`; what changed is the hardware underneath.
+`sultana-bot-v3`; what changed is the hardware underneath.
 
-| | robot_v3 | robot_v4 |
+| | sultana-bot-v3 | sultana-bot-v4 |
 |---|---|---|
 | Board | Seeed Studio ESP32-S3 | Waveshare ESP32-S3-Touch-LCD-1.85 (ESP32-S3R8, 16 MB flash, 8 MB PSRAM) |
 | Display | GC9A01, 240×240, SPI | ST77916, 360×360, QSPI |
 | Arm | hobby servo | X27.168 gauge stepper + VID6606 driver |
 | New | | touch, speaker, microphone, IMU, 8-LED ring |
 
-`robot_v3/` is still the firmware for the robot that exists today, and the
-Sultana Mac app still builds `robot_v3/host`.
+`sultana-bot-v3/` is still the firmware for the robot that exists today, and the
+Sultana Mac app still builds `sultana-bot-v3/host`.
 
 ## Status
 
@@ -19,10 +19,10 @@ Nothing here has run on hardware yet. What has been checked:
 
 - Every source file compiles with the ESP32 Arduino core's own compiler and
   headers (core 3.3.2). A full build, link and upload has not been done.
-- `cd host && make test` passes: the behaviour traces match `robot_v3`'s
+- `cd host && make test` passes: the behaviour traces match `sultana-bot-v3`'s
   apart from one arm angle that now rounds instead of truncating, and the
   stepper's step-pulse logic passes its simulation.
-- Frames rendered on the Mac at 360×360 match `robot_v3`'s 240×240 frames
+- Frames rendered on the Mac at 360×360 match `sultana-bot-v3`'s 240×240 frames
   scaled up.
 
 Still to be confirmed on the bench, roughly in the order worth trying:
@@ -37,21 +37,21 @@ Board: **Waveshare ESP32-S3-Touch-LCD-1.85** (esp32 core 3.0.7 or newer).
 |---|---|---|
 | USB CDC On Boot | Enabled | Serial logs go over the USB-C port; the UART pins drive the stepper. |
 | PSRAM | Enabled | The 360×360 framebuffer (259 KB) lives in PSRAM. |
-| Partition Scheme | 16M Flash (3MB APP/9.9MB FATFS) | `robot_v3` already filled the default 1.2 MB app slot. |
+| Partition Scheme | 16M Flash (3MB APP/9.9MB FATFS) | `sultana-bot-v3` already filled the default 1.2 MB app slot. |
 
 The sketch refuses to compile if the first two are wrong.
 
 ```
-arduino-cli compile -b esp32:esp32:waveshare_esp32_s3_touch_lcd_185:CDCOnBoot=cdc,PSRAM=enabled,PartitionScheme=app3M_fat9M_16MB robot_v4
+arduino-cli compile -b esp32:esp32:waveshare_esp32_s3_touch_lcd_185:CDCOnBoot=cdc,PSRAM=enabled,PartitionScheme=app3M_fat9M_16MB sultana-bot-v4
 ```
 
 Libraries: TFT_eSPI, ArduinoJson 7, WebSockets (the same three as
-`robot_v3`). ESP32Servo is no longer needed.
+`sultana-bot-v3`). ESP32Servo is no longer needed.
 
 **TFT_eSPI is only used to draw into memory.** It cannot drive this panel,
 so its pin and driver settings are ignored and there is no `User_Setup.h`
 to install any more. Whatever setup the library has must load three fonts:
-`LOAD_GLCD`, `LOAD_FONT2` and `LOAD_FONT4` (the `robot_v3` setup does).
+`LOAD_GLCD`, `LOAD_FONT2` and `LOAD_FONT4` (the `sultana-bot-v3` setup does).
 
 ## Hardware map
 
@@ -94,14 +94,14 @@ Wiring notes:
 
 The face is still described in the 240-unit space it was designed in:
 `FaceParams`, `FACE_CONFIG_DATA.h` (the face editor's output), gaze and bob
-amplitudes and verb keyframes are all unchanged from `robot_v3`. Renderers
+amplitudes and verb keyframes are all unchanged from `sultana-bot-v3`. Renderers
 multiply by 1.5 at the point where they draw
 ([`src/core/ScreenGeometry.h`](src/core/ScreenGeometry.h)), so the editor
 and the emotion data do not know the panel size.
 
 Text is the one thing that is not an exact 1.5× copy: bitmap fonts only
 scale by whole numbers, so the text and debug screens use the next font
-size up (26 px where `robot_v3` used 16 px), and fit slightly fewer
+size up (26 px where `sultana-bot-v3` used 16 px), and fit slightly fewer
 characters per line.
 
 The board is mounted upside down in the body, so the picture and the touch
@@ -113,7 +113,7 @@ reports them.
 
 All eight LEDs show the mood-ring colour that is drawn around the face,
 gamma-corrected so dim colours stay dim. `loop()` copies the colour across
-after each `Face::tick` (`mirrorMoodRingToLeds` in `robot_v4.ino`).
+after each `Face::tick` (`mirrorMoodRingToLeds` in `sultana-bot-v4.ino`).
 
 At boot the ring runs a check that takes about 1.5 s: one lit LED goes
 round in red, then green, then blue, then the whole ring flashes white.

@@ -11,7 +11,7 @@ A **standalone agent-agnostic bridge**: a Node HTTP/WS service that
 ingests lifecycle hooks from any agentic CLI (Claude Code, Codex, Cursor,
 OpenCode), parses them into a shared `AgentEvent` vocabulary, and
 broadcasts envelopes over WebSocket. The ESP32-S3 firmware in
-[`robot_v3/`](robot_v3/) is the canonical consumer. The robot is called
+[`sultana-bot-v3/`](sultana-bot-v3/) is the canonical consumer. The robot is called
 Sultana; [`sultana-dock/`](sultana-dock/README.md) is a macOS app that
 runs the same firmware code to show the robot in the Dock and on the
 desktop.
@@ -45,9 +45,9 @@ plugin/                       # bridge service (Node)
   .claude-plugin/plugin.json
 .claude-plugin/marketplace.json
 sultana-plugin/               # the Claude Code plugin: hooks.json only (HTTP hooks)
-robot_v3/                     # ESP32-S3 firmware for the robot that exists today (240 px GC9A01, servo)
+sultana-bot-v3/                     # ESP32-S3 firmware for the robot that exists today (240 px GC9A01, servo)
   host/                       # SultanaCore: the firmware built for a desktop, replay CLI, fixtures, make test
-robot_v4/                     # firmware for the next body: Waveshare ESP32-S3-Touch-LCD-1.85 (robot_v4/README.md)
+sultana-bot-v4/                     # firmware for the next body: Waveshare ESP32-S3-Touch-LCD-1.85 (sultana-bot-v4/README.md)
   host/                       # its own copy of the host build; also simulates the stepper
 sultana-dock/                 # the Sultana macOS app (Xcode project; links SultanaCore)
   bridge/                     # Embed Bridge and Plugin build phase, the pinned Node (node.env, fetch-node.sh), its entitlements
@@ -60,13 +60,13 @@ examples/                     # browser WS client + sample hooks-settings.json
 docs/                         # all documentation (start at docs/README.md)
 ```
 
-`robot_experiment/` no longer exists. `robot_v3/` is the firmware on the
-built robot and the one the Sultana app links. `robot_v4/` started as a copy
+`robot_experiment/` no longer exists. `sultana-bot-v3/` is the firmware on the
+built robot and the one the Sultana app links. `sultana-bot-v4/` started as a copy
 of it for new hardware (360 px ST77916 over QSPI, X27.168 stepper, LED ring,
 touch, speaker, mic, IMU) and is free to diverge; it will replace
-`robot_v3/` once the new body works. Behaviour fixes that apply to both need
-making in both. The firmware quick-map below describes `robot_v3/`; where
-`robot_v4/` differs, `robot_v4/README.md` says how.
+`sultana-bot-v3/` once the new body works. Behaviour fixes that apply to both need
+making in both. The firmware quick-map below describes `sultana-bot-v3/`; where
+`sultana-bot-v4/` differs, `sultana-bot-v4/README.md` says how.
 
 ## Bridge architecture
 
@@ -151,14 +151,14 @@ adapter keeps one pending request per session and infers the resolution
 - When editing firmware, **test on-device**. Type-checking / Arduino
   compile aren't enough for servo or display work. If no hardware is
   available, say so explicitly.
-- Firmware behaviour has a regression test: `cd robot_v3/host && make test`
+- Firmware behaviour has a regression test: `cd sultana-bot-v3/host && make test`
   replays recorded bridge sessions through the unmodified firmware and
   diffs golden traces. Run it after behaviour changes; if a change is
   intended, `make golden` and commit the new traces with it. A new firmware
-  `.cpp` must be added to `FIRMWARE_SRCS` in `robot_v3/host/Makefile` and to
-  the SultanaCore target in `sultana-dock/`. `robot_v4/host` has the same
+  `.cpp` must be added to `FIRMWARE_SRCS` in `sultana-bot-v3/host/Makefile` and to
+  the SultanaCore target in `sultana-dock/`. `sultana-bot-v4/host` has the same
   `make test`, with its own goldens and a stepper simulation; its hardware
-  drivers get a host version under `robot_v4/host/hal/` instead.
+  drivers get a host version under `sultana-bot-v4/host/hal/` instead.
 - There is no bridge test suite. Verify the bridge via the smoke test in
   `README.md`.
 
@@ -197,7 +197,7 @@ in [`docs/mac-app/ENGINE.md`](docs/mac-app/ENGINE.md) §2. Key invariants:
   `Motion::currentOffsetDeg()` to vertical bob using effective `arm_min_deg` /
   `arm_max_deg` from `Face::effectiveFaceParams()` (28-field row, ms timing).
   Loop: `tickEffectiveParams` → `MotionBehaviors` → `Motion::tick` → `Face::tick`.
-- **TFT_eSPI bakes pins at compile time.** `robot_v3/User_Setup.h`
+- **TFT_eSPI bakes pins at compile time.** `sultana-bot-v3/User_Setup.h`
   governs display wiring; `config.h` does not.
 - **The sprite framebuffer must be in internal SRAM, not PSRAM** —
   PSRAM is not DMA-safe for SPI master writes on ESP32-S3.

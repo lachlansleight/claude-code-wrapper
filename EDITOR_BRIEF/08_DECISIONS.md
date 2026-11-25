@@ -9,7 +9,7 @@ differ, **this file wins** for scope and ordering.
 
 ## Phase 1 end state
 
-- **Single header:** `robot_v3/src/face/FACE_CONFIG.h` is the **authoritative**
+- **Single header:** `sultana-bot-v3/src/face/FACE_CONFIG.h` is the **authoritative**
   source for expression/emotion data the editor will eventually own.
 - **Pipeline B:** not just a mechanical move — firmware implements the
   **full** model from `06`: **`ParamI16`** `(value, strength)` on presets,

@@ -1,10 +1,10 @@
-// Port of robot_v3/src/face/FrameController.cpp — drives the v3 face animation.
+// Port of sultana-bot-v3/src/face/FrameController.cpp — drives the v3 face animation.
 // Tables and tunables come from face-config-data.js (`window.FaceConfigData`).
 //
 // Emotion + verb composition: emotion presets carry full FaceParams (with
 // implicit strength 100). Verbs are sparse-override timelines that combine
 // on top of the underlying emotion via combineEmotionVerbField (mirrors
-// robot_v3/src/face/SceneTypes.cpp).
+// sultana-bot-v3/src/face/SceneTypes.cpp).
 //
 // State model:
 //   sLatchedEmotion — current emotion (one of 14 NamedEmotion). Tweened.
@@ -43,7 +43,7 @@
     return;
   }
 
-  // Order MUST match Face::FieldIndex in robot_v3/src/face/FacePrimitives.h.
+  // Order MUST match Face::FieldIndex in sultana-bot-v3/src/face/FacePrimitives.h.
   const PARAM_FIELDS = D.PARAM_FIELDS;
   const FIELD_COUNT = PARAM_FIELDS.length;
   const FIELD_INDEX = {};
@@ -97,7 +97,7 @@
   }
 
   // ---- Verb cross-fade ---------------------------------------------------
-  // Mirrors robot_v3/src/face/VerbTimeline.cpp. On change of the active verb,
+  // Mirrors sultana-bot-v3/src/face/VerbTimeline.cpp. On change of the active verb,
   // snapshot the in-flight effective sample and cross-fade over verb_transition_ms
   // toward the new target's sparse-override sample. Per-field rules:
   //   * both override → lerp value AND strength by t

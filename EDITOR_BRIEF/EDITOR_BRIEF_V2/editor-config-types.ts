@@ -1,5 +1,5 @@
 /**
- * Editor-side schema for generating robot_v3/src/face/FACE_CONFIG_DATA.h
+ * Editor-side schema for generating sultana-bot-v3/src/face/FACE_CONFIG_DATA.h
  *
  * This file is intentionally literal and firmware-oriented.
  * Keep enum/member order aligned with firmware.

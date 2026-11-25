@@ -141,7 +141,7 @@ void setup() {
     EventRouter::startIdle();
   }
 
-  LOG_INFO("robot_v4 ready");
+  LOG_INFO("sultana-bot-v4 ready");
 }
 
 void loop() {

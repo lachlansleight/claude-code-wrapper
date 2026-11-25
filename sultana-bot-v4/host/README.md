@@ -1,10 +1,10 @@
-# SultanaCore: the robot_v4 firmware on a desktop
+# SultanaCore: the sultana-bot-v4 firmware on a desktop
 
 This folder builds the firmware's own behaviour, face and motion code for a
 desktop host, unmodified, and drives it through a small C API. Through the
 `sultana-replay` CLI it is the firmware's regression test suite.
 
-The Sultana Mac app (`sultana-dock/`) still links `robot_v3/host`, not this
+The Sultana Mac app (`sultana-dock/`) still links `sultana-bot-v3/host`, not this
 folder. This copy renders at the new panel's 360x360 and has two additions
 to the C API (a fractional arm angle and the LED ring colour), so moving the
 app over will need small changes there.
@@ -17,7 +17,7 @@ sketch's `src/` folder.
 Needs a C++17 compiler (clang or gcc) and `make`.
 
 ```bash
-cd robot_v4/host
+cd sultana-bot-v4/host
 make          # build/libSultanaCore.a and build/sultana-replay
 make test     # replay every fixture, diff against its golden trace,
               # then run the stepper simulation
@@ -100,7 +100,7 @@ fixtures/     recorded logs, golden traces, the scenario script that made them
 - **Clock and randomness are injected.** `millis()` is whatever the host
   passed to the last API call, plus 10 s so it is never 0. `random()` and
   `esp_random()` share one seeded xorshift generator.
-- **Loop order matches `robot_v4.ino`.** `sultana_core_tick()` runs
+- **Loop order matches `sultana-bot-v4.ino`.** `sultana_core_tick()` runs
   `EventRouter::tick`, `SceneContextFill::fill`, `Face::tickEffectiveParams`,
   `MotionBehaviors::tick`, `Motion::tick`, `Face::tick`, then copies the mood
   ring colour to the LED ring, in that order. The face throttles itself to

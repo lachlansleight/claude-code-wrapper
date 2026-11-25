@@ -164,7 +164,7 @@ function emitRawToClients(payload: Record<string, unknown>): void {
 function rawCapabilitiesCatalog(): Record<string, unknown> {
   return {
     description:
-      'HTTP endpoints below broadcast JSON to every WebSocket client (e.g. ESP32). Shapes match robot_v3 EventRouter::dispatchRawCommand + BridgeControl::dispatch.',
+      'HTTP endpoints below broadcast JSON to every WebSocket client (e.g. ESP32). Shapes match sultana-bot-v3 EventRouter::dispatchRawCommand + BridgeControl::dispatch.',
     broadcast: {
       method: 'POST',
       path: '/api/raw/broadcast',
@@ -516,7 +516,7 @@ async function handle(req: IncomingMessage, res: ServerResponse, config: BridgeC
     return
   }
 
-  // --- Raw WS broadcast (robot_v3 behaviour / BridgeControl testing) ---
+  // --- Raw WS broadcast (sultana-bot-v3 behaviour / BridgeControl testing) ---
   if (method === 'GET' && path === '/api/raw/capabilities') {
     json(res, 200, rawCapabilitiesCatalog())
     return

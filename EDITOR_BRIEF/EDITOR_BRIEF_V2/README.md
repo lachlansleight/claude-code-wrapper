@@ -9,7 +9,7 @@ This folder is the editor-only handoff.
 
 It intentionally excludes historical firmware refactor sequencing and keeps
 only what an editor implementation needs in order to generate
-`robot_v3/src/face/FACE_CONFIG_DATA.h`.
+`sultana-bot-v3/src/face/FACE_CONFIG_DATA.h`.
 
 ## Goal
 

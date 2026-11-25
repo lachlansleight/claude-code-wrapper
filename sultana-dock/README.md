@@ -2,8 +2,8 @@
 
 Sultana's face, live in the macOS Dock. The app runs the agent bridge
 itself (or connects to one you run), listens to it exactly as the robot
-does, runs the robot_v3 firmware's own behaviour and face code in-process
-(SultanaCore, from [`robot_v3/host/`](../robot_v3/host/README.md)), and draws
+does, runs the sultana-bot-v3 firmware's own behaviour and face code in-process
+(SultanaCore, from [`sultana-bot-v3/host/`](../sultana-bot-v3/host/README.md)), and draws
 the screen the firmware renders into its Dock tile. It bounces the icon when
 a turn ends, and can put the whole robot, arms and all, on your desktop.
 
@@ -36,7 +36,7 @@ or from the command line:
 xcodebuild -project sultana-dock/SultanaDock.xcodeproj -scheme Sultana -configuration Release build
 ```
 
-The firmware's per-machine `robot_v3/src/config.h` must exist, as for the
+The firmware's per-machine `sultana-bot-v3/src/config.h` must exist, as for the
 host build.
 
 The "Embed Bridge and Plugin" build phase (`bridge/embed-bridge.sh`) bundles
@@ -362,7 +362,7 @@ display link ──► engine.tick ──pixels changed──► Dock tile (≤ 
 ## Replaying a recording
 
 Dock menu or app menu ▸ **Replay Log…** plays a bridge recording (JSONL from
-`scripts/record-ws.mjs`, such as `robot_v3/host/fixtures/claude-turn.jsonl`)
+`scripts/record-ws.mjs`, such as `sultana-bot-v3/host/fixtures/claude-turn.jsonl`)
 in real time instead of the live bridge, bounces included. When it ends, the
 app reconnects to the bridge.
 
@@ -372,7 +372,7 @@ hashes every frame the firmware pushes. The hash lands in `events.log` and
 the system log when the replay ends, and must equal the CLI's:
 
 ```bash
-robot_v3/host/build/sultana-replay robot_v3/host/fixtures/claude-turn.jsonl --seed 1 --frame-hash
+sultana-bot-v3/host/build/sultana-replay sultana-bot-v3/host/fixtures/claude-turn.jsonl --seed 1 --frame-hash
 # frame-hash de9628a6b59d2e17 (1107 frames)
 ```
 
@@ -424,7 +424,7 @@ noisy. The code streams are the worst case: the firmware renders them at
 ## Project notes
 
 - Two targets: **SultanaCore** (static library: the firmware files listed in
-  `FIRMWARE_SRCS` in `robot_v3/host/Makefile`, plus the host HAL and C API)
+  `FIRMWARE_SRCS` in `sultana-bot-v3/host/Makefile`, plus the host HAL and C API)
   and **Sultana** (the app). The Makefile is the canonical file list;
   if a firmware source file is added, add it to both.
 - The app's Swift sources live in `SultanaDock/`, a synchronized folder:
@@ -439,7 +439,7 @@ noisy. The code streams are the worst case: the firmware renders them at
   the thinking face, 3.5 s into the `claude-turn` fixture:
 
   ```bash
-  robot_v3/host/build/sultana-replay robot_v3/host/fixtures/claude-turn.jsonl --frames /tmp/f --frame-every 100
+  sultana-bot-v3/host/build/sultana-replay sultana-bot-v3/host/fixtures/claude-turn.jsonl --frames /tmp/f --frame-every 100
   swiftc -O -parse-as-library -o /tmp/make_app_icon sultana-dock/tools/make_app_icon.swift sultana-dock/SultanaDock/IconArt.swift
   /tmp/make_app_icon /tmp/f/frame_0003500.png sultana-dock/SultanaDock/Assets.xcassets/AppIcon.appiconset
   ```

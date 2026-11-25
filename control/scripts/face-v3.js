@@ -1,4 +1,4 @@
-// Port of robot_v3/src/face/FaceRenderer.cpp. Keep math 1:1 with the
+// Port of sultana-bot-v3/src/face/FaceRenderer.cpp. Keep math 1:1 with the
 // firmware so visual changes can be tuned here and pasted across.
 //
 // Renders into a TFT.Sprite (see tft.js). Uses RobotSettings for fg/bg.

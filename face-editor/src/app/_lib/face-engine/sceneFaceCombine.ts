@@ -1,5 +1,5 @@
 /**
- * Port of `robot_v3/src/face/SceneTypes.cpp` — `combineEmotionVerbField`,
+ * Port of `sultana-bot-v3/src/face/SceneTypes.cpp` — `combineEmotionVerbField`,
  * `combineEmotionVerbFace`, `smoothFaceValuesToward` (ParamI16 paths).
  */
 

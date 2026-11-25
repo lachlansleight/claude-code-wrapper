@@ -1,5 +1,5 @@
 // SultanaCore implementation: wires the firmware modules together the way
-// robot_v4.ino does, minus the hardware.
+// sultana-bot-v4.ino does, minus the hardware.
 
 #include "sultana_core.h"
 
@@ -127,7 +127,7 @@ void sultana_core_init(uint32_t now_ms, uint32_t rng_seed) {
   SultanaHost::setConnected(false);
   sultana_random_seed(rng_seed);
 
-  // Same order as robot_v4.ino setup().
+  // Same order as sultana-bot-v4.ino setup().
   Settings::begin();
   Display::begin();
   LedRing::begin();
@@ -175,7 +175,7 @@ bool sultana_core_tick(uint32_t now_ms) {
   setClock(now_ms);
   const uint32_t before = SultanaHost::pushCount();
 
-  // Same order as robot_v4.ino loop(), minus serial and WiFi.
+  // Same order as sultana-bot-v4.ino loop(), minus serial and WiFi.
   Bridge::tick();
   EventRouter::tick();
   Face::SceneContext ctx;

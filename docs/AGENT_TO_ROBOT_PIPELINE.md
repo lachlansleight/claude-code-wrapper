@@ -23,7 +23,7 @@ of the whole system; the per-layer docs go deeper on each stage.
                                                   WS frame
                                                        │
                                           ┌────────────▼──────────────┐
-                                          │   ESP32-S3 (robot_v3/)    │
+                                          │   ESP32-S3 (sultana-bot-v3/)    │
                                           │                           │
                                           │  BridgeClient   ──► EventRouter::onBridgeMessage
                                           │                              │
@@ -171,7 +171,7 @@ Clients can also send messages **back** to the bridge:
 
 ## Stage 6 — Firmware routes messages and updates behaviour
 
-`robot_v3/src/bridge/BridgeClient.cpp` is a thin wrapper over Markus Sattler's
+`sultana-bot-v3/src/bridge/BridgeClient.cpp` is a thin wrapper over Markus Sattler's
 WebSocketsClient — auto-reconnect, 15 s heartbeat, polls the bridge for
 the active session list every 5 s while no session is latched. Every
 text frame is parsed into an `ArduinoJson::JsonDocument` and handed to
@@ -196,7 +196,7 @@ or vanished from the active-sessions poll).
 
 ## Stage 7 — Firmware composes behaviour into an expression
 
-`robot_v3` does not use the old monolithic `Personality` module. Instead:
+`sultana-bot-v3` does not use the old monolithic `Personality` module. Instead:
 
 - `VerbSystem` holds a discrete “what it’s doing” verb (plus timed overlays).
 - `EmotionSystem` holds continuous valence/activation and snaps to a named emotion.
@@ -208,13 +208,13 @@ That single effective expression drives **both** motion and face rendering.
 
 Two output systems consume the same effective `Face::Expression`:
 
-- **`MotionBehaviors`** (`robot_v3/src/hal/MotionBehaviors.cpp`) drives the
+- **`MotionBehaviors`** (`sultana-bot-v3/src/hal/MotionBehaviors.cpp`) drives the
   base arm sweep from `Face::effectiveFaceParams()` (`arm_min_deg`,
   `arm_max_deg`, `arm_period_ms`, `arm_interval_ms`). Higher `Motion` layers
   (hold/jog/waggle) still exist for bridge tests. Body bob tracks
   `Motion::currentOffsetDeg()`, not arm period.
 
-- **`Face::FrameController`** (`robot_v3/src/face/FrameController.cpp`) picks a
+- **`Face::FrameController`** (`sultana-bot-v3/src/face/FrameController.cpp`) picks a
   target `FaceParams` row for the current expression, tweens between rows, and
   layers procedural modulators (blink, gaze, breath, body-bob, thinking
   tilt-flip). It dispatches to `Scene` (face mode) or `TextScene` (text mode),

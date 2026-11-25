@@ -51,7 +51,7 @@ can run at the same time.
   | `{"type":"request_sessions"}` | Server replies with `active_sessions`. |
   | `emit_agent_event`, `config_change`, `setColor`, `set_servo_position`, `send_message`, `permission_verdict` | Not needed for the app |
 
-- **The robot's connection settings** (`robot_v3/src/bridge/BridgeClient.cpp`):
+- **The robot's connection settings** (`sultana-bot-v3/src/bridge/BridgeClient.cpp`):
   ping every 15 s, 3 s timeout, disconnect after 2 failures, reconnect after
   2 s. Copy these, or use a normal backoff.
 - **Mac side:** `URLSessionWebSocketTask` covers all of this. Keep host and port

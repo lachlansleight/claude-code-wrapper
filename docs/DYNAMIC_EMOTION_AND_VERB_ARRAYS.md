@@ -555,15 +555,15 @@ Ideal: **one** generator (`emitAllFaceConfigArtifacts`) also writes
 
 ### Firmware
 
-- `robot_v3/src/face/FACE_CONFIG_DATA.h` (generated)
-- `robot_v3/src/face/FACE_CONFIG.h`
-- `robot_v3/src/face/VerbTimeline.cpp`
-- `robot_v3/src/behaviour/VerbSystem.{h,cpp}`
-- `robot_v3/src/behaviour/EmotionTriangulation.h` (generated)
-- `robot_v3/src/app/SceneContextFill.cpp`
-- `robot_v3/src/app/EventRouter.cpp`
-- `robot_v3/src/hal/Settings.h` (if palette grows)
-- `robot_v3/src/hal/MotionBehaviors.cpp` (index bounds only)
+- `sultana-bot-v3/src/face/FACE_CONFIG_DATA.h` (generated)
+- `sultana-bot-v3/src/face/FACE_CONFIG.h`
+- `sultana-bot-v3/src/face/VerbTimeline.cpp`
+- `sultana-bot-v3/src/behaviour/VerbSystem.{h,cpp}`
+- `sultana-bot-v3/src/behaviour/EmotionTriangulation.h` (generated)
+- `sultana-bot-v3/src/app/SceneContextFill.cpp`
+- `sultana-bot-v3/src/app/EventRouter.cpp`
+- `sultana-bot-v3/src/hal/Settings.h` (if palette grows)
+- `sultana-bot-v3/src/hal/MotionBehaviors.cpp` (index bounds only)
 
 ### Control / scripts
 

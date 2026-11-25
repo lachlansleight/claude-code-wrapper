@@ -28,7 +28,7 @@ protocol BridgeSocketDelegate: AnyObject {
 }
 
 /// WebSocket client for the bridge, with the robot's connection policy
-/// (robot_v3/src/bridge/BridgeClient.cpp): a ping every 15 s, a 3 s pong
+/// (sultana-bot-v3/src/bridge/BridgeClient.cpp): a ping every 15 s, a 3 s pong
 /// timeout, two misses and the socket is dropped, reconnect after 2 s.
 /// Everything happens on the main thread.
 @MainActor

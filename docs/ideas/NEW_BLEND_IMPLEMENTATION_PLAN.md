@@ -53,7 +53,7 @@ hand-rolling Bowyer-Watson or pulling in a JS lib. Script is dev-only
 and run by hand when boxes change.
 
 **Inputs**: a duplicated copy of the `kBoxes` table from
-`robot_v3/src/behaviour/EmotionSystem.cpp`, hard-coded near the top of
+`sultana-bot-v3/src/behaviour/EmotionSystem.cpp`, hard-coded near the top of
 the script. The box list is short and changes rarely; sharing it across
 language boundaries isn't worth the complexity right now. (Future:
 extract into a JSON file consumed by both sides.)
@@ -70,7 +70,7 @@ extract into a JSON file consumed by both sides.)
    corners: (-1,0), (-1,1), (+1,0), (+1,1). Abort with a clear error
    listing which corners are uncovered if not.
 3. Run `scipy.spatial.Delaunay` on the anchor points.
-4. Emit `robot_v3/src/behaviour/EmotionTriangulation.h` containing:
+4. Emit `sultana-bot-v3/src/behaviour/EmotionTriangulation.h` containing:
    - `constexpr size_t kAnchorCount = N;`
    - `constexpr Anchor kAnchors[N] = { {v, a, NamedEmotion::X}, ... };`
    - `constexpr size_t kTriangleCount = T;`
@@ -79,7 +79,7 @@ extract into a JSON file consumed by both sides.)
      warning not to hand-edit.
 
 **Output struct definitions** live in
-`robot_v3/src/behaviour/EmotionTriangulation.h` itself (next to the
+`sultana-bot-v3/src/behaviour/EmotionTriangulation.h` itself (next to the
 constexpr arrays), not in a separate header — keeps the
 generated/regenerated unit self-contained.
 
@@ -96,7 +96,7 @@ struct Triangle {
 
 ### 2. Runtime blender
 
-**Path**: new file `robot_v3/src/behaviour/EmotionBlend.{h,cpp}`. Lives
+**Path**: new file `sultana-bot-v3/src/behaviour/EmotionBlend.{h,cpp}`. Lives
 in `behaviour/` because it consumes `EmotionSystem::NamedEmotion` and
 the `kBaseTargets` table from `face/`. It produces a `Face::FaceParams`,
 so it depends on `face/SceneTypes.h` and the
@@ -140,7 +140,7 @@ every grid cell its bbox touches) — `O(1)` lookup. Not doing that now.
 
 ### 3. Wiring into the scene fill
 
-**File**: `robot_v3/src/app/SceneContextFill.cpp`.
+**File**: `sultana-bot-v3/src/app/SceneContextFill.cpp`.
 
 In `fill()`, the current code resolves `out.effective_expression` from
 either the verb (overlay/active) or the snapped emotion. The verb
@@ -222,7 +222,7 @@ something unexpected there.
    `SceneContextFill::fill`.
 6. Update `FrameController` to consume `ctx.base_face_params` for
    emotion expressions; verb/overlay path unchanged.
-7. Build the firmware (`robot_v3` Arduino compile) to catch link/type
+7. Build the firmware (`sultana-bot-v3` Arduino compile) to catch link/type
    errors. **Cannot test on hardware in this session** — call this out
    when reporting back.
 
@@ -236,6 +236,6 @@ If picking this up cold:
   decided.
 - Verbs/overlays/colour stay snap-based.
 - The next concrete file to read before any edits is
-  `robot_v3/src/face/FrameController.cpp` to confirm the tween wiring.
+  `sultana-bot-v3/src/face/FrameController.cpp` to confirm the tween wiring.
 - This file (`docs/ideas/NEW_BLEND_IMPLEMENTATION_PLAN.md`) is the spec;
   treat deviations as needing user sign-off.

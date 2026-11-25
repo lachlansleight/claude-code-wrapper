@@ -63,7 +63,7 @@ The editor is the authoring tool for everything that lives in
     │  fetch → POST /api/export  (Next.js Route Handler)
     ▼
 [ Next.js Route Handler (same Next.js process) ]
-    │  1. writes  <firmware_repo>/robot_v3/src/face/FACE_CONFIG.h
+    │  1. writes  <firmware_repo>/sultana-bot-v3/src/face/FACE_CONFIG.h
     │  2. spawns  python scripts/gen_emotion_triangulation.py
     │     (regenerates EmotionTriangulation.h + emotion-triangulation.js)
     ▼
@@ -86,7 +86,7 @@ The editor never ships agent hooks or bridge **runtime** code. It is an
 Expression/emotion/motion/idle data is **scattered** today (~10+ touch
 points; see [`01_CURRENT_STATE.md`](01_CURRENT_STATE.md) and
 `docs/firmware/KBASETARGETS_WIRING.md`). Phase 1 **collapses authored data**
-into **`robot_v3/src/face/FACE_CONFIG.h`**, implements **pipeline B** (see
+into **`sultana-bot-v3/src/face/FACE_CONFIG.h`**, implements **pipeline B** (see
 [`06_RENDER_PIPELINE_OVERHAUL.md`](06_RENDER_PIPELINE_OVERHAUL.md)), and
 rewires consumers.
 

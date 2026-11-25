@@ -12,7 +12,7 @@ import textwrap
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-H = REPO / "robot_v3" / "src" / "face" / "FACE_CONFIG_DATA.h"
+H = REPO / "sultana-bot-v3" / "src" / "face" / "FACE_CONFIG_DATA.h"
 OUT = REPO / "face-editor" / "src" / "app" / "_lib" / "face-engine" / "FACE_CONFIG_DATA.ts"
 
 FACE_P = re.compile(r"FACE_P\(\s*(-?\d+)\s*\)")
@@ -401,7 +401,7 @@ def main() -> None:
     )
 
     out = f'''/**
- * Mirror of `robot_v3/src/face/FACE_CONFIG_DATA.h` (+ `VerbTimeline.h` transition ms).
+ * Mirror of `sultana-bot-v3/src/face/FACE_CONFIG_DATA.h` (+ `VerbTimeline.h` transition ms).
  * **Generated** — run `python scripts/sync_face_config_data_ts.py` after editing the header.
  */
 

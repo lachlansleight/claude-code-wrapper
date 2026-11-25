@@ -134,14 +134,14 @@
 			path = hal;
 			sourceTree = "<group>";
 		};
-		2745367E0B50BAF400E643DE /* Host (robot_v3/host) */ = {
+		2745367E0B50BAF400E643DE /* Host (sultana-bot-v3/host) */ = {
 			isa = PBXGroup;
 			children = (
 				6BEDB6C967C11157172E24E1 /* core */,
 				2545EBC9A7954405B3E875C2 /* hal */,
 			);
-			name = "Host (robot_v3/host)";
-			path = ../robot_v3/host;
+			name = "Host (sultana-bot-v3/host)";
+			path = ../sultana-bot-v3/host;
 			sourceTree = "<group>";
 		};
 		2B2AD026ADE32DC74EBE5E1B /* core */ = {
@@ -211,13 +211,13 @@
 			isa = PBXGroup;
 			children = (
 				79E2A7A7BFBF6FB3A08FDC09 /* SultanaDock */,
-				E850E67438E2C797E24E30E9 /* Firmware (robot_v3/src) */,
-				2745367E0B50BAF400E643DE /* Host (robot_v3/host) */,
+				E850E67438E2C797E24E30E9 /* Firmware (sultana-bot-v3/src) */,
+				2745367E0B50BAF400E643DE /* Host (sultana-bot-v3/host) */,
 				00C45FD35CB0F9C5F764F070 /* Products */,
 			);
 			sourceTree = "<group>";
 		};
-		E850E67438E2C797E24E30E9 /* Firmware (robot_v3/src) */ = {
+		E850E67438E2C797E24E30E9 /* Firmware (sultana-bot-v3/src) */ = {
 			isa = PBXGroup;
 			children = (
 				7E931F454ECBFCC3B8304C2B /* agents */,
@@ -227,8 +227,8 @@
 				5404A0FE567A1223B1ECC875 /* face */,
 				2D6BF8B595D53DB79CAEC4CE /* hal */,
 			);
-			name = "Firmware (robot_v3/src)";
-			path = ../robot_v3/src;
+			name = "Firmware (sultana-bot-v3/src)";
+			path = ../sultana-bot-v3/src;
 			sourceTree = "<group>";
 		};
 		EB6F45655E64118EC9C97420 /* app */ = {
@@ -440,11 +440,11 @@
 				);
 				GCC_WARN_INHIBIT_ALL_WARNINGS = YES;
 				HEADER_SEARCH_PATHS = (
-					"$(SRCROOT)/../robot_v3/host/stubs",
-					"$(SRCROOT)/../robot_v3/host/hal",
-					"$(SRCROOT)/../robot_v3/host/core",
-					"$(SRCROOT)/../robot_v3/host/third_party/ArduinoJson",
-					"$(SRCROOT)/../robot_v3/src",
+					"$(SRCROOT)/../sultana-bot-v3/host/stubs",
+					"$(SRCROOT)/../sultana-bot-v3/host/hal",
+					"$(SRCROOT)/../sultana-bot-v3/host/core",
+					"$(SRCROOT)/../sultana-bot-v3/host/third_party/ArduinoJson",
+					"$(SRCROOT)/../sultana-bot-v3/src",
 				);
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -463,11 +463,11 @@
 				);
 				GCC_WARN_INHIBIT_ALL_WARNINGS = YES;
 				HEADER_SEARCH_PATHS = (
-					"$(SRCROOT)/../robot_v3/host/stubs",
-					"$(SRCROOT)/../robot_v3/host/hal",
-					"$(SRCROOT)/../robot_v3/host/core",
-					"$(SRCROOT)/../robot_v3/host/third_party/ArduinoJson",
-					"$(SRCROOT)/../robot_v3/src",
+					"$(SRCROOT)/../sultana-bot-v3/host/stubs",
+					"$(SRCROOT)/../sultana-bot-v3/host/hal",
+					"$(SRCROOT)/../sultana-bot-v3/host/core",
+					"$(SRCROOT)/../sultana-bot-v3/host/third_party/ArduinoJson",
+					"$(SRCROOT)/../sultana-bot-v3/src",
 				);
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -519,7 +519,7 @@
 				ENABLE_PREVIEWS = NO;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = NO;
-				HEADER_SEARCH_PATHS = "$(SRCROOT)/../robot_v3/host/core";
+				HEADER_SEARCH_PATHS = "$(SRCROOT)/../sultana-bot-v3/host/core";
 				INFOPLIST_FILE = SultanaDock/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -549,7 +549,7 @@
 				ENABLE_PREVIEWS = NO;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = NO;
-				HEADER_SEARCH_PATHS = "$(SRCROOT)/../robot_v3/host/core";
+				HEADER_SEARCH_PATHS = "$(SRCROOT)/../sultana-bot-v3/host/core";
 				INFOPLIST_FILE = SultanaDock/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

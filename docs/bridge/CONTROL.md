@@ -49,7 +49,7 @@ This is how the legacy `control/index.html` panel could drive the robot without 
 ## Controlling behaviour directly (verb / emotion)
 
 To test behaviour independent of agent parsing, send **raw control commands**.
-These are ordinary JSON messages broadcast to all WS clients; `robot_v3` handles
+These are ordinary JSON messages broadcast to all WS clients; `sultana-bot-v3` handles
 them in `EventRouter::dispatchRawCommand()`.
 
 ### Verb commands
@@ -87,7 +87,7 @@ These are not behaviour, but are helpful for debugging:
 ```json
 { "type": "config_change", "display_mode": "face" }   // or "text" / "debug"
 { "type": "config_change", "motors_disabled": true }  // hold arm servo centred; false re-enables (persisted in device NVS)
-{ "type": "setColor", "color": 1, "r": 255, "g": 255, "b": 255 }  // palette entry by index (robot_v3)
+{ "type": "setColor", "color": 1, "r": 255, "g": 255, "b": 255 }  // palette entry by index (sultana-bot-v3)
 { "type": "set_servo_position", "angle": 0, "duration_ms": 2000 }
 ```
 

@@ -1,7 +1,7 @@
 # The Sultana app (Mac)
 
 **Status:** Phase 1 (the host build of the firmware core,
-[`robot_v3/host/`](../../robot_v3/host/README.md)), Phase 2 (the Dock app,
+[`sultana-bot-v3/host/`](../../sultana-bot-v3/host/README.md)), Phase 2 (the Dock app,
 [`sultana-dock/`](../../sultana-dock/README.md)) and Phase 3 (the robot
 window) are done, and so is Phase 4 (bridge and firmware behaviour fixes). The finalised plan is
 [`PLAN.md`](PLAN.md); start there.
@@ -27,7 +27,7 @@ This folder contains:
 ## Goals
 
 1. **A macOS app whose Dock icon shows the robot's face**, behaving *exactly*
-   like the `robot_v3` firmware in response to bridge events.
+   like the `sultana-bot-v3` firmware in response to bridge events.
    - The icon bounces when a turn completes.
 2. **An optional robot window:** a larger rendering of the whole robot,
    including its servo arms.

@@ -1,6 +1,6 @@
 # Phase 1 — Firmware plan (stacked PRs)
 
-Work lives in this monorepo under **`robot_v3/`**. Goal: **`FACE_CONFIG.h`**
+Work lives in this monorepo under **`sultana-bot-v3/`**. Goal: **`FACE_CONFIG.h`**
 is the single authored source for expressions, emotions, verb face
 timelines, **`kMotion[]`**, and **idle animation policy**; runtime
 implements **pipeline B** per [`06_RENDER_PIPELINE_OVERHAUL.md`](06_RENDER_PIPELINE_OVERHAUL.md)

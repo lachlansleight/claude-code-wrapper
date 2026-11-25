@@ -1,4 +1,4 @@
-# Host build of the robot_v4 firmware core (SultanaCore) and the
+# Host build of the sultana-bot-v4 firmware core (SultanaCore) and the
 # sultana-replay CLI. Needs a C++17 compiler and make; no other tools.
 #
 #   make            build build/libSultanaCore.a and build/sultana-replay
@@ -11,7 +11,7 @@
 # hardware drivers (display, stepper, LED ring, ...) are not in it: the
 # host supplies its own versions from host/hal/.
 #
-# The Sultana app (sultana-dock/) still builds robot_v3's copy of this
+# The Sultana app (sultana-dock/) still builds sultana-bot-v3's copy of this
 # folder, not this one.
 
 HOST_DIR := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))

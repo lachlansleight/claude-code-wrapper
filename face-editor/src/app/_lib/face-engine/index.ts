@@ -1,6 +1,6 @@
 /**
  * `face-engine` is React-free: rendering, tweening, and emotion blend math
- * mirror `robot_v3` (`FaceRenderer`, `FrameController`, `EmotionBlend`).
+ * mirror `sultana-bot-v3` (`FaceRenderer`, `FrameController`, `EmotionBlend`).
  *
  * Dependency direction: `presets` → `emotionBlend` → `frameController`; triangulation is
  * computed at load from `kEmotionPoints` (Delaunay). Firmware mesh: `python scripts/gen_emotion_triangulation.py`.

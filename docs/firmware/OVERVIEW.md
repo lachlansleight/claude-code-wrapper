@@ -1,11 +1,11 @@
-# Firmware Overview (`robot_v3/`)
+# Firmware Overview (`sultana-bot-v3/`)
 
 ESP32-S3 firmware that connects to the agent bridge over WebSocket and
 expresses behaviour via a procedural face on a 240×240 GC9A01 round TFT
 plus a single hobby servo for arm motion. WiFi + bridge credentials are
 provisioned on-device via a captive-AP portal.
 
-Unlike `robot_v2`, `robot_v3` does **not** derive behaviour via a single
+Unlike `robot_v2`, `sultana-bot-v3` does **not** derive behaviour via a single
 monolithic `Personality` state machine. Behaviour is composed from:
 
 - `VerbSystem` (discrete “what it’s doing”)
@@ -27,7 +27,7 @@ For the cross-system tour, read
 | BOOT button           | GPIO 0                          | hold 800 ms at boot for the provisioning portal  |
 
 Pin numbers, WiFi defaults, and bridge credentials live in
-`robot_v3/src/hal/config.h` (copy `config.example.h` first; gitignored).
+`sultana-bot-v3/src/hal/config.h` (copy `config.example.h` first; gitignored).
 
 ## Runtime flow
 
@@ -70,23 +70,23 @@ more `tick()` that observes the same state.
 
 | Module           | Files                              | Responsibility |
 |------------------|------------------------------------|----------------|
-| Entry / composition | `robot_v3/robot_v3.ino` | setup/loop, wires modules together |
-| Config | `robot_v3/src/hal/config.h`, `config.example.h` | compile-time defaults (WiFi, bridge) |
-| Provisioning | `robot_v3/src/hal/Provisioning.*` + `ProvisioningUI.*` | NVS-backed creds store + captive portal, plus optional display glue |
-| WiFi | `robot_v3/src/hal/WiFiManager.*` | connect-with-timeout + auto-reconnect |
-| Display | `robot_v3/src/hal/Display.*` | TFT init, sprite framebuffer, DMA push |
-| Motion (HAL) | `robot_v3/src/hal/Motion.*` | servo primitive + slew + hold override |
-| Settings | `robot_v3/src/hal/Settings.*` | NVS-backed palette + face/text mode, version counter |
-| Bridge discovery | `robot_v3/src/bridge/BridgeDiscovery.*` | boot-time search for the bridge (last known host, then /24 sweep) |
-| Bridge transport | `robot_v3/src/bridge/BridgeClient.*` | WS client + JSON parse → callbacks |
-| AgentEvents | `robot_v3/src/agents/AgentEvents.*` | semantic `agent_event` parsing into `AgentState` (side-effect free) |
-| BridgeControl | `robot_v3/src/agents/BridgeControl.*` | parses non-semantic WS controls (palette/mode/servo) |
-| Behaviour | `robot_v3/src/behaviour/{VerbSystem,EmotionSystem}.*` | verb + emotion state machines |
-| Router | `robot_v3/src/app/EventRouter.*` | firmware-owned mapping + deterministic dispatch ordering |
-| SceneContextFill | `robot_v3/src/app/SceneContextFill.*` | builds `Face::SceneContext` from behaviour + agent state |
-| Face stack | `robot_v3/src/face/*` | `SceneTypes`, renderers, `FrameController::tick(ctx)` |
-| MotionBehaviors | `robot_v3/src/hal/MotionBehaviors.*` | expression-indexed motor behaviour table |
-| Core utils | `robot_v3/src/core/*` | logging + string sanitization |
+| Entry / composition | `sultana-bot-v3/sultana-bot-v3.ino` | setup/loop, wires modules together |
+| Config | `sultana-bot-v3/src/hal/config.h`, `config.example.h` | compile-time defaults (WiFi, bridge) |
+| Provisioning | `sultana-bot-v3/src/hal/Provisioning.*` + `ProvisioningUI.*` | NVS-backed creds store + captive portal, plus optional display glue |
+| WiFi | `sultana-bot-v3/src/hal/WiFiManager.*` | connect-with-timeout + auto-reconnect |
+| Display | `sultana-bot-v3/src/hal/Display.*` | TFT init, sprite framebuffer, DMA push |
+| Motion (HAL) | `sultana-bot-v3/src/hal/Motion.*` | servo primitive + slew + hold override |
+| Settings | `sultana-bot-v3/src/hal/Settings.*` | NVS-backed palette + face/text mode, version counter |
+| Bridge discovery | `sultana-bot-v3/src/bridge/BridgeDiscovery.*` | boot-time search for the bridge (last known host, then /24 sweep) |
+| Bridge transport | `sultana-bot-v3/src/bridge/BridgeClient.*` | WS client + JSON parse → callbacks |
+| AgentEvents | `sultana-bot-v3/src/agents/AgentEvents.*` | semantic `agent_event` parsing into `AgentState` (side-effect free) |
+| BridgeControl | `sultana-bot-v3/src/agents/BridgeControl.*` | parses non-semantic WS controls (palette/mode/servo) |
+| Behaviour | `sultana-bot-v3/src/behaviour/{VerbSystem,EmotionSystem}.*` | verb + emotion state machines |
+| Router | `sultana-bot-v3/src/app/EventRouter.*` | firmware-owned mapping + deterministic dispatch ordering |
+| SceneContextFill | `sultana-bot-v3/src/app/SceneContextFill.*` | builds `Face::SceneContext` from behaviour + agent state |
+| Face stack | `sultana-bot-v3/src/face/*` | `SceneTypes`, renderers, `FrameController::tick(ctx)` |
+| MotionBehaviors | `sultana-bot-v3/src/hal/MotionBehaviors.*` | expression-indexed motor behaviour table |
+| Core utils | `sultana-bot-v3/src/core/*` | logging + string sanitization |
 
 The face / display layer is described in [`DISPLAY_AND_FACE.md`](DISPLAY_AND_FACE.md).
 The behaviour model is described in [`BEHAVIOUR.md`](BEHAVIOUR.md).
@@ -144,7 +144,7 @@ Available on the USB serial console at 115200 baud:
   display work.** Test on-device. If no hardware is available, say so
   explicitly rather than guessing.
 - TFT_eSPI bakes pin selection in at compile time via
-  `robot_v3/User_Setup.h` — the runtime `config.h` cannot override
+  `sultana-bot-v3/User_Setup.h` — the runtime `config.h` cannot override
   display pins. Keep the two in sync if you change wiring.
 - DMA on ESP32-S3 needs the Arduino-ESP32 core 3.x (IDF ≥ 2.0.14) and
   `USE_HSPI_PORT` defined in `User_Setup.h`. The sprite framebuffer must
@@ -157,7 +157,7 @@ Install via the Library Manager:
 
 - **WebSockets** by Markus Sattler
 - **ArduinoJson** by Benoit Blanchon (v7+)
-- **TFT_eSPI** by Bodmer (configure via `robot_v3/User_Setup.h`)
+- **TFT_eSPI** by Bodmer (configure via `sultana-bot-v3/User_Setup.h`)
 - **ESP32Servo** by Kevin Harrington (≥ 3.0 for Arduino-ESP32 core 3.x)
 
 Board: ESP32-S3 with Arduino-ESP32 core 3.x.

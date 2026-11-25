@@ -65,7 +65,7 @@ function parseArgs(argv) {
   return {
     file:
       file ||
-      path.join(__dirname, "..", "robot_v3", "src", "face", "FACE_CONFIG_DATA.h"),
+      path.join(__dirname, "..", "sultana-bot-v3", "src", "face", "FACE_CONFIG_DATA.h"),
     cols,
     rows,
     charsPer005V: cv,

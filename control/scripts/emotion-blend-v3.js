@@ -1,4 +1,4 @@
-// JS port of robot_v3/src/behaviour/EmotionBlend.cpp.
+// JS port of sultana-bot-v3/src/behaviour/EmotionBlend.cpp.
 //
 // Given a (valence, activation) point in the domain
 // V in [-1, +1] and A in [0, 1], find the triangle in

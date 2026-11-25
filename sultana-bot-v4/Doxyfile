@@ -1,7 +1,7 @@
-# Doxyfile for robot_v4 firmware. See https://www.doxygen.nl/manual/config.html
-# Run from the robot_v4/ directory:    doxygen Doxyfile
+# Doxyfile for sultana-bot-v4 firmware. See https://www.doxygen.nl/manual/config.html
+# Run from the sultana-bot-v4/ directory:    doxygen Doxyfile
 
-PROJECT_NAME           = "robot_v4 firmware"
+PROJECT_NAME           = "sultana-bot-v4 firmware"
 PROJECT_BRIEF          = "Agent-driven procedural face + arm motion (ESP32-S3)"
 OUTPUT_DIRECTORY       = docs/api
 

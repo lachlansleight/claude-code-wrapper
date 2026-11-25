@@ -15,7 +15,7 @@ curl "$BRIDGE_URL/api/health"
 
 ## Raw behaviour controls (broadcast to WS clients)
 
-These endpoints are designed to exercise `robot_v3` behaviour without any agent
+These endpoints are designed to exercise `sultana-bot-v3` behaviour without any agent
 events. They broadcast JSON frames to all connected WebSocket clients.
 
 Discover the full catalog:

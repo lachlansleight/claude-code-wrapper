@@ -1,6 +1,6 @@
 # `FACE_CONFIG.h` — Specification
 
-**Path:** `robot_v3/src/face/FACE_CONFIG.h`  
+**Path:** `sultana-bot-v3/src/face/FACE_CONFIG.h`  
 **Producer:** face editor “Export” (Phase 2) or hand-written only during
 bring-up.  
 **Consumer:** firmware `#include` + `scripts/gen_emotion_triangulation.py`

@@ -7,7 +7,7 @@ WebSocket as a single typed `agent_event` stream.
 
 The bridge has **no opinion about presentation**. It does not derive
 "thinking" / "idle" / "blocked" states. Those decisions live in the
-consumer — the ESP32 firmware in [`robot_v3/`](robot_v3/), a dashboard,
+consumer — the ESP32 firmware in [`sultana-bot-v3/`](sultana-bot-v3/), a dashboard,
 or anything else that subscribes.
 
 For the full picture in one place, read
@@ -60,7 +60,7 @@ plugin/
   hooks/hooks.json           # Claude Code hook wiring
   .claude-plugin/plugin.json # Claude Code plugin manifest
 .claude-plugin/marketplace.json
-robot_v3/                    # ESP32-S3 firmware (face + servo)
+sultana-bot-v3/                    # ESP32-S3 firmware (face + servo)
 helpers/                     # forwarder scripts for Codex / Cursor / OpenCode
 examples/                    # browser WS client + sample hooks-settings.json
 docs/                        # everything else (start at docs/README.md)
@@ -252,7 +252,7 @@ clients don't need to pin Firebase's TLS cert.
 
 ## ESP32 firmware
 
-[`robot_v3/`](robot_v3/) is the firmware client. Behaviour mapping lives
+[`sultana-bot-v3/`](sultana-bot-v3/) is the firmware client. Behaviour mapping lives
 there — the bridge only emits lifecycle events plus optional direct
 control frames.
 

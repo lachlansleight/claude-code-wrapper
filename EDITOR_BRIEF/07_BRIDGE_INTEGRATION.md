@@ -115,5 +115,5 @@ diagnostics — but the firmware itself doesn't ack).
 |---|---|---|
 | Bridge base URL | `http://localhost:8787` | Default; rarely needs override. |
 | Bridge auth token | `dev_xxx…` | User-provided; stored in localStorage or `.env.local`. |
-| Firmware repo path | `C:/Users/me/Dev/claude-code-wrapper` | User-provided via Next.js env (`FIRMWARE_REPO_PATH`); used by `app/api/export/route.ts` to locate `robot_v3/src/face/FACE_CONFIG.h` and `scripts/gen_emotion_triangulation.py`. |
+| Firmware repo path | `C:/Users/me/Dev/claude-code-wrapper` | User-provided via Next.js env (`FIRMWARE_REPO_PATH`); used by `app/api/export/route.ts` to locate `sultana-bot-v3/src/face/FACE_CONFIG.h` and `scripts/gen_emotion_triangulation.py`. |
 | Last loaded `FACE_CONFIG.h` mtime | unix ms | For "file changed on disk, reload?" detection. |

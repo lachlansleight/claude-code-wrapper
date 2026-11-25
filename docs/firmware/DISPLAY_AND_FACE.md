@@ -1,4 +1,4 @@
-# Display & Face (`robot_v3`)
+# Display & Face (`sultana-bot-v3`)
 
 The display layer of the firmware — how the current **effective
 `Face::Expression`** becomes pixels on the GC9A01. Covers the hardware,
@@ -30,7 +30,7 @@ via a full-screen 16 bpp `TFT_eSprite` framebuffer (240 × 240 × 2 =
 writes on S3; the framebuffer must stay in SRAM.
 
 TFT_eSPI bakes pin selection in at compile time via
-`robot_v3/User_Setup.h` — runtime `config.h` cannot override display
+`sultana-bot-v3/User_Setup.h` — runtime `config.h` cannot override display
 pins. If you change wiring, change both files.
 
 Required defines in `User_Setup.h`:
@@ -44,7 +44,7 @@ Avoid strapping pins (GPIO 0/45/46) for `TFT_DC`.
 
 ## `Display` module
 
-Public surface (`robot_v3/src/hal/Display.h`):
+Public surface (`sultana-bot-v3/src/hal/Display.h`):
 
 - `Display::begin()` — TFT init, sprite alloc, `Display::ready()` true on success.
 - `Display::sprite()` — `TFT_eSprite&` everyone draws into.
@@ -140,7 +140,7 @@ midline so a closed mouth stays visible.
 | `ring_r` / `ring_g` / `ring_b` | 0–255 | mood ring RGB888 (eased separately) |
 
 Per-expression base targets live in `kBaseTargets[]` at the top of
-`robot_v3/src/face/FrameController.cpp` — one row per `Face::Expression`,
+`sultana-bot-v3/src/face/FrameController.cpp` — one row per `Face::Expression`,
 in enum order. `VerbStraining` uses `mouth_wave_*` for a zig-zag mouth;
 there is no separate expression branch for that shape in the renderer.
 

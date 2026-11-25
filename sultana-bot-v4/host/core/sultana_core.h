@@ -2,7 +2,7 @@
 #define SULTANA_CORE_H
 
 /*
- * SultanaCore: the robot_v4 firmware's behaviour, face and motion code,
+ * SultanaCore: the sultana-bot-v4 firmware's behaviour, face and motion code,
  * compiled for a desktop host and driven through this C API.
  *
  * The host owns the WebSocket to the bridge and the clock. It feeds the core

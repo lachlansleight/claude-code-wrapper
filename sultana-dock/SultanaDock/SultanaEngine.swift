@@ -1,8 +1,8 @@
 import CoreGraphics
 import Foundation
 
-/// The robot_v3 firmware's behaviour, face and motion code, running
-/// in-process through SultanaCore (robot_v3/host/core/sultana_core.h).
+/// The sultana-bot-v3 firmware's behaviour, face and motion code, running
+/// in-process through SultanaCore (sultana-bot-v3/host/core/sultana_core.h).
 ///
 /// Feed it the bridge's WebSocket text frames with `inject`, call `tick`
 /// often, and read back the screen with `makeImage` and the arm angle with

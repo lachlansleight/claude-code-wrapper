@@ -1,4 +1,4 @@
-// JS sibling of robot_v3/src/face/FACE_CONFIG_DATA.h. Hand-mirrored — when
+// JS sibling of sultana-bot-v3/src/face/FACE_CONFIG_DATA.h. Hand-mirrored — when
 // you edit one, edit the other in lockstep. The simulator reads everything
 // it needs from `window.FaceConfigData` so this is the single source of
 // face-data truth on the JS side.

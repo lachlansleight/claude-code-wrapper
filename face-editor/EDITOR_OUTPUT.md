@@ -3,7 +3,7 @@
 Context for future editor work. Describes what lives in the session
 `FaceConfigState` (mirrored in generated
 [`FACE_CONFIG_DATA.ts`](src/app/_lib/face-engine/FACE_CONFIG_DATA.ts) and
-[`robot_v3/src/face/FACE_CONFIG_DATA.h`](../robot_v3/src/face/FACE_CONFIG_DATA.h)),
+[`sultana-bot-v3/src/face/FACE_CONFIG_DATA.h`](../sultana-bot-v3/src/face/FACE_CONFIG_DATA.h)),
 what the UI can change today, and what is save-only / hand-edited.
 
 **Load path:** `GET /api/loadFaceConfig` → snapshot JSON if present, else shipped
@@ -122,11 +122,11 @@ unless you edit the generated files by hand.
 **Still used at runtime**, but **not exposed in the editor UI** (except via verb
 timelines for verbs).
 
-Firmware comment ([`FACE_CONFIG_DATA.h`](../robot_v3/src/face/FACE_CONFIG_DATA.h)):
+Firmware comment ([`FACE_CONFIG_DATA.h`](../sultana-bot-v3/src/face/FACE_CONFIG_DATA.h)):
 
 > Verb / overlay rows are zero-filled; geometry and arm come from `kVerbTimelines`.
 
-Runtime behaviour (firmware [`FrameEffective.cpp`](../robot_v3/src/face/FrameEffective.cpp),
+Runtime behaviour (firmware [`FrameEffective.cpp`](../sultana-bot-v3/src/face/FrameEffective.cpp),
 editor [`frameController.ts`](src/app/_lib/face-engine/frameController.ts)):
 
 1. Resolve expression → `baseTargets[expression]` (or blended emotion base during verb preview).
@@ -207,8 +207,8 @@ separate `kArmPresets` / `kMotion` tables.
 | Output                 | Path                                                                  |
 | ---------------------- | --------------------------------------------------------------------- |
 | TypeScript data        | `face-editor/src/app/_lib/face-engine/FACE_CONFIG_DATA.ts`            |
-| Firmware data          | `robot_v3/src/face/FACE_CONFIG_DATA.h`                                |
-| Firmware triangulation | `robot_v3/src/behaviour/EmotionTriangulation.h`                       |
+| Firmware data          | `sultana-bot-v3/src/face/FACE_CONFIG_DATA.h`                                |
+| Firmware triangulation | `sultana-bot-v3/src/behaviour/EmotionTriangulation.h`                       |
 | Reload snapshot        | `face-editor/src/app/_lib/face-engine/FACE_CONFIG_DATA.snapshot.json` |
 
 Codegen: [`src/app/_lib/face-config-codegen/`](src/app/_lib/face-config-codegen/) (Node,

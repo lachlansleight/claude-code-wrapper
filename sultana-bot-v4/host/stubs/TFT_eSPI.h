@@ -1,6 +1,6 @@
 #pragma once
 // Host stand-in for TFT_eSPI: an RGB565 software sprite exposing the
-// subset of TFT_eSprite that robot_v4's face code calls.
+// subset of TFT_eSprite that sultana-bot-v4's face code calls.
 //
 // The drawing routines are ported from TFT_eSPI 2.5.44 (TFT_eSPI.cpp and
 // Extensions/Sprite.cpp, by Bodmer, FreeBSD licence, with parts derived from

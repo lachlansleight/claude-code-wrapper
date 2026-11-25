@@ -26,7 +26,7 @@ After the pipeline overhaul, the **editor** produces a superset (emotion
 
 ### 1. `kBaseTargets[]` — one `FaceParams` per `Expression`
 
-Lives in `robot_v3/src/face/FrameController.cpp`. Indexed by the
+Lives in `sultana-bot-v3/src/face/FrameController.cpp`. Indexed by the
 `Face::Expression` enum (declared in `SceneTypes.h`); row order **is
 the contract**.
 
@@ -113,7 +113,7 @@ static const FaceParams kBaseTargets[(uint8_t)Expression::Count] = {
 
 ### 2. `kEmotionPoints[]` — one `(v, a)` per emotion
 
-Lives in `robot_v3/src/behaviour/EmotionSystem.cpp`. Indexed by the
+Lives in `sultana-bot-v3/src/behaviour/EmotionSystem.cpp`. Indexed by the
 `EmotionSystem::NamedEmotion` enum. Same row order contract.
 
 ```cpp
@@ -184,10 +184,10 @@ static constexpr NamedEmotion kPickOrder[] = {
 
 `scripts/gen_emotion_triangulation.py` **today** reads anchor coordinates
 from `EmotionSystem.cpp`. After Phase 1 it reads the same floats from
-**`robot_v3/src/face/FACE_CONFIG.h`** (`kEmotions[]` or equivalent). The
+**`sultana-bot-v3/src/face/FACE_CONFIG.h`** (`kEmotions[]` or equivalent). The
 **Bowyer–Watson** implementation and output paths are unchanged:
 
-- `robot_v3/src/behaviour/EmotionTriangulation.h`
+- `sultana-bot-v3/src/behaviour/EmotionTriangulation.h`
 - `control/scripts/emotion-triangulation.js` (legacy simulator only)
 
 The triangulation **output** remains **generated, not hand-edited**. The
