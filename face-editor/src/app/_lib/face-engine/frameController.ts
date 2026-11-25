@@ -51,6 +51,7 @@ import {
 import { TFTSprite, tft } from "./tftSprite";
 import type { BlendTriangle, EmotionTriangulationTable } from "./types";
 import { kVerbTransitionDurMs } from "./FACE_CONFIG_DATA";
+import { SCREEN_HEIGHT, SCREEN_WIDTH } from "./screenGeometry";
 import {
     expressionUsesVerbTimeline,
     isVerbExpression,
@@ -941,7 +942,7 @@ export function createFrameController(opts: CreateFrameControllerOptions): Frame
     return {
         start(canvas: HTMLCanvasElement): void {
             if (rafHandle) return;
-            sprite = new TFTSprite(240, 240);
+            sprite = new TFTSprite(SCREEN_WIDTH, SCREEN_HEIGHT);
             outputCanvas = canvas;
             resetVerbTransition();
             sSmoothed = cloneFaceParamsIndexed(faceConfig.baseTargets[0]!);

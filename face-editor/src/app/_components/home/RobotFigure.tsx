@@ -106,8 +106,8 @@ export function RobotFigure({
             </svg>
             <canvas
                 ref={canvasRef}
-                width={480}
-                height={480}
+                width={360}
+                height={360}
                 className="absolute aspect-square rounded-full"
                 style={{ left: `${SCREEN_BOX.left}%`, top: `${SCREEN_BOX.top}%`, width: `${SCREEN_BOX.width}%` }}
             />

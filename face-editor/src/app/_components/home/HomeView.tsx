@@ -35,8 +35,8 @@ const SCRIPT: { verb: string | null; ms: number; overlay?: boolean }[] = [
 /** With no agent events for this long, go back to the demo loop. */
 const IDLE_BACK_TO_DEMO_MS = 60_000;
 
-/** The servo's top speed, as the Mac app animates it. */
-const ARM_DEGREES_PER_SECOND = 500;
+/** sultana-bot-v4's arm motor top speed, as the Mac app animates it. */
+const ARM_DEGREES_PER_SECOND = 360;
 
 /** A slow, never-repeating-looking wander over valence (−1…1) and activation (0…1). */
 function moodAt(seconds: number): { v: number; a: number } {

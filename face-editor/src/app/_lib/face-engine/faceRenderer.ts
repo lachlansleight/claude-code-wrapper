@@ -1,10 +1,12 @@
 /**
- * Port of robot/sultana-bot-v3/src/face/FaceRenderer.cpp — keep math 1:1 with firmware.
- * Ported from control/scripts/face-v3.js
+ * Port of robot/sultana-bot-v4/src/face/FaceRenderer.cpp (and MoodRingRenderer.cpp) —
+ * keep math 1:1 with firmware. FaceParams arrive in 240-unit design space and are
+ * drawn on the 360×360 panel (see screenGeometry.ts).
  */
 
 import { drawEffects } from "./effectsRenderer";
 import type { FaceParams } from "./faceParams";
+import { SCREEN_HEIGHT, SCREEN_WIDTH, px } from "./screenGeometry";
 import type { RobotSettings } from "./robotSettings";
 import type { TFTSprite } from "./tftSprite";
 import type { TftApi } from "./tftSprite";
@@ -38,17 +40,47 @@ export function createFaceRenderer(deps: {
 }): FaceRendererApi {
     const { settings, tft } = deps;
 
-    const kCx = 120;
-    const kCy = 120;
-    const kEyeY = 95;
-    const kEyeLX = 85;
-    const kEyeRX = 155;
-    const kMouthY = 165;
-    const kPivotY = 130;
+    // Layout anchors in device px (SceneTypes.h).
+    const kCx = (SCREEN_WIDTH / 2) | 0;
+    const kCy = (SCREEN_HEIGHT / 2) | 0;
+    const kEyeY = px(95);
+    const kEyeOffsetX = px(35);
+    const kEyeLX = kCx - kEyeOffsetX;
+    const kEyeRX = kCx + kEyeOffsetX;
+    const kMouthY = px(165);
+    const kPivotY = px(130);
 
-    const kDisplayHalf = 120;
-    const kMoodRingInsetPx = 15;
-    const kMoodRingThickPx = 10;
+    // MoodRingRenderer.cpp: radii 110..115 design units.
+    const kMoodRingOuterR = px(115);
+    const kMoodRingInnerR = px(109);
+
+    // Extra radius, in device px, of the bg mask that trims pupil overhang.
+    const kPupilMaskPad = px(2);
+
+    /** FaceParams' length fields to device px; angles, ratios, wave freq/speed, ring and arm fields pass through. */
+    const LENGTH_FIELDS = [
+        "eye_dy",
+        "eye_rx",
+        "eye_open_amt",
+        "eye_thick",
+        "eye_wave_amp",
+        "pupil_dx",
+        "pupil_dy",
+        "pupil_r",
+        "mouth_dy",
+        "mouth_rx",
+        "mouth_open_amt",
+        "mouth_thick",
+        "mouth_wave_amp",
+        "face_y",
+    ] as const;
+
+    function deviceParams(design: FaceParams): FaceParams {
+        const d = { ...design };
+        // Firmware fields are int16, so round to whole design units first.
+        for (const f of LENGTH_FIELDS) d[f] = px(Math.trunc(design[f]));
+        return d;
+    }
 
     function clamp01(t: number): number {
         return t < 0 ? 0 : t > 1 ? 1 : t;
@@ -74,7 +106,8 @@ export function createFaceRenderer(deps: {
         return corner + (apex - corner) * r;
     }
 
-    const ARC_CURL_FLOOR_K = 20;
+    // Device px (20 design units): arcParams runs on device-px FaceParams.
+    const ARC_CURL_FLOOR_K = px(20);
 
     function arcParams(openAmt: number, arcAmtScaled: number) {
         const O = openAmt;
@@ -265,7 +298,7 @@ export function createFaceRenderer(deps: {
         const pupilLy = p.pupil_dy + gdy;
         const pupilR = p.pupil_r;
         const pupilR2 = pupilR * pupilR;
-        const maskPupilR = pupilR + 2;
+        const maskPupilR = pupilR + kPupilMaskPad;
         const maskPupilR2 = maskPupilR * maskPupilR;
         const drawPupil = pupilR > 0 && blink < 0.6;
         const pupilMinX = Math.floor(pupilLx - maskPupilR) - 1;
@@ -375,12 +408,16 @@ export function createFaceRenderer(deps: {
 
     function drawFace(
         s: TFTSprite,
-        p: FaceParams,
+        design: FaceParams,
         blinkAmt: number,
-        gdx: number,
-        gdy: number,
+        gazeDx: number,
+        gazeDy: number,
         nowMs: number
     ): void {
+        // Everything below this point is in device pixels.
+        const p = deviceParams(design);
+        const gdx = px(Math.trunc(gazeDx));
+        const gdy = px(Math.trunc(gazeDy));
         const fg = fg565();
         const bg = bg565();
         const angleRad = (p.face_rot * Math.PI) / 180;
@@ -430,12 +467,8 @@ export function createFaceRenderer(deps: {
         if (b > 255) b = 255;
         if (r === 0 && g === 0 && b === 0) return;
 
-        const outerR = kDisplayHalf - kMoodRingInsetPx;
-        const innerR = outerR - kMoodRingThickPx;
-        if (innerR < 1 || outerR <= innerR) return;
-
         const color565 = tft.color565(r, g, b);
-        for (let rad = innerR + 1; rad <= outerR; rad++) {
+        for (let rad = kMoodRingInnerR + 1; rad <= kMoodRingOuterR; rad++) {
             s.drawCircle(kCx, kCy, rad, color565);
         }
     }

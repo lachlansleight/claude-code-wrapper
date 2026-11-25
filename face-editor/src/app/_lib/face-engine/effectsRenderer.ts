@@ -1,7 +1,10 @@
 /**
- * Port of `robot/sultana-bot-v3/src/face/EffectsRenderer.cpp` — procedural read/write code streams.
+ * Port of `robot/sultana-bot-v4/src/face/EffectsRenderer.cpp` — procedural read/write code streams.
+ * Laid out in 240-unit design space so the token pattern is the same on any panel; only the final
+ * rectangles are scaled to device px.
  */
 
+import { DESIGN_SIZE, px, pxSpan } from "./screenGeometry";
 import { rgb888To565, type TFTSprite } from "./tftSprite";
 
 function clamp01(t: number): number {
@@ -53,7 +56,12 @@ function tokenRgb(tok: number): [number, number, number] {
     return [r, g, b];
 }
 
-const kScreenW = 240;
+const kScreenW = DESIGN_SIZE;
+const kDesignCy = (DESIGN_SIZE / 2) | 0;
+
+function fillDesignRect(s: TFTSprite, x: number, y: number, w: number, h: number, color: number): void {
+    s.fillRect(px(x), px(y), pxSpan(x, w), pxSpan(y, h), color);
+}
 
 function drawReadStreamEffect(s: TFTSprite, now: number, alpha: number): void {
     if (alpha <= 0.01) return;
@@ -119,7 +127,7 @@ function drawReadStreamEffect(s: TFTSprite, now: number, alpha: number): void {
                 const x1 = (x + runW) | 0;
                 const clipR = x1 > xBandMax ? xBandMax : x1;
                 const wClip = (clipR - x0) | 0;
-                if (wClip > 0) s.fillRect(x0, y, wClip, lineHeight, tokenColor);
+                if (wClip > 0) fillDesignRect(s, x0, y, wClip, lineHeight, tokenColor);
             }
             x = (x + runW) | 0;
             const gap = (1 + ((tok >> 8) % 3)) | 0;
@@ -134,7 +142,6 @@ function drawWriteStreamEffect(s: TFTSprite, now: number, alpha: number): void {
 
     const vis = 0.5 * clamp01(alpha);
     const kTop = 14;
-    const kCy = 120;
     const xBandMin = (kScreenW / 2) | 0;
     const xBandMax = kScreenW;
     const lineHeight = 4;
@@ -143,7 +150,7 @@ function drawWriteStreamEffect(s: TFTSprite, now: number, alpha: number): void {
 
     const scrollPx = now * (animateSpeed / 1000.0);
 
-    for (let y = kTop; y + lineHeight <= kCy; y = (y + lineHeight) | 0) {
+    for (let y = kTop; y + lineHeight <= kDesignCy; y = (y + lineHeight) | 0) {
         const row = ((y - kTop) / lineHeight) | 0;
         const lineIdx = Math.floor(row + scrollPx / lineHeight + 1.0e6);
         const p0 = Math.floor(lineIdx / kVirtualLinesPerParagraph) * kVirtualLinesPerParagraph;
@@ -193,7 +200,7 @@ function drawWriteStreamEffect(s: TFTSprite, now: number, alpha: number): void {
                 const x1 = (x + runW) | 0;
                 const clipR = x1 > xBandMax ? xBandMax : x1;
                 const wClip = (clipR - x0) | 0;
-                if (wClip > 0) s.fillRect(x0, y, wClip, lineHeight, tokenColor);
+                if (wClip > 0) fillDesignRect(s, x0, y, wClip, lineHeight, tokenColor);
             }
             x = (x + runW) | 0;
             const gap = (1 + ((tok >> 8) % 3)) | 0;
