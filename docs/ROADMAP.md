@@ -16,16 +16,31 @@ board yet.
 - The face editor gains speaker data. It already writes the same headers to
   both robots; v3 ignores anything for hardware it lacks.
 - Once the v4 body works, retire `robot/sultana-bot-v3/`. Until then, behaviour
-  fixes go into both (their `agents/`, `app/`, `behaviour/` and `bridge/`
-  folders are identical, a candidate for a shared library).
+  fixes go into both (their `agents/`, `app/` and `behaviour/` folders are
+  identical, a candidate for a shared library; `bridge/` no longer is, since
+  only v4 has the cloud client).
 
-## Planned: the cloud bridge
+## Next: the cloud bridge, tested for real
 
 A hosted bridge with accounts and named buses, so a robot no longer has to be
-on the bridge's network: [`CLOUD_BRIDGE_PLAN.md`](CLOUD_BRIDGE_PLAN.md).
-Nothing is built. It moves the bridge to a top-level `bridge-server/`, adds a
-relay from the local bridge, a web dashboard, robot pairing by on-screen
-code, and a TLS client in the v4 firmware. Its open decisions are in §7.
+on the bridge's network. All of [`CLOUD_BRIDGE_PLAN.md`](CLOUD_BRIDGE_PLAN.md)
+is written: `bridge-server/` (buses, accounts, pairing, the relay, the
+dashboard), the Mac app's Sultana cloud settings, `sultana-bot-v4`'s cloud
+client, and the face editor's key and bus. What is left is running it:
+
+- Deploy it to `sultanabridge.of.glass` and set up Firebase. The
+  Firebase-backed accounts (`bridge-server/src/firebase.ts`) pass their tests
+  against the Firebase emulators, but have never met a real project.
+- Run the v4 cloud client on a board: TLS, the bridge client's background
+  task, pairing, the setup page. It has only been compiled.
+- The end-to-end tests in
+  [`CLOUD_SETUP_AND_TESTING.md`](CLOUD_SETUP_AND_TESTING.md), which also
+  lists exactly what has and hasn't been tested.
+
+Left out on purpose, for later: Claude Code cloud sessions; replaying the
+current state to a client that reconnects; keys limited to one bus or to
+publishing only; more than one server instance; choosing a bus on the
+robot's touch screen; raw hook payloads in the dashboard.
 
 ## Shipping
 
@@ -40,7 +55,8 @@ code, and a TLS client in the v4 firmware. Its open decisions are in §7.
 - Linux and Windows apps, as `sultana-app/<platform>/` beside `macos/`,
   sharing `sultana-app/common/`.
 - HTTP-hook plugins for other agents, where they support HTTP hooks.
-- Pairing a robot without typing a token; mDNS instead of the subnet sweep.
+- Pairing a robot on the local network without typing a token (a robot on
+  the hosted bridge already pairs by code); mDNS instead of the subnet sweep.
 - Behaviour mapped by verb slug instead of hard-coded verbs in `EventRouter`
   (the last open part of
   [`archive/DYNAMIC_EMOTION_AND_VERB_ARRAYS.md`](archive/DYNAMIC_EMOTION_AND_VERB_ARRAYS.md)).
@@ -59,18 +75,17 @@ code, and a TLS client in the v4 firmware. Its open decisions are in §7.
   no one listens to. `POST /api/permissions/:id` clears the bridge's list but
   broadcasts a `permission_resolved` frame the robot and app ignore, so their
   pending permission stays until the agent's next hook or the turn's end.
-- **Long text can drop the robot's connection.** The bridge sends prompts and
-  assistant text untrimmed, and the firmware's WebSocket library closes the
-  connection (code 1009) on any frame over 15 KB. Found by reading the code,
-  not reproduced. The cloud bridge plan's `max_text` option fixes it.
+- **Long text can drop a robot's connection, until it is reflashed.** The
+  firmware's WebSocket library closes the connection (code 1009) on any frame
+  over 15 KB, and prompts and assistant text can be longer. Both firmwares
+  now ask the bridge to trim text (`max_text=1500`), but a robot running
+  older firmware doesn't ask. Found by reading the code, not reproduced.
+- **A robot removed in the dashboard isn't told why.** Its connection is
+  closed and its key refused, but it only pairs again after a restart, when
+  it checks its key.
 - **Claude Code's `Agent` tool** (subagents) and `TaskCreate`/`TaskUpdate`
   aren't in `activity-classify.ts`, so they arrive as `tool.unknown`.
 - **`DEBUG_SERIAL_VERBOSE` in v3:** `sultana-bot-v3.ino` declares `now` twice
   in `loop()` with that flag on, so it won't compile.
 - **The OpenCode plugin** forwards no assistant text, thinking, compaction or
   todo events, and is untested against OpenCode's current plugin API.
-- **Bridge tidy-ups:** `/api/simulate-hook` is an empty stub and a comment in
-  `http.ts` names a nonexistent `/api/hook-event`; `ws.ts` listens for
-  `outbound_reply` and `session_event`, which nothing sends;
-  `/api/raw/verb/overlay` drops `after_verb`; `package.json` says 0.2.0 while
-  the bridge reports 0.3.0.

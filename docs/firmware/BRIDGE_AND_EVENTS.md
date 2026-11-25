@@ -74,8 +74,10 @@ runs offline in idle until reboot.
 (`WebSocketsClient.h`, from Markus Sattler's WebSockets library,
 links2004/arduinoWebSockets):
 
-- Connects to `ws://<host>:<port>/ws?token=<token>` — host from
-  `BridgeDiscovery`, port and token from the provisioning config.
+- Connects to `ws://<host>:<port>/ws?token=<token>&max_text=1500` — host
+  from `BridgeDiscovery`, port and token from the provisioning config.
+  `max_text` asks the bridge to trim long text: the library drops the
+  connection on any frame over 15 KB.
 - Heartbeat: 15 s interval, 3 s ping timeout, 2 consecutive failures
   treated as dead → reconnect.
 - Reconnects every 2 s while the connection is down.
@@ -100,6 +102,14 @@ Inbound text frames are parsed into an `ArduinoJson::JsonDocument` and
 handed to the registered `MessageHandler`. There is one slot — the
 `EventRouter` owns it. The router fans the document out to multiple
 parsers without involving the transport layer.
+
+`sultana-bot-v4`'s client differs: its socket runs on its own task and hands
+frames to `Bridge::tick()` through a queue, it has a second entry point for
+a hosted bridge over TLS (`Bridge::beginCloud`), and `CloudLink` sits in the
+handler slot in front of `EventRouter` to deal with pairing, `device.state`
+and `device.set_bus`. See
+[`robot/sultana-bot-v4/README.md`](../../robot/sultana-bot-v4/README.md#reaching-agents-through-a-hosted-bridge).
+`EventRouter` and everything behind it are the same in both.
 
 ## AgentEvents — agent_event envelopes
 

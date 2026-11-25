@@ -50,8 +50,12 @@ interface AgentEventEnvelope {
   session_id?: string         // agent's own session/conversation id, if known
   turn_id?: string            // per-turn id when the platform exposes one
   event: AgentEvent           // the classified event (below)
+  device_id?: string          // hosted bridge only: the device that published it
 }
 ```
+
+A client that connects with `max_text=<n>` gets every string in the envelope
+shortened to at most `n` characters, ending in `…`. The robot asks for 1500.
 
 `agent`, `session_id`, `turn_id`, and `ts` are duplicated outside
 `event` deliberately so consumers can route/filter without needing to

@@ -26,6 +26,14 @@ receives the same broadcast stream. The frames clients may send, and the
 full HTTP API, are in the
 [bridge README](../../bridge-server/README.md#websocket-api).
 
+On a hosted bridge "every connected client" means every client following
+the same **bus**: add `?bus=<id>` to each request below, use a device key in
+place of the token, and `wss://`. A bridge on your own machine has one bus
+and needs none of that. Either way, everything on this page is bus-wide.
+To send a frame to one robot only, post it to
+`POST /api/clients/<client or device id>/send`, which is how the bridge's
+dashboard sets a robot's display mode, arm movement and colours.
+
 ## Controlling via semantic agent events
 
 The bridge emits the canonical `agent_event` stream as:

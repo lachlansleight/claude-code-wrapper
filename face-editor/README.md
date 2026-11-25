@@ -88,16 +88,28 @@ match.
 
 Emotion and verb buttons, Logs replay and the Control page send commands to
 the bridge at `http://localhost:8787` (its `/api/raw/*` and `/hooksRaw/*`
-routes), which passes them on to the robot and the app. Change the address in
-the header. Those routes need the bridge's token:
-put it in `face-editor/.env` (gitignored) and restart `npm run dev`:
+routes), which passes them on to the robot and the app. Which bridge is set
+in the bar at the top of the Control page, and kept in the browser for every
+page:
 
-```
-NEXT_PUBLIC_BRIDGE_TOKEN=...
-```
+- **Bridge:** its address.
+- **Key:** the bridge's token. Leave it empty to use the one in
+  `face-editor/.env` (gitignored; restart `npm run dev` after changing it):
+  ```
+  NEXT_PUBLIC_BRIDGE_TOKEN=...
+  ```
+  With the Sultana app's built-in bridge, the token is in the app's Settings,
+  under Setup ▸ Robot.
+- **Bus:** appears for a hosted bridge, which has many. Choose the one to
+  drive and watch.
 
-With the Sultana app's built-in bridge, the token is in the app's Settings,
-under Setup ▸ Robot.
+For a hosted bridge, make the editor a key in the bridge's dashboard
+(Devices ▸ Add a machine or tool) and paste it as the Key.
+
+Everything the editor sends is bus-wide: every robot following the bus acts
+on it. A robot's own settings (display mode, arm movement on or off, face
+colours) are no longer set here: the Control page links to the bridge's
+dashboard, which sets them per robot and shows what each is set to.
 
 ## Code layout
 

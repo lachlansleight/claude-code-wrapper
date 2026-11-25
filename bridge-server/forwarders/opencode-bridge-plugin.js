@@ -16,6 +16,10 @@
 // blocks tool execution.
 
 const BRIDGE_URL = process.env.BRIDGE_URL || 'http://127.0.0.1:8787'
+// A hosted bridge has many buses: BRIDGE_BUS says which one.
+const HOOK_URL =
+  `${BRIDGE_URL.replace(/\/+$/, '')}/hooks/opencode` +
+  (process.env.BRIDGE_BUS ? `?bus=${encodeURIComponent(process.env.BRIDGE_BUS)}` : '')
 const BRIDGE_TOKEN = process.env.BRIDGE_TOKEN
 const TIMEOUT_MS = Number.parseInt(process.env.BRIDGE_HOOK_TIMEOUT_MS || '500', 10)
 
@@ -23,7 +27,7 @@ async function send(hook_type, payload) {
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS)
   try {
-    await fetch(`${BRIDGE_URL}/hooks/opencode`, {
+    await fetch(HOOK_URL, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

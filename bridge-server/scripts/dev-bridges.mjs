@@ -6,11 +6,13 @@
 //         bridge-server/.dev/accounts.json (created on first run)
 //   8797  a local-mode bridge that relays to bus_main on the first
 //
-//   npm run build && node scripts/dev-bridges.mjs [--raw]
+//   npm run build && node scripts/dev-bridges.mjs [--raw] [--lan]
 //
 // Hooks posted to 8797 show up on http://127.0.0.1:8798 (sign in with
-// dev-user-token). --raw relays raw hook payloads too. Nothing from your
-// shell's environment reaches either bridge.
+// dev-user-token). --raw relays raw hook payloads too. --lan makes both
+// listen on every interface, so a real robot on your network can reach them
+// (its serial command: /set-cloud http://<this Mac's IP>:8798). Nothing from
+// your shell's environment reaches either bridge.
 
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
@@ -57,16 +59,19 @@ if (!existsSync(accounts)) {
 }
 
 const base = { PATH: process.env.PATH ?? '/usr/bin:/bin' }
+const host = process.argv.includes('--lan') ? '0.0.0.0' : '127.0.0.1'
 const children = [
   spawn(
     process.execPath,
-    [entry, '--mode', 'hosted', '--auth', 'file', '--accounts-file', accounts, '--host', '127.0.0.1', '--port', String(HOSTED_PORT)],
+    [entry, '--mode', 'hosted', '--auth', 'file', '--accounts-file', accounts, '--host', host, '--port', String(HOSTED_PORT)],
     { env: base, stdio: 'inherit' },
   ),
   spawn(
     process.execPath,
     [
       entry,
+      '--host',
+      host,
       '--port',
       String(LOCAL_PORT),
       '--data-dir',

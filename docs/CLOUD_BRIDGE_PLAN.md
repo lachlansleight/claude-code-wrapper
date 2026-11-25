@@ -1,8 +1,12 @@
 # Cloud bridge: accounts, buses and a hosted server
 
-> **Status (2026-11-25): a plan. Nothing here is built.** The decisions in
-> §2 were agreed in discussion. Choices the plan makes on its own are listed
-> in [§7](#7-open-decisions) with the default it assumes.
+> **Status (2026-11-25): built, on the `cloud-bridge` branch. Not deployed,
+> and the firmware has not run on a board.** What was tested and what wasn't,
+> and how to test the rest, is in
+> [`CLOUD_SETUP_AND_TESTING.md`](CLOUD_SETUP_AND_TESTING.md). Where the code
+> ended up differing from this plan is in [§9](#9-as-built). The decisions in
+> §2 were agreed in discussion; every open decision in §7 was built with the
+> default it lists.
 
 ## 1. What this is for
 
@@ -414,3 +418,38 @@ The plan assumes the default in each row. None blocks steps 1 to 3.
 - More than one server instance.
 - Choosing a bus on the robot's own touch screen.
 - Linux and Windows apps (already on the roadmap).
+
+## 9. As built
+
+The reference for what exists is
+[`bridge-server/README.md`](../bridge-server/README.md), not this plan. The
+differences:
+
+- **Added routes and frames.** `GET /api/me` (who a credential is),
+  `GET /api/pair/lookup` (what is waiting behind a code, so the dashboard can
+  say before the person confirms), the WebSocket `emit_raw_hook` (how a relay
+  sends raw payloads up) and `listen=0` on `/ws` (a relay asks not to be sent
+  the bus's traffic). `GET /api/clients` on a hosted bridge with no bus named
+  lists every connection of the account.
+- **A hosted bridge passes on a raw payload only when the sender asks**
+  (`?raw=1` on the hook POST, or a relay started with `--upstream-raw`),
+  rather than whenever a subscriber wants them.
+- **The robot checks its key at boot** (`CloudLink::checkKey`), so one
+  removed in the dashboard pairs again after a restart. The setup page has a
+  "Pair again, as a new device" box for doing it on purpose.
+- **Both firmwares ask for trimmed text**, v3 included: it is one query
+  parameter, and it fixes a bug v3 has on a LAN too.
+- **The `file` accounts provider writes changes back** to its file with keys
+  hashed, which makes it usable for a small self-hosted server as well as
+  for tests.
+- **The Mac app's list of connected robots is unchanged.** It still reads
+  this Mac's bridge and recognises robots by User-Agent; robots on the
+  hosted bridge are listed in the dashboard instead.
+- **The dashboard shows no raw payloads**, only that one arrived.
+- **Extra tools:** `scripts/dev-bridges.mjs` (a throwaway hosted and local
+  pair) and `scripts/fake-robot.mjs` (stands in for a robot).
+- **Tidy-ups done on the way:** the `/api/simulate-hook` stub and the dead
+  `outbound_reply` and `session_event` listeners are gone,
+  `/api/raw/verb/overlay` passes `after_verb` on, and the package and the
+  bridge agree on a version (0.4.0).
+

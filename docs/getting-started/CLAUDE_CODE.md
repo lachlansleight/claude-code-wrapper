@@ -102,6 +102,10 @@ Update Plugin in Settings ▸ Setup ▸ Claude Code after updating the app.
 
 ## A bridge on another machine
 
+If the point is a robot on another network, you don't need this: keep the
+plugin and the bridge on this machine, and have that bridge relay to a
+hosted one. See [`CLOUD.md`](CLOUD.md).
+
 The plugin only reaches a bridge on `127.0.0.1`, and the bridge reads
 Claude's session transcript itself, which it can't do from another machine.
 For a remote bridge, skip the plugin and run

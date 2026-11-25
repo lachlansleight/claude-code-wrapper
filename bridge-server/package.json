@@ -16,7 +16,8 @@
     "start": "node dist/index.js",
     "dev": "tsx watch --clear-screen=false src/index.ts",
     "build:watch": "tsc --watch",
-    "test": "tsc && node --test test/*.test.mjs"
+    "test": "tsc && node --test test/*.test.mjs",
+    "test:firebase": "tsc && firebase emulators:exec --project demo-sultana --only auth,firestore \"node --test test/firebase.test.mjs\""
   },
   "engines": {
     "node": ">=20"

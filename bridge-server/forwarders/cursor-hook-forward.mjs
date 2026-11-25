@@ -10,6 +10,8 @@
 //   BRIDGE_URL    default http://127.0.0.1:8787
 //   BRIDGE_TOKEN  only for a bridge on another machine; one on this machine
 //                 (such as the Sultana app's) takes local hooks without it
+//   BRIDGE_BUS    the bus to publish to, on a hosted bridge
+//   BRIDGE_RAW    1 to have a hosted bridge pass the raw payload on too
 //   BRIDGE_HOOK_TIMEOUT_MS  default 500
 //
 // Always exits 0 — never block the agent on bridge failures.
@@ -41,7 +43,7 @@ function post(url, body, token) {
         hostname: url.hostname,
         port: url.port || (url.protocol === 'https:' ? 443 : 80),
         method: 'POST',
-        path: url.pathname,
+        path: url.pathname + url.search,
         headers: {
           'Content-Type': 'application/json; charset=utf-8',
           'Content-Length': Buffer.byteLength(body),
@@ -68,6 +70,11 @@ const hookType =
   'unknown'
 
 const body = JSON.stringify({ hook_type: hookType, payload })
-await post(new URL('/hooks/cursor', BRIDGE_URL), body, BRIDGE_TOKEN)
+const target = new URL('/hooks/cursor', BRIDGE_URL)
+// A hosted bridge has many buses: say which one. BRIDGE_RAW=1 also asks it to
+// pass the whole hook payload on to subscribers that want raw payloads.
+if (process.env.BRIDGE_BUS) target.searchParams.set('bus', process.env.BRIDGE_BUS)
+if (process.env.BRIDGE_RAW === '1') target.searchParams.set('raw', '1')
+await post(target, body, BRIDGE_TOKEN)
 process.stdout.write('{}')
 process.exit(0)

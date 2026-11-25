@@ -13,6 +13,10 @@ Every doc in the repo, by what you're trying to do. The top-level
 - [../sultana-app/common/claude-plugin/README.md](../sultana-app/common/claude-plugin/README.md):
   the plugin itself.
 
+- [getting-started/CLOUD.md](getting-started/CLOUD.md): a robot on a
+  different network from the agent, through the hosted bridge: sharing a
+  Mac's agents, adding a robot by code, agents on other machines.
+
 ## Other agents
 
 - [getting-started/CODEX.md](getting-started/CODEX.md),
@@ -25,7 +29,8 @@ Every doc in the repo, by what you're trying to do. The top-level
 ## The bridge
 
 - [../bridge-server/README.md](../bridge-server/README.md):
-  running the bridge, its options, and the full HTTP and WebSocket API.
+  running the bridge (for one person, or hosted with accounts and buses),
+  its options, the dashboard, and the full HTTP and WebSocket API.
 - [AGENT_TO_ROBOT_PIPELINE.md](AGENT_TO_ROBOT_PIPELINE.md): end-to-end tour,
   from a hook firing in Claude Code to the face changing. Read this first
   for one mental model of the whole system.
@@ -89,6 +94,10 @@ Every doc in the repo, by what you're trying to do. The top-level
 
 - [ROADMAP.md](ROADMAP.md): what's next, later ideas, and known bugs.
 - [CLOUD_BRIDGE_PLAN.md](CLOUD_BRIDGE_PLAN.md): the plan for a hosted bridge
-  with accounts and buses, so robots work from any network. Not built yet.
+  with accounts and buses, so robots work from any network. Built, not yet
+  deployed or run on a robot.
+- [CLOUD_SETUP_AND_TESTING.md](CLOUD_SETUP_AND_TESTING.md): what has been
+  tested, what to set up (hosting, Firebase, the robot's toolchain), and the
+  end-to-end tests to run.
 - [archive/README.md](archive/README.md): finished, superseded or dropped
   plans, each marked with what happened to it.

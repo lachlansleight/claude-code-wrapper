@@ -263,6 +263,15 @@ async function main(): Promise<void> {
 
   if (await loopbackPortAnswers(config)) exitPortInUse(config)
   const { store, verifier } = await openAccounts(config)
+  if (config.auth === 'firebase') {
+    // Without it the dashboard can't offer a sign-in.
+    try {
+      const web = JSON.parse(process.env.FIREBASE_WEB_CONFIG ?? 'null') as { apiKey?: unknown } | null
+      if (!web?.apiKey) throw new Error('missing')
+    } catch {
+      logger.warn('FIREBASE_WEB_CONFIG is missing or is not JSON: nobody can sign in to the dashboard')
+    }
+  }
   const auth = new Authenticator(config, store, verifier)
   const attachUpgrade = attachWebSocketServer(config, auth)
   const server = startHttpServer(config, auth, attachUpgrade)

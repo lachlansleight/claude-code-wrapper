@@ -7,10 +7,14 @@ calls out what's not obvious from those.
 
 ## Current shape
 
-A **standalone agent-agnostic bridge**: a Node HTTP/WS service that
-ingests lifecycle hooks from any agentic CLI (Claude Code, Codex, Cursor,
-OpenCode), parses them into a shared `AgentEvent` vocabulary, and
-broadcasts envelopes over WebSocket. The ESP32-S3 firmware in
+A **standalone agent-agnostic bridge** (`bridge-server/`): a Node HTTP/WS
+service that ingests lifecycle hooks from any agentic CLI (Claude Code, Codex,
+Cursor, OpenCode), parses them into a shared `AgentEvent` vocabulary, and
+broadcasts envelopes over WebSocket. It runs **local** (one person, one bus,
+`BRIDGE_TOKEN`; what the Mac app bundles) or **hosted** (accounts, many
+buses, device keys; `https://sultanabridge.of.glass`), and a local bridge
+can relay its events up to a hosted bus so a robot needn't be on the agent's
+network. The ESP32-S3 firmware in
 [`robot/`](robot/README.md) is the canonical consumer: `sultana-bot-v4` (the
 next body, now the primary target) and `sultana-bot-v3` (the robot built
 today). The robot is called Sultana;
@@ -29,23 +33,37 @@ of the bridge (built into the app by its "Embed Bridge and Plugin" build
 phase); otherwise start it separately
 (`node bridge-server/dist/index.js`).
 
+The hosted side is built but **not deployed, and the v4 cloud client has not
+run on a board**: [`docs/CLOUD_SETUP_AND_TESTING.md`](docs/CLOUD_SETUP_AND_TESTING.md)
+says what was tested and how to test the rest. Its design, and how the code
+differs from it, is [`docs/CLOUD_BRIDGE_PLAN.md`](docs/CLOUD_BRIDGE_PLAN.md).
+
 ## Repo layout
 
 ```
+bridge-server/                # the bridge service (Node); local or hosted
+  src/
+    index.ts, http.ts, raw-routes.ts, ws.ts
+    buses.ts                  # a bus: its emitter and memory (sessions, permissions)
+    publish.ts                # the one way events get onto a bus
+    auth.ts, access.ts        # credentials -> Principal; which bus a request means
+    store.ts, firebase.ts     # accounts, buses, devices: JSON file, or Firestore
+    pairing.ts, relay.ts, limits.ts, static.ts
+    agent-event.ts            # canonical event vocabulary (in code)
+    activity-classify.ts      # tool name → ActivityKind table
+    activity-summary.ts       # ActivityRef.summary builder
+    adapters/{claude,codex,cursor,opencode,index,types}.ts
+    transcript.ts             # mid-turn assistant text from Claude transcripts (local mode)
+    turn-logs.ts, rtdb-mirror.ts, logger.ts, types.ts, mojibake.ts, dotenv.ts
+  dashboard/                  # the web dashboard (React), served by the bridge at /
+  forwarders/                 # hook forwarders: Codex, Cursor, OpenCode; Claude Code with a remote bridge
+  scripts/bundle.mjs          # esbuild: the bridge as one file plus the dashboard, for the app
+  scripts/dev-bridges.mjs     # a throwaway hosted + local pair on 8798/8797
+  scripts/fake-robot.mjs      # stands in for a robot
+  scripts/record-ws.mjs       # record a bridge session as JSONL (fixtures, replay)
+  test/                       # npm test: real bridges on free ports
 sultana-app/                  # the desktop app and what it bundles
   common/                     # shared by every platform's app
-    bridge/                   # the bridge service (Node)
-      src/
-        index.ts, http.ts, ws.ts, bus.ts, state.ts
-        agent-event.ts        # canonical event vocabulary (in code)
-        activity-classify.ts  # tool name → ActivityKind table
-        activity-summary.ts   # ActivityRef.summary builder
-        adapters/{claude,codex,cursor,opencode,index,types}.ts
-        transcript.ts         # mid-turn assistant text from Claude transcripts
-        auth.ts, logger.ts, firebase.ts, types.ts, mojibake.ts, dotenv.ts
-      forwarders/             # hook forwarders: Codex, Cursor, OpenCode; Claude Code with a remote bridge
-      scripts/bundle.mjs      # esbuild: the bridge as one file, for the app
-      scripts/record-ws.mjs   # record a bridge session as JSONL (fixtures, replay)
     claude-plugin/            # the Claude Code plugin: hooks.json only (HTTP hooks)
   macos/                      # the Sultana macOS app (Xcode project; links SultanaCore)
     bridge/                   # Embed Bridge and Plugin build phase, the pinned Node (node.env, fetch-node.sh), its entitlements
@@ -76,21 +94,45 @@ to both need making in both. The firmware quick-map below describes
 ```
    adapters/<name>.ts ── parse ──► ParsedEvent[]
                                        │
-                                       ▼
-                                    bus.ts
+                                  publish.ts ──► one Bus (buses.ts)
                                        │
-              ┌────────────────────────┼────────────────────┐
-              ▼                        ▼                    ▼
-            ws.ts                 firebase.ts            state.ts
-        (broadcast)          (mirror to RTDB)      (in-mem store)
+          ┌────────────────┬───────────┴──────┬──────────────────┐
+          ▼                ▼                  ▼                  ▼
+        ws.ts           relay.ts        rtdb-mirror.ts      the bus's state
+   (its subscribers)  (up to a hosted   (legacy, local)   (sessions, pending
+                       bus, local)                           permissions)
 ```
 
-The single bus channel of note is `agent_event` — `AgentEventEnvelope`
-broadcast as-is over WebSocket. See
+A **bus** is one stream with its own subscribers and memory. A local bridge
+has one (`localBus()`); a hosted bridge has one per account and bus ID, named
+by `?bus=` on each request. There are no process-wide singletons for events
+or state any more: everything takes a `Bus`.
+
+Every way in (`POST /hooks/:agent`, `POST /hooksRaw/:agent`, the WebSocket
+`emit_agent_event`) ends in `publishEvents`, which tracks sessions, mirrors
+permissions and emits `agent_event` on that bus's emitter.
+`AgentEventEnvelope` is broadcast as-is over WebSocket (trimmed for clients
+that asked with `max_text`). See
 [`docs/bridge/OBJECT_INTERFACE.md`](docs/bridge/OBJECT_INTERFACE.md)
 for the union of `event.kind` values, and
 [`docs/bridge/HOOK_MAPPING.md`](docs/bridge/HOOK_MAPPING.md) for the
 per-agent translation tables.
+
+### Local and hosted
+
+`config.mode` decides. Things only a **local** bridge does: accept hooks from
+this machine without a token (`isTrustedLocalHook`), read Claude's transcript
+(`transcript.ts`), write turn logs, run the legacy mirror, relay upstream.
+A **hosted** bridge must never do the first two: behind a reverse proxy every
+request arrives from 127.0.0.1, and the transcript path comes from the
+request. `test/bridge.test.mjs` checks both.
+
+Credentials become a `Principal` in `auth.ts`: `BRIDGE_TOKEN` (local), a
+device key `sdk_…` (hosted; valid for every bus in its account, cannot
+manage), or a person's sign-in token (hosted; can manage). Accounts live
+behind the `Store` interface: `JsonFileStore` (`--auth file`; tests, dev, a
+small self-hosted server) or Firestore (`firebase.ts`, loaded only in hosted
+mode and left out of the app's bundle).
 
 ### Parsers
 
@@ -112,27 +154,42 @@ heuristics — they are intentionally separate.
 
 ### Permissions
 
-`state.ts` holds a `Map<request_id, PendingPermission>` keyed by id. The
-HTTP layer adds entries on `permission.requested`, removes them on
-`permission.resolved`.
+Each bus's `BusState` (`buses.ts`) holds a `Map<request_id,
+PendingPermission>` keyed by id. `publishEvents` adds entries on
+`permission.requested` and removes them on `permission.resolved`.
 
 The bridge cannot push verdicts into the agent CLI; `POST /api/permissions/:id`
 only clears local state
 and broadcasts a resolve. The terminal user still has to answer the
 agent's own prompt. Claude Code has no hook for the verdict, so the Claude
-adapter keeps one pending request per session and infers the resolution
+adapter keeps one pending request per session (keyed by bus as well, like
+all adapter memory) and infers the resolution
 (see `docs/bridge/HOOK_MAPPING.md`). The firmware also clears
 `pending_permission` on turn and session boundaries and on disconnect.
 
 ## Working on this repo
 
-- After editing the bridge: `cd bridge-server && npm run build`,
-  then restart it.
+- After editing the bridge: `cd bridge-server && npm run build` (server and
+  dashboard; `npm run build:server` for the server alone), then restart it.
   The Sultana app picks up bridge changes when it's rebuilt.
+- `cd bridge-server && npm test` runs the bridge's tests: each starts real
+  bridges on free ports with a clean environment. `npm run test:firebase`
+  runs the Firebase-backed accounts' tests inside the Firebase emulators. Add a test with any change
+  to who can reach what (buses, accounts, hosted-mode rules).
 - Test bridges belong on a spare port (8797, 8798) with a clean
   environment (`env -i PATH=/usr/bin:/bin BRIDGE_TOKEN=test node …`): a
   shell may export `BRIDGE_*` settings (log file, Firebase), and a bridge
-  usually already runs on 8787.
+  usually already runs on 8787. `node bridge-server/scripts/dev-bridges.mjs`
+  (`bridge-dev` in `.claude/launch.json`) does this for you: a hosted-mode
+  bridge on 8798 with a made-up account and a local one on 8797 relaying to
+  it. `scripts/fake-robot.mjs` stands in for a robot against either.
+- The dashboard (`bridge-server/dashboard/`) is served by the bridge at `/`.
+  The app's bundle builds it with `--local`, which leaves out the Firebase
+  sign-in code. Check dashboard changes in a browser against `bridge-dev`.
+- To run a debug build of the Mac app beside the installed one, give it its
+  own port and a test cloud: `SULTANA_BRIDGE_PORT=8796 SULTANA_BRIDGE_TOKEN=test
+  SULTANA_CLOUD_URL=http://127.0.0.1:8798 SULTANA_CLOUD_KEY=sdk_dev_mac`
+  (see `sultana-app/macos/README.md`, Developer aids).
 - The Claude Code plugin is `sultana-app/common/claude-plugin/` (HTTP hooks
   to the bridge on 127.0.0.1:8787; no Node, no token), listed in the
   `sultana` marketplace at `.claude-plugin/marketplace.json`. The older
@@ -178,7 +235,7 @@ adapter keeps one pending request per session and infers the resolution
 - The arm angle is a float in both robots' APIs (`Motion::holdPosition`,
   `currentOffsetDeg`, `sultana_core_arm_offset_deg`, `set_servo_position`);
   v3 rounds it to whole degrees for its servo.
-- There is no bridge test suite. Verify the bridge via the smoke test in
+- Beyond `npm test`, the bridge's smoke test is in
   [`bridge-server/README.md`](bridge-server/README.md#smoke-test).
 
 ## Firmware quick-map
@@ -207,13 +264,13 @@ v3 detail is given and `robot/sultana-bot-v4/README.md` has v4's):
   impulse; `error` → idle with a valence dip; `aborted` → idle.
 - **Disconnects** clear the latch, pending permission and the verb
   (unless asleep).
-- **The bridge host is discovered at boot, not configured.** The stored
+- **A bridge on the LAN is discovered at boot, not configured.** The stored
   host is only the last known good address; `BridgeDiscovery::find`
   probes it, then sweeps the local /24 on the bridge port, verifying
   candidates via `GET /api/health`. If nothing is found the robot runs
   offline in idle until reboot — `Bridge::begin` is deliberately never
-  called, since the WS client blocks the loop for seconds per attempt
-  against an unreachable host.
+  called (in v3 the WS client would block the loop for seconds per attempt
+  against an unreachable host).
 - **Body bob tracks arm position.** `FrameController` maps
   `Motion::currentOffsetDeg()` to vertical bob using effective `arm_min_deg` /
   `arm_max_deg` from `Face::effectiveFaceParams()` (32-field row, ms timing).
@@ -225,6 +282,13 @@ v3 detail is given and `robot/sultana-bot-v4/README.md` has v4's):
   PSRAM is not DMA-safe for SPI master writes on ESP32-S3. v4's 360×360
   sprite is too big for that: it lives in PSRAM and is pushed through a DMA
   band buffer in internal SRAM.
+- **v4 can reach a hosted bridge; v3 can't.** v4's setup page offers
+  Sultana cloud: the robot pairs by showing a code, then connects over TLS
+  with its key, following the bus stored in NVS (`hal/CloudConfig`,
+  `bridge/CloudLink`). v4's `BridgeClient` runs the socket on its own task
+  and hands frames to `Bridge::tick()` on the main loop, so a slow connect
+  never stalls the face; `EventRouter` is untouched and still
+  single-threaded. v3's `bridge/` no longer matches v4's.
 - **`activity-classify.ts` (bridge) ≠ `AgentEvents::classifyActivity`
   (firmware).** The bridge classifies tool names → ActivityKind; the
   firmware classifies ActivityKind + shell-command shape → READ vs WRITE.

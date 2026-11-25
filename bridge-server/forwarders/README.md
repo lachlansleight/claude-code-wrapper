@@ -23,5 +23,20 @@ since a bridge on another machine can't read it.
 | Variable | Default | Purpose |
 |---|---|---|
 | `BRIDGE_URL` | `http://127.0.0.1:8787` | Where the bridge is. |
-| `BRIDGE_TOKEN` | *(unset)* | Only for a bridge on another machine. A bridge on this machine, such as the Sultana app's, takes local hooks without it. |
+| `BRIDGE_TOKEN` | *(unset)* | Only for a bridge on another machine: its token, or on a hosted bridge a device key. A bridge on this machine, such as the Sultana app's, takes local hooks without it. |
+| `BRIDGE_BUS` | *(unset)* | The bus to publish to, on a hosted bridge. |
+| `BRIDGE_RAW` | *(unset)* | `1` to have a hosted bridge pass the whole hook payload on to subscribers that want raw payloads (not the OpenCode plugin). |
 | `BRIDGE_HOOK_TIMEOUT_MS` | `500` | How long a post may take before it's dropped. |
+
+## Straight to a hosted bridge
+
+With `BRIDGE_URL` set to a hosted bridge, `BRIDGE_TOKEN` to a device key made
+in its dashboard (Devices ▸ Add a machine or tool) and `BRIDGE_BUS` to a bus
+ID, each forwarder posts straight to that bus: no bridge is needed on the
+agent's machine. A hosted bridge can't read Claude Code's transcript, so use
+`claude-hook-forward.mjs`, which sends the assistant's text along.
+
+The other way to publish from a machine without the Sultana app is to run a
+bridge there that relays (`--upstream`, in
+[`../README.md`](../README.md#relaying-to-a-hosted-bridge)), with the agents
+set up as for any local bridge.

@@ -27,7 +27,10 @@ Nothing here has run on hardware yet. What has been checked:
 
 Still to be confirmed on the bench, roughly in the order worth trying:
 the display (init sequence, colours, speed), touch, IMU, speaker,
-microphone, then the LED ring and the stepper once they are wired.
+microphone, then the LED ring and the stepper once they are wired. After
+those, [reaching a hosted bridge](#reaching-agents-through-a-hosted-bridge):
+the TLS connection, the bridge client's background task, pairing and the
+setup page's new option have only been compiled, like everything else here.
 
 ## Arduino setup
 
@@ -160,6 +163,62 @@ Numbers that will need setting once the arm exists:
 
 There is no position feedback: if the motor is asked for more than it can
 do, it loses steps without the firmware knowing. `/home` re-homes it.
+
+## Reaching agents through a hosted bridge
+
+`sultana-bot-v3` only knows a bridge on its own network. This firmware can
+also connect out to a hosted bridge ("Sultana cloud"), so the robot needn't
+be anywhere near the agent. The setup page (hold BOOT at power-on) asks
+which: **On this WiFi network**, as before, or **Sultana cloud**, which needs
+only WiFi. Using it is in
+[`docs/getting-started/CLOUD.md`](../../docs/getting-started/CLOUD.md).
+
+What happens at boot in cloud mode (`startCloudBridge` in the sketch):
+
+1. WiFi, as before. The LAN sweep (`BridgeDiscovery`) is skipped.
+2. The clock is set by NTP (`CloudLink::syncClock`). Certificate checks fail
+   on a clock at 1970.
+3. If the robot has a key, the hosted bridge is asked whether it still
+   accepts it (`CloudLink::checkKey`). A robot removed in the dashboard gets
+   a "no" and forgets the key.
+4. With no key, the robot **pairs** (`CloudLink::pair`): it asks the hosted
+   bridge for a code, shows it (`Display::drawPairingCode`), and polls until
+   someone enters the code in the dashboard. It then stores its device ID,
+   key and bus. A code lasts ten minutes; the robot asks for a new one when
+   it runs out.
+5. `Bridge::beginCloud` connects to `wss://<host>/ws?bus=<bus>&max_text=1500`
+   with the key in an `Authorization` header. The server's certificate is
+   checked against the CA bundle built into the ESP32 core (the symbol
+   `_binary_x509_crt_bundle_start`, in `libmbedtls`), so no certificate is
+   stored in the sketch.
+
+The parts:
+
+| File | Does |
+|---|---|
+| `hal/CloudConfig` | The hosted bridge's address, and this robot's device ID, key and bus, in their own NVS namespace (`cloud_cfg`). Stored once, not per WiFi network. |
+| `bridge/BridgeClient` | The WebSocket now runs on its own task (pinned to core 0), because connecting can block for seconds: an unreachable host, or a TLS handshake. Received frames wait in a queue and `Bridge::tick()` hands them to the handlers on the main loop, so `EventRouter` is still single-threaded and the face keeps animating. A bridge on the LAN uses the same task. |
+| `bridge/CloudLink` | Pairing; sending `device.state` (model, firmware version, display mode, arm movement, colours, bus) on connect and when a setting changes, so the dashboard shows the robot's real settings; and obeying `device.set_bus` from the dashboard by storing the bus and sending `subscribe`, without reconnecting. It sits between `BridgeClient` and `EventRouter`, which is unchanged. |
+
+Both kinds of bridge are asked to trim long text (`max_text=1500`): the
+WebSocket library drops the connection on any frame over 15 KB.
+
+The key is valid for every bus in the account; which bus the robot follows
+is only stored on the robot, and the dashboard can change it while the robot
+is connected.
+
+Serial commands for this, mostly for testing:
+
+| Command | Does |
+|---|---|
+| `/cloud` | Prints the settings (never the key itself) |
+| `/set-cloud <url>` | Use a hosted bridge; `http://<ip>:<port>` for a test bridge on the LAN without TLS. Reboots |
+| `/cloud-off` | Go back to a bridge on this network. Reboots |
+| `/cloud-forget` | Forget the key, so the robot pairs again. Reboots |
+| `/set-cloud-key <key> [bus]` | Set the key by hand, skipping pairing. Reboots |
+
+Testing it on a board, first without TLS and then with, is in
+[`docs/CLOUD_SETUP_AND_TESTING.md`](../../docs/CLOUD_SETUP_AND_TESTING.md#34-the-robot-first-without-tls).
 
 ## Bringing it up
 

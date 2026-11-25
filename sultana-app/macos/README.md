@@ -211,6 +211,32 @@ values, and says when a robot connects.
   .env…" reads `BRIDGE_TOKEN`, `BRIDGE_PORT` and `BRIDGE_HOST` from the
   bridge's `.env` (for example `bridge-server/src/.env`); a `0.0.0.0` bind address
   becomes `127.0.0.1`. The token is stored in the login Keychain.
+- **Built in ▸ Open Dashboard** (also in the Sultana menu): opens the
+  bridge's own web page in your browser, with its events as they happen and
+  the settings of robots connected to this Mac (display mode, arm movement,
+  colours).
+
+### Bridge ▸ Sultana cloud
+
+For a robot on another network, or agents running somewhere else. None of it
+is needed when everything is on this Mac or its network. The whole picture
+is in [`docs/getting-started/CLOUD.md`](../../docs/getting-started/CLOUD.md).
+
+- **Sign In…** adds this Mac to your account on the hosted bridge. The app
+  asks the server for a code and opens the dashboard with it filled in;
+  once you confirm there, the server gives this Mac its own key, which goes
+  in the login Keychain. No password is typed into the app. **Server** is
+  the hosted bridge's address, for one you run yourself.
+- **Share this Mac's agents to:** a bus, or Nowhere. The built-in bridge
+  relays every agent event it receives up to that bus. Agents are set up
+  exactly as before. A line underneath says how it is going.
+- **Include raw hook events:** also relay the agents' whole hook payloads
+  (prompts, file contents, command output). Off unless you turn it on;
+  nothing uses them yet.
+- **Dock robot follows:** This Mac, or a bus. Following a bus, the Dock robot
+  shows whatever is published there, from this Mac or anywhere else.
+- **Sign Out** forgets this Mac's key. The Mac stays listed in the dashboard
+  until you remove it there.
 
 ### The rest
 
@@ -256,6 +282,17 @@ sultana-bridge bridge.mjs --managed --host 127.0.0.1 --port 8787
 - **Ready line.** With `--managed` the bridge prints
   `{"event":"listening",…}` on stdout once it's listening, and the app
   connects straight away.
+- **Relaying.** When this Mac shares to a cloud bus the bridge is started
+  with `--upstream <server> --upstream-bus <bus>` (and `--upstream-raw`), the
+  key in `BRIDGE_UPSTREAM_KEY`. It reports the relay's state on stdout
+  (`{"event":"relay","state":…}`), which Settings shows. Changing what is
+  shared restarts the bridge.
+- **It keeps running when the Dock robot follows a cloud bus.** It is still
+  what receives this Mac's hooks. Only the Dock robot's own connection
+  (`BridgeSocket`) goes to the hosted bridge instead, over `wss` with the
+  key in a header.
+- **The dashboard travels with it**, in
+  `Contents/Resources/bridge/dashboard/`.
 - **It dies with the app.** The app holds the bridge's stdin open and never
   writes to it. However the app ends (quit, crash, force quit), the pipe
   closes and the bridge exits, freeing the port. Quitting also sends
@@ -390,6 +427,9 @@ disabled) or in the shell:
 | `SULTANA_BRIDGE_MODE` | `builtIn` or `external`, overriding Settings ▸ Use. |
 | `SULTANA_BRIDGE_PORT` / `_TOKEN` | Override the port and token for either mode (the built-in bridge runs on that port). With a token here, the Keychain is never touched. |
 | `SULTANA_BRIDGE_HOST` | Override the external bridge's host. |
+| `SULTANA_CLOUD_URL` | The hosted bridge, overriding Sultana cloud ▸ Server (for example `http://127.0.0.1:8798`, from `bridge-server/scripts/dev-bridges.mjs`). |
+| `SULTANA_CLOUD_KEY` | This Mac's device key there. With it set the app counts as signed in and the Keychain is never touched. |
+| `SULTANA_CLOUD_SHARE_BUS` / `_FOLLOW_BUS` | Override the bus this Mac shares to, and the bus the Dock robot follows. |
 | `SULTANA_REPLAY=/path/log.jsonl` | Replay a recording at launch. |
 | `SULTANA_REPLAY_CLOCK=log` | Replay on the log's clock and report the frame hash (see above). |
 | `SULTANA_DEBUG_DIR=/some/dir` | Once a second, write `dock.png` (the tile as drawn), `robot.png` (the robot's layers on a transparent background, while shown), `settings.png` (while Settings is open) and `state.json` (connection status, Dock push rate, the firmware's verb/expression/emotion/latch/arm); append connections, built-in bridge states, bounces, replays and sleep/wake to `events.log`. |
