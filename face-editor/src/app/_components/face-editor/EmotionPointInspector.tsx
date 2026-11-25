@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { FrameController } from "../../_lib/face-engine/frameController";
-import type { FaceParams, ParamField } from "../../_lib/face-engine/faceParams";
+import type { FaceParams } from "../../_lib/face-engine/faceParams";
 import { emotionVA } from "../../_lib/face-editor/simulatorBlendShared";
 import { EMOTION_COLOR } from "../../_lib/face-editor/simulatorLayout";
 import {
@@ -20,9 +20,6 @@ export function EmotionPointInspector({
     strengthParams,
     onParamsChange,
     onStrengthParamsChange,
-    onDirty,
-    sendLive,
-    setSendLive,
 }: {
     fc: FrameController;
     emotion: string;
@@ -30,9 +27,6 @@ export function EmotionPointInspector({
     strengthParams: FaceParams;
     onParamsChange: (next: FaceParams) => void;
     onStrengthParamsChange: (next: FaceParams) => void;
-    onDirty: () => void;
-    sendLive: boolean;
-    setSendLive: (v: boolean) => void;
 }) {
     const [sliderMode, setSliderMode] = useState<"value" | "strength">("value");
     const { v, a } = emotionVA(emotion, fc.emotionTriangulation());
@@ -62,7 +56,6 @@ export function EmotionPointInspector({
                                 ...partial,
                             } as FaceParams);
                         }
-                        onDirty();
                     }}
                 />
                 <div className="mb-2 flex justify-center gap-6 text-sm font-mono text-face-muted">
@@ -91,7 +84,6 @@ export function EmotionPointInspector({
                                 [field]: v,
                             } as FaceParams);
                         }
-                        onDirty();
                     }}
                 />
             </Panel>

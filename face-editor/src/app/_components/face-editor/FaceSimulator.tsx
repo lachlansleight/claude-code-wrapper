@@ -10,7 +10,6 @@ import {
     type StreamEffectPreview,
 } from "../../_lib/face-engine/frameController";
 import {
-    PARAM_FIELDS,
     PARAM_FIELDS_UI_ORDER,
     paramFieldLabel,
     type FaceParams,
@@ -113,16 +112,10 @@ function FaceSimulatorInner({ fc }: { fc: FrameController }) {
     const blendSendDirty = useRef(false);
     /** While true, do not copy `currentExpr` → verb dropdown (avoids fighting the dropdown before `requestExpression` lands). */
     const verbDropdownAwaitingEngineRef = useRef(false);
-    const inspectorSendDirty = useRef(false);
-    const inspectorLiveRef = useRef<{
-        emotion: string;
-        params: FaceParams;
-    } | null>(null);
 
     const [inspectorEmotion, setInspectorEmotion] = useState<string | null>(null);
     const [inspectorParams, setInspectorParams] = useState<FaceParams | null>(null);
     const [inspectorStrengths, setInspectorStrengths] = useState<FaceParams | null>(null);
-    const [inspectorSendLive, setInspectorSendLive] = useState(false);
     const [streamEffect, setStreamEffect] = useState<StreamEffectPreview>("none");
 
     const [simulatorMode, setSimulatorMode] = useState<SimulatorPanelMode>("blend");
@@ -213,7 +206,6 @@ function FaceSimulatorInner({ fc }: { fc: FrameController }) {
         setInspectorEmotion(null);
         setInspectorParams(null);
         setInspectorStrengths(null);
-        setInspectorSendLive(false);
         setSimulatorMode("verbTimeline");
         setVerbPlaySpeed(0);
     }, [fc]);
@@ -445,39 +437,12 @@ function FaceSimulatorInner({ fc }: { fc: FrameController }) {
     }, [blendOn, autoSend, fc]);
 
     useEffect(() => {
-        if (inspectorEmotion && inspectorParams) {
-            inspectorLiveRef.current = {
-                emotion: inspectorEmotion,
-                params: inspectorParams,
-            };
-        } else {
-            inspectorLiveRef.current = null;
-        }
-    }, [inspectorEmotion, inspectorParams]);
-
-    useEffect(() => {
         if (!blendOn || staticOn) {
             setInspectorEmotion(null);
             setInspectorParams(null);
             setInspectorStrengths(null);
-            setInspectorSendLive(false);
         }
     }, [blendOn, staticOn]);
-
-    useEffect(() => {
-        const id = window.setInterval(() => {
-            if (!inspectorSendDirty.current) return;
-            inspectorSendDirty.current = false;
-            if (!inspectorSendLive || !blendOn) return;
-            const cur = inspectorLiveRef.current;
-            if (!cur) return;
-            void postRaw("/api/raw/face/live-base-row", {
-                expression: cur.emotion,
-                values: PARAM_FIELDS.map(f => cur.params[f]),
-            });
-        }, 100);
-        return () => clearInterval(id);
-    }, [inspectorSendLive, blendOn]);
 
     const onEmotionPointSelect = useCallback(
         (emotion: string) => {
@@ -694,11 +659,6 @@ function FaceSimulatorInner({ fc }: { fc: FrameController }) {
                             strengthParams={inspectorStrengths}
                             onParamsChange={next => setInspectorParams(next)}
                             onStrengthParamsChange={next => setInspectorStrengths(next)}
-                            onDirty={() => {
-                                inspectorSendDirty.current = true;
-                            }}
-                            sendLive={inspectorSendLive}
-                            setSendLive={setInspectorSendLive}
                         />
                     ) : (
                         <StaticModePanel

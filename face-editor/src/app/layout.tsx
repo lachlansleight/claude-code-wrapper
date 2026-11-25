@@ -4,8 +4,8 @@ import { Inter } from "next/font/google";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata = {
-    title: "Face editor — v3 simulator",
-    description: "Browser preview of sultana-bot-v3 face renderer and frame controller",
+    title: "Sultana face editor",
+    description: "Edit Sultana's emotions and verbs, preview them, and generate the firmware's face data",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

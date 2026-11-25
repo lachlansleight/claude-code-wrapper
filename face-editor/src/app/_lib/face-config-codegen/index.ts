@@ -12,7 +12,7 @@ import { validateFaceConfigState } from "./validate";
 
 export { loadFaceConfigFromDisk } from "./loadFaceConfigFromDisk";
 export { prepareFaceConfigForSave } from "./prepareForSave";
-export { repoRootFromCwd, faceConfigArtifactPaths } from "./paths";
+export { repoRootFromCwd, faceConfigArtifactPaths, FIRMWARE_TARGETS } from "./paths";
 
 export interface EmitAllResult {
     filesWritten: string[];
@@ -29,15 +29,21 @@ export function emitAllFaceConfigArtifacts(
     const config = prepareFaceConfigForSave(rawConfig);
     const paths = faceConfigArtifactPaths(repoRoot);
 
+    const faceConfigH = emitFaceConfigH(config);
+    const emotionTriangulationH = emitEmotionTriangulationH(config);
+    const verbEnumH = emitVerbEnumH(config);
+
     const writes: { file: string; content: string }[] = [
         { file: paths.faceConfigTs, content: emitFaceConfigTs(config) },
-        { file: paths.faceConfigH, content: emitFaceConfigH(config) },
-        { file: paths.emotionTriangulationH, content: emitEmotionTriangulationH(config) },
         {
             file: paths.faceConfigSnapshot,
             content: JSON.stringify(faceConfigToSnapshot(config), null, 2) + "\n",
         },
-        { file: paths.verbEnumH, content: emitVerbEnumH(config) },
+        ...paths.firmware.flatMap(fw => [
+            { file: fw.faceConfigH, content: faceConfigH },
+            { file: fw.emotionTriangulationH, content: emotionTriangulationH },
+            { file: fw.verbEnumH, content: verbEnumH },
+        ]),
     ];
 
     const filesWritten: string[] = [];
