@@ -88,5 +88,7 @@ Every doc in the repo, by what you're trying to do. The top-level
 ## Plans
 
 - [ROADMAP.md](ROADMAP.md): what's next, later ideas, and known bugs.
+- [CLOUD_BRIDGE_PLAN.md](CLOUD_BRIDGE_PLAN.md): the plan for a hosted bridge
+  with accounts and buses, so robots work from any network. Not built yet.
 - [archive/README.md](archive/README.md): finished, superseded or dropped
   plans, each marked with what happened to it.

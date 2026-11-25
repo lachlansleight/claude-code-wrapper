@@ -19,6 +19,14 @@ board yet.
   fixes go into both (their `agents/`, `app/`, `behaviour/` and `bridge/`
   folders are identical, a candidate for a shared library).
 
+## Planned: the cloud bridge
+
+A hosted bridge with accounts and named buses, so a robot no longer has to be
+on the bridge's network: [`CLOUD_BRIDGE_PLAN.md`](CLOUD_BRIDGE_PLAN.md).
+Nothing is built. It moves the bridge to a top-level `bridge-server/`, adds a
+relay from the local bridge, a web dashboard, robot pairing by on-screen
+code, and a TLS client in the v4 firmware. Its open decisions are in §7.
+
 ## Shipping
 
 - A Developer ID build and notarisation (needs a paid individual Apple
@@ -51,6 +59,10 @@ board yet.
   no one listens to. `POST /api/permissions/:id` clears the bridge's list but
   broadcasts a `permission_resolved` frame the robot and app ignore, so their
   pending permission stays until the agent's next hook or the turn's end.
+- **Long text can drop the robot's connection.** The bridge sends prompts and
+  assistant text untrimmed, and the firmware's WebSocket library closes the
+  connection (code 1009) on any frame over 15 KB. Found by reading the code,
+  not reproduced. The cloud bridge plan's `max_text` option fixes it.
 - **Claude Code's `Agent` tool** (subagents) and `TaskCreate`/`TaskUpdate`
   aren't in `activity-classify.ts`, so they arrive as `tool.unknown`.
 - **`DEBUG_SERIAL_VERBOSE` in v3:** `sultana-bot-v3.ino` declares `now` twice
