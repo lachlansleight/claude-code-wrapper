@@ -344,7 +344,7 @@ Responsibilities:
    - Else → the snapped emotion's expression, which is always `Neutral`
      today (see [`EMOTION_SYSTEM.md`](EMOTION_SYSTEM.md#snap-layer)).
 2. **Snapshot the emotion blend** output:
-   `EmotionBlend::blendedFaceParams()` at the current raw point (28 fields,
+   `EmotionBlend::blendedFaceParams()` at the current raw point (32 fields,
    including arm min/max/period/interval).
 3. **Copy the palette and accent colours** as RGB888: foreground and
    background from `Settings`; the accent from the verb's `kBaseTargets`

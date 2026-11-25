@@ -16,10 +16,21 @@ what the UI can change today, and what is save-only / hand-edited.
 and `VerbEnum.generated.h`. `npm run emit-config` does the same from the
 snapshot, without the UI.
 
-**Schema v3:** each `kBaseTargets` row is **28** `ParamI16` cells — face geometry,
-mood ring, and four **arm** fields (`arm_min_deg`, `arm_max_deg`,
-`arm_period_ms`, `arm_interval_ms`). Legacy `kArmPresets`, `kMotion`, and
-`kMotionRuntime` tables were removed; arm timing is always milliseconds.
+**Schema v4:** each `kBaseTargets` row is **32** `ParamI16` cells — face geometry,
+mood ring, four **arm** fields (`arm_min_deg`, `arm_max_deg`,
+`arm_period_ms`, `arm_interval_ms`) and four **LED** fields (`led_brightness`,
+`led_spot_brightness`, `led_spot_size`, `led_spot_pos`). Legacy `kArmPresets`,
+`kMotion`, and `kMotionRuntime` tables were removed; arm timing is always
+milliseconds.
+
+The LED fields drive sultana-bot-v4's base ring (meanings and defaults in
+[`face-engine/ledRing.ts`](src/app/_lib/face-engine/ledRing.ts)). They are
+stored in thousandths (300 = 0.3) and shown as decimals. They are keyframed in
+verbs only: the emotion inspector hides them, every emotion row holds the
+defaults at strength 50, and every verb sets them on its first keyframe.
+Loading an older snapshot adds both (`migrateSchema.ts`). The preview draws
+the ring's eight LEDs around the face, seen from above with the robot's front
+at the bottom.
 
 ---
 
@@ -30,8 +41,8 @@ mood ring, and four **arm** fields (`arm_min_deg`, `arm_max_deg`,
 | **Expression schema**   | List of `Face::Expression` values (22 today: 13 emotions, 9 verbs), flagged emotion or verb |
 | **Named emotions (13)** | V/A anchors, pick order, mapping to expression indices                                    |
 | **Triangulation**       | Delaunay mesh over emotion anchors (computed at load/save, not stored as source of truth) |
-| **`kBaseTargets`**      | One 28-cell `ParamI16` row per expression (face + ring + arm; value + strength per field) |
-| **`kVerbTimelines`**    | Per-verb keyframed override tracks (time → partial field overrides, including arm)        |
+| **`kBaseTargets`**      | One 32-cell `ParamI16` row per expression (face + ring + arm + LED; value + strength per field) |
+| **`kVerbTimelines`**    | Per-verb keyframed override tracks (time → partial field overrides, including arm and LED) |
 | **`kIdleAnim`**         | Per-expression blink, gaze, and face-bob **amplitude** policy (not arm period)            |
 | **Sim tunables**        | `kEmotionSim`, `kFrameAnim`, `kVerbSim`, `kVerbTransitionDurMs`                           |
 
@@ -139,7 +150,7 @@ Runtime behaviour (firmware [`FrameEffective.cpp`](../robot/sultana-bot-v4/src/f
 editor [`frameController.ts`](src/app/_lib/face-engine/frameController.ts)):
 
 1. Resolve expression → `baseTargets[expression]` (or blended emotion base during verb preview).
-2. **`tickEffectiveParams`**: smooth toward base, sample verb timeline, **`combineEmotionVerbFace`** → one `FaceParams` row (28 fields, including arm).
+2. **`tickEffectiveParams`**: smooth toward base, sample verb timeline, **`combineEmotionVerbFace`** → one `FaceParams` row (32 fields, including arm and LED).
 3. **`MotionBehaviors::tick`**: drive the arm (servo on v3, stepper on v4) from effective `arm_*` fields.
 4. **`FrameController`**: body bob maps **live arm angle** (`Motion::currentOffsetDeg()`) across min→max deg to ±`bob_amplitude_px` (from idle row).
 
@@ -181,7 +192,7 @@ to `arm_period_ms`. See [`docs/firmware/MOTION.md`](../docs/firmware/MOTION.md).
 2. **Verbs** — timelines remain primary; optional UI for verb `kBaseTargets` base rows.
 3. **Idle** — `kIdleAnim` editor (blink, gaze, bob amplitude policy).
 4. **Sim panel** — `kEmotionSim` / `kFrameAnim` / `kVerbSim` / transition ms in one place.
-5. **v4 hardware** — LED ring and speaker data, written to both robots (v3 ignores it).
+5. **v4 hardware** — speaker data, written to both robots (v3 ignores it). LED ring data is done (schema v4).
 
 Arm tuning is **in scope today** via emotion inspector and verb keyframes — no
 separate `kArmPresets` / `kMotion` tables.
@@ -200,11 +211,11 @@ separate `kArmPresets` / `kMotion` tables.
 │    BlendPanel: V/A sliders, blend diagram (anchor drag)      │
 │    EmotionSchemaPanel: add / remove emotions                 │
 │    EmotionButtons, VerbButtons: send to the robot            │
-│    → EmotionPointInspector: kBaseTargets[emotion] (28 fields)│
+│    → EmotionPointInspector: kBaseTargets[emotion] (no LED)   │
 │                                                              │
 │  VERBS                                                       │
 │    VerbTimelinePanel + KeyframeInspector: kVerbTimelines     │
-│    (arm_* overrides optional per keyframe)                   │
+│    (arm_* and led_* overrides optional per keyframe)         │
 │    VerbSchemaPanel: add / remove verbs                       │
 │                                                              │
 │  LOGS       replay bridge turn logs to the robot             │

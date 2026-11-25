@@ -216,7 +216,7 @@ v3 detail is given and `robot/sultana-bot-v4/README.md` has v4's):
   against an unreachable host.
 - **Body bob tracks arm position.** `FrameController` maps
   `Motion::currentOffsetDeg()` to vertical bob using effective `arm_min_deg` /
-  `arm_max_deg` from `Face::effectiveFaceParams()` (28-field row, ms timing).
+  `arm_max_deg` from `Face::effectiveFaceParams()` (32-field row, ms timing).
   Loop: `tickEffectiveParams` → `MotionBehaviors` → `Motion::tick` → `Face::tick`.
 - **TFT_eSPI bakes pins at compile time (v3).** `robot/sultana-bot-v3/User_Setup.h`
   governs display wiring; `config.h` does not. v4 only uses TFT_eSPI to draw

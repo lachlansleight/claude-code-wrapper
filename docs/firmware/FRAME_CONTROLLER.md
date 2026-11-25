@@ -46,7 +46,7 @@ Runs every loop, unthrottled:
    cross-fades over 500 ms when the verb changes; see
    [`VERB_SYSTEM.md`](VERB_SYSTEM.md#verb-cross-fade).
 3. **Combine.** `combineEmotionVerbFace()` merges the two, field by field,
-   for all 28 fields:
+   for all 32 fields:
    - No verb value for the field, or verb strength 0: the emotion wins.
    - Emotion strength 0: the verb wins (so the verb isn't dragged toward
      the emotion's zero).

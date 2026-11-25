@@ -6,11 +6,17 @@ What's planned or known to be broken, in one place. Finished plans are in
 ## Next: sultana-bot-v4 as the primary robot
 
 Done: the arm angle is a float in both robots and the bridge (v3 rounds it
-for its servo), the Mac app runs v4's core (360×360 frames), and the face
-editor's previews render at 360×360.
+for its servo), the Mac app runs v4's core (360×360 frames), the face
+editor's previews render at 360×360, and the LED ring is driven by four
+keyframed face fields (brightness and a spotlight; see
+[`robot/sultana-bot-v4/README.md`](../robot/sultana-bot-v4/README.md#the-led-ring)),
+which the editor previews around the face. None of it has run on the v4
+board yet.
 
-- The face editor gains LED ring and speaker data. It already writes the same
-  headers to both robots; v3 ignores anything for hardware it lacks.
+- The face editor gains speaker data. It already writes the same headers to
+  both robots; v3 ignores anything for hardware it lacks.
+- The Mac app draws the LED ring (`sultana_core_led_ring_rgb` and
+  `sultana_core_led_ring_levels` already give its colour and levels).
 - Once the v4 body works, retire `robot/sultana-bot-v3/`. Until then, behaviour
   fixes go into both (their `agents/`, `app/`, `behaviour/` and `bridge/`
   folders are identical, a candidate for a shared library).

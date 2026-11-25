@@ -173,8 +173,10 @@ contribute nothing and don't drag the result toward 0.
 
 The same triangle/barycentrics drive two parallel blends:
 
-- `blendedFaceParams(v, a)` → 28 `ParamI16` fields (face geometry, mood ring,
-  and arm: `arm_min_deg`, `arm_max_deg`, `arm_period_ms`, `arm_interval_ms`).
+- `blendedFaceParams(v, a)` → 32 `ParamI16` fields (face geometry, mood ring,
+  arm: `arm_min_deg`, `arm_max_deg`, `arm_period_ms`, `arm_interval_ms`, and
+  the LED ring's four `led_*` fields, which every emotion holds at the same
+  defaults and verbs keyframe).
 - `blendedIdleAnim(v, a)` → blink/gaze/bob amplitude policy; consumed by
   `FrameController` for idle behaviour.
 
@@ -198,5 +200,5 @@ three corners, so the face changes continuously as the point moves.
 The output is read by `SceneContextFill`:
 
 - `ctx.mood_v`, `ctx.mood_a` — raw point.
-- `ctx.base_face_params` — `EmotionBlend::blendedFaceParams(v, a)` (28 fields).
+- `ctx.base_face_params` — `EmotionBlend::blendedFaceParams(v, a)` (32 fields).
 - `ctx.snapped_emotion` — string name from `snapped()`.
