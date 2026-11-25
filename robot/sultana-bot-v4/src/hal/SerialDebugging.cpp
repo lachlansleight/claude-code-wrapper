@@ -61,7 +61,7 @@ size_t parseInts(const String& arg, long* out, size_t max) {
 bool touchWatch = false;
 
 void showLeds(uint8_t r, uint8_t g, uint8_t b, uint32_t holdMs) {
-  LedRing::setAll(r, g, b);
+  LedRing::setAll(r, g, b, LedRing::kTestLevel);
   LedRing::show();
   delay(holdMs);
 }

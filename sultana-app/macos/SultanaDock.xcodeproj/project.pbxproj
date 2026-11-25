@@ -28,6 +28,7 @@
 		9E68493BFE390CB0117F7F78 /* libSultanaCore.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5C6E2A9EE29FD52546FF51BB /* libSultanaCore.a */; };
 		A19F3FFEF96750EEDE128BB9 /* EffectsRenderer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 32F5D392ED2E3C314EABD5D5 /* EffectsRenderer.cpp */; };
 		A925EFBCA55DD971F1463AD6 /* BridgeControl.cpp in Sources */ = {isa = PBXBuildFile; fileRef = EC265670DEDDF8C3A4403736 /* BridgeControl.cpp */; };
+		D4F6081A3C5E7092B4D6F182 /* LedSpotlight.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C3E5F7092B4D6F8A1C3E5F71 /* LedSpotlight.cpp */; };
 		BFE9E24854145A69BA760C26 /* MoodRingRenderer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 321819823A1E5A0E55D441E2 /* MoodRingRenderer.cpp */; };
 		DF6692326D5F2F78C84F00EE /* MotionBehaviors.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3F8E25CE5657F90A6B7329AA /* MotionBehaviors.cpp */; };
 		E0EE88C1D52CD0F5128ED46F /* EventRouter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ABBC0DF780142B66A03CC1AF /* EventRouter.cpp */; };
@@ -52,6 +53,7 @@
 		267612F7A7A9A1E78E8CFC07 /* AgentEvents.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = AgentEvents.cpp; sourceTree = "<group>"; };
 		2CA1D476D20D20D2478AFB5F /* FaceRenderer.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = FaceRenderer.cpp; sourceTree = "<group>"; };
 		2E7F4634419008A73F06F0E7 /* Settings.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Settings.cpp; sourceTree = "<group>"; };
+		C3E5F7092B4D6F8A1C3E5F71 /* LedSpotlight.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LedSpotlight.cpp; sourceTree = "<group>"; };
 		321819823A1E5A0E55D441E2 /* MoodRingRenderer.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = MoodRingRenderer.cpp; sourceTree = "<group>"; };
 		32F5D392ED2E3C314EABD5D5 /* EffectsRenderer.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = EffectsRenderer.cpp; sourceTree = "<group>"; };
 		3F8E25CE5657F90A6B7329AA /* MotionBehaviors.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = MotionBehaviors.cpp; sourceTree = "<group>"; };
@@ -186,6 +188,7 @@
 				2CA1D476D20D20D2478AFB5F /* FaceRenderer.cpp */,
 				122FB3364128BE931D0C4A6B /* FrameController.cpp */,
 				E132A20338FF0C4CF5CA4835 /* FrameEffective.cpp */,
+				C3E5F7092B4D6F8A1C3E5F71 /* LedSpotlight.cpp */,
 				321819823A1E5A0E55D441E2 /* MoodRingRenderer.cpp */,
 				ADB36DF195827E7442ED0399 /* Scene.cpp */,
 				7F2A85B02D133CCA6150A6D2 /* SceneTypes.cpp */,
@@ -387,6 +390,7 @@
 				857A70FA82A27584900C4203 /* FaceRenderer.cpp in Sources */,
 				352CCDDA3C20FC75E3DDED04 /* FrameController.cpp in Sources */,
 				E8A7DB822519B3DA70E9970C /* FrameEffective.cpp in Sources */,
+				D4F6081A3C5E7092B4D6F182 /* LedSpotlight.cpp in Sources */,
 				BFE9E24854145A69BA760C26 /* MoodRingRenderer.cpp in Sources */,
 				0B58135EF5135B0149B0B3C2 /* Scene.cpp in Sources */,
 				73646747FB031E2A93D454E6 /* SceneTypes.cpp in Sources */,

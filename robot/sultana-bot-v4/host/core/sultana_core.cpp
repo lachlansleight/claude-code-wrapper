@@ -18,7 +18,9 @@
 #include "bridge/BridgeClient.h"
 #include "face/FrameController.h"
 #include "face/FrameEffective.h"
+#include "face/LedSpotlight.h"
 #include "face/SceneTypes.h"
+#include "hal/Board.h"
 #include "hal/Display.h"
 #include "hal/LedRing.h"
 #include "hal/Motion.h"
@@ -187,7 +189,10 @@ bool sultana_core_tick(uint32_t now_ms) {
   {
     uint8_t r, g, b;
     Face::moodRingColor(r, g, b);
-    LedRing::setAll(r, g, b);
+    float levels[Board::kLedRingCount];
+    Face::ledRingLevels(Face::effectiveFaceParams(), Board::kLedRingFrontTurns,
+                        Board::kLedRingClockwise, levels, Board::kLedRingCount);
+    for (uint8_t i = 0; i < Board::kLedRingCount; ++i) LedRing::setPixel(i, r, g, b, levels[i]);
     LedRing::show();
   }
 
@@ -219,6 +224,13 @@ float sultana_core_arm_offset_deg(void) { return Motion::currentOffsetDeg(); }
 void sultana_core_led_ring_rgb(uint8_t* out) {
   if (!out) return;
   LedRing::color(out[0], out[1], out[2]);
+}
+
+static_assert(SULTANA_LED_RING_COUNT == Board::kLedRingCount, "LED count out of step with Board.h");
+
+void sultana_core_led_ring_levels(float* out) {
+  if (!out) return;
+  for (uint8_t i = 0; i < SULTANA_LED_RING_COUNT; ++i) out[i] = LedRing::level(i);
 }
 
 size_t sultana_core_state_json(char* out, size_t cap) {

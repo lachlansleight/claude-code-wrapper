@@ -7,10 +7,12 @@
  * @brief Ring of eight WS2812B RGB LEDs on the robot's base.
  *
  * Colours are given the way the display takes them (sRGB, 0..255 per
- * channel). Before they reach the LEDs they are gamma-corrected, so a dim
- * colour on screen is a dim colour on the ring, and scaled by the master
- * brightness, which exists because eight LEDs at full white are far too
- * bright for a desk and draw about half an amp.
+ * channel), each with a level (0..1). Before they reach the LEDs they are
+ * gamma-corrected, so a dim colour on screen is a dim colour on the ring,
+ * then scaled by the level and by the master brightness. The face data sets
+ * the levels (`Face::ledRingLevels`; 0.3 by default, because eight LEDs at
+ * full white are far too bright for a desk and draw about half an amp). The
+ * master brightness is a cap on top, 100% unless lowered over serial.
  *
  * Nothing is sent until show(). show() is fine to call every loop: it only
  * sends when an LED has changed, or once a second otherwise, so a ring that
@@ -24,15 +26,18 @@ bool begin();
 /// True once begin() has succeeded.
 bool ready();
 
-/// Master brightness, 0..100 (default 30). Takes effect on the next show().
+/// Level for the boot check and the serial LED tests: the face data's default.
+constexpr float kTestLevel = 0.3f;
+
+/// Master brightness, 0..100 (default 100). Takes effect on the next show().
 void setBrightness(uint8_t pct);
 uint8_t brightness();
 
-/// Set every LED to the same colour.
-void setAll(uint8_t r, uint8_t g, uint8_t b);
+/// Set every LED to the same colour and level (0..1, applied after gamma).
+void setAll(uint8_t r, uint8_t g, uint8_t b, float level = 1.0f);
 
 /// Set one LED (0..count-1). Out-of-range indices are ignored.
-void setPixel(uint8_t index, uint8_t r, uint8_t g, uint8_t b);
+void setPixel(uint8_t index, uint8_t r, uint8_t g, uint8_t b, float level = 1.0f);
 
 /// Turn every LED off (still needs show()).
 void clear();
@@ -53,7 +58,10 @@ void bootAnimation();
 /// Frames sent since begin(), and frames the RMT driver refused to send.
 void stats(uint32_t& sent, uint32_t& failed);
 
-/// The colour last given to LED 0, before gamma and brightness.
+/// The colour last given to LED 0, before gamma, level and brightness.
 void color(uint8_t& r, uint8_t& g, uint8_t& b);
+
+/// The level last given to LED @p index (0..1), or 0 if out of range.
+float level(uint8_t index);
 
 }  // namespace LedRing

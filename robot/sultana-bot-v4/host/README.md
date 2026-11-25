@@ -6,8 +6,8 @@ desktop host, unmodified, and drives it through a small C API. Through the
 
 It is also the engine inside the Sultana Mac app (`sultana-app/macos/`),
 which compiles the same files. It renders at the panel's 360x360; the C API
-returns a fractional arm angle and has the LED ring colour, which the app
-doesn't use yet.
+returns a fractional arm angle and has the LED ring's colour and per-LED
+levels, which the app doesn't use yet.
 
 Nothing here is compiled into the ESP32 build: Arduino only compiles the
 sketch's `src/` folder.
@@ -102,8 +102,8 @@ fixtures/     recorded logs, golden traces, the scenario script that made them
   `esp_random()` share one seeded xorshift generator.
 - **Loop order matches `sultana-bot-v4.ino`.** `sultana_core_tick()` runs
   `EventRouter::tick`, `SceneContextFill::fill`, `Face::tickEffectiveParams`,
-  `MotionBehaviors::tick`, `Motion::tick`, `Face::tick`, then copies the mood
-  ring colour to the LED ring, in that order. The face throttles itself to
+  `MotionBehaviors::tick`, `Motion::tick`, `Face::tick`, then sets the LED
+  ring (mood-ring colour, per-LED levels), in that order. The face throttles itself to
   33 ms (16 ms while code streams show), so ticking faster changes nothing.
 - **The stepper is ideal here.** `hal/Stepper_host.cpp` reaches every target
   at once, so traces show the arm angle the firmware commanded. The real

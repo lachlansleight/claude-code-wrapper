@@ -32,6 +32,7 @@ extern "C" {
 #define SULTANA_SCREEN_WIDTH 360
 #define SULTANA_SCREEN_HEIGHT 360
 #define SULTANA_FRAME_RGBA_BYTES (SULTANA_SCREEN_WIDTH * SULTANA_SCREEN_HEIGHT * 4)
+#define SULTANA_LED_RING_COUNT 8
 
 /* Outbound WebSocket text (today only {"type":"request_sessions"}). */
 typedef void (*sultana_send_fn)(const char* json, void* user);
@@ -80,8 +81,14 @@ void sultana_core_frame_rgba(uint8_t* out);
 float sultana_core_arm_offset_deg(void);
 
 /* Colour of the LED ring on the base as RGB888 (the same colour as the ring
- * drawn on the face; all eight LEDs match). out must hold 3 bytes. */
+ * drawn on the face; every LED has this colour). out must hold 3 bytes. */
 void sultana_core_led_ring_rgb(uint8_t* out);
+
+/* Level of each LED, 0..1 in linear light, from the face data's led_*
+ * fields (Face::ledRingLevels): the colour above, gamma-corrected, times
+ * this. LED i is i/8 of a turn from LED 0. out must hold
+ * SULTANA_LED_RING_COUNT floats. */
+void sultana_core_led_ring_levels(float* out);
 
 /* Debug snapshot as a JSON object: verb, effective_verb, expression,
  * valence, activation, latched_session, pending_permission, read_tools,

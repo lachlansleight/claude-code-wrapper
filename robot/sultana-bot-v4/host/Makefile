@@ -37,6 +37,7 @@ FIRMWARE_SRCS := \
   face/FaceRenderer.cpp \
   face/FrameController.cpp \
   face/FrameEffective.cpp \
+  face/LedSpotlight.cpp \
   face/MoodRingRenderer.cpp \
   face/Scene.cpp \
   face/SceneTypes.cpp \

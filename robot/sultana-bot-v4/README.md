@@ -85,8 +85,9 @@ Wiring notes:
   ring run from 5 V, check that 3.3 V counts as "high" for them; a level
   shifter on STEP, DIR and the LED data line removes the doubt.
 - **LED power.** Take the ring's 5 V from the supply, not from a GPIO or
-  the 3V3 pin. The firmware runs the ring at 30% brightness unless told
-  otherwise (`LedRing::setBrightness`).
+  the 3V3 pin. The face data runs the ring at 30% (its LED Brightness
+  default; see [The LED ring](#the-led-ring)), and `/led-brightness` can
+  cap it further.
 - **Battery.** `Board::begin` latches the board's battery power switch on.
   With no battery fitted this does nothing.
 
@@ -112,8 +113,29 @@ reports them.
 ## The LED ring
 
 All eight LEDs show the mood-ring colour that is drawn around the face,
-gamma-corrected so dim colours stay dim. `loop()` copies the colour across
-after each `Face::tick` (`mirrorMoodRingToLeds` in `sultana-bot-v4.ino`).
+gamma-corrected so dim colours stay dim, each at its own level. Four face
+fields set the levels, keyframed per verb in the face editor
+([`src/face/LedSpotlight.h`](src/face/LedSpotlight.h)):
+
+| Field | Default | Meaning |
+|---|---|---|
+| LED Brightness | 0.3 | Every LED is the ring colour times this. |
+| Spotlight Brightness | 1.0 | Extra factor for the LEDs in the spotlight (1 = no spotlight). |
+| Spotlight Size | 0.2 | Spotlight width as a fraction of the ring: 0.125 is one LED, 1 the whole ring, 0 none. |
+| Spotlight Position | 0.0 | Spotlight centre in turns clockwise from the front, seen from above; wraps, so 1.25 is 0.25. |
+
+An LED the spotlight only partly covers gets that fraction of it, so the
+spotlight grows and moves smoothly. Every verb sets the defaults on its first
+keyframe, and every emotion holds them, so the ring has values with or
+without a verb. `loop()` sets the ring after each `Face::tick`
+(`updateLedRing` in `sultana-bot-v4.ino`).
+
+The ring can go into the body at any rotation: set
+`Board::kLedRingFrontTurns` to where the front of the robot is, in turns from
+LED 0 (the first on the data line) in the direction the LEDs are numbered,
+and `Board::kLedRingClockwise` to false if they are numbered anticlockwise
+seen from above. To find LED 0, run `/led-boot`: the first LED lit in each
+lap is LED 0, and the lap goes in numbering direction.
 
 At boot the ring runs a check that takes about 1.5 s: one lit LED goes
 round in red, then green, then blue, then the whole ring flashes white.
@@ -150,7 +172,7 @@ Open the serial monitor (115200). The boot log reports each part as
 | `/imu` | Prints one accelerometer + gyro sample (about 1 g on one axis at rest) |
 | `/beep`, `/beep 440 500`, `/tune`, `/volume 80` | Speaker (the board also has a volume pot) |
 | `/mic` | Prints sound level for 2 s |
-| `/led`, `/led 255 80 0`, `/led-brightness 50` | LED ring: colour order and brightness; `/led` also prints frames sent and failed |
+| `/led`, `/led 255 80 0`, `/led-brightness 50` | LED ring: colour order (at 30%) and a cap on brightness (default 100%); `/led` also prints frames sent and failed |
 | `/led-boot` | Replays the boot animation: one LED runs round in red, green, blue, then a white flash |
 | `/home`, `/arm 20`, `/arm -20` | Stepper: homing direction, then a held offset |
 

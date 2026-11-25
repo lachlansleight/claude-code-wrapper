@@ -5,6 +5,7 @@
 #include "src/bridge/BridgeDiscovery.h"
 #include "src/face/FrameController.h"
 #include "src/face/FrameEffective.h"
+#include "src/face/LedSpotlight.h"
 #include "src/face/SceneTypes.h"
 #include "src/hal/Board.h"
 #include "src/hal/Display.h"
@@ -38,11 +39,15 @@ void onBridgeScanProgress(uint16_t scanned, uint16_t total) {
   Display::drawSearchingForBridge(scanned, total);
 }
 
-// The LED ring on the base shows the same colour as the ring on the face.
-void mirrorMoodRingToLeds() {
+// The LED ring on the base shows the same colour as the ring on the face,
+// each LED at the level the face data's led_* fields give it.
+void updateLedRing() {
   uint8_t r, g, b;
   Face::moodRingColor(r, g, b);
-  LedRing::setAll(r, g, b);
+  float levels[Board::kLedRingCount];
+  Face::ledRingLevels(Face::effectiveFaceParams(), Board::kLedRingFrontTurns,
+                      Board::kLedRingClockwise, levels, Board::kLedRingCount);
+  for (uint8_t i = 0; i < Board::kLedRingCount; ++i) LedRing::setPixel(i, r, g, b, levels[i]);
   LedRing::show();
 }
 }
@@ -157,7 +162,7 @@ void loop() {
   MotionBehaviors::tick(ctx);
   Motion::tick();
   Face::tick(ctx);
-  mirrorMoodRingToLeds();
+  updateLedRing();
 
   #if DEBUG_SERIAL_VERBOSE
   if (now - sLastSceneContextLogMs >= kSceneContextLogMs) {

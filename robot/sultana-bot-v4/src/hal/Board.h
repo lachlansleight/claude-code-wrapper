@@ -90,6 +90,15 @@ static constexpr int kBootButton = 0;
 // WS2812B ring, 8 LEDs, on the base. Data on test pad TP1.
 static constexpr int kLedRingData = 12;
 static constexpr uint8_t kLedRingCount = 8;
+/// Where the front of the robot is on the ring, in turns from LED 0 (the
+/// first on the data line) in the direction the LEDs are numbered: 0.125 is
+/// LED 1, 0.0625 halfway between LEDs 0 and 1. Lines the face data's
+/// spotlight position 0 up with the front, so the ring can go in at any
+/// rotation.
+static constexpr float kLedRingFrontTurns = 0.0f;
+/// True if the LEDs are numbered clockwise seen from above, false if
+/// anticlockwise (the ring was fitted upside down).
+static constexpr bool kLedRingClockwise = true;
 
 // VID6606 stepper driver for the X27.168 arm motor, on the UART header.
 // DIR is on GPIO43 rather than STEP because the ROM bootloader prints on

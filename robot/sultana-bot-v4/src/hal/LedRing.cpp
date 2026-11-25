@@ -29,22 +29,37 @@ constexpr uint32_t kBootWhiteMs = 300;
 
 constexpr float kGamma = 2.2f;
 
+// Levels are kept in thousandths so an unchanged level compares equal.
+constexpr uint16_t kLevelScale = 1000;
+
 struct Rgb {
   uint8_t r, g, b;
 };
 
+struct Pixel {
+  uint8_t r, g, b;
+  uint16_t level;  ///< 0..kLevelScale
+};
+
 bool started = false;
 bool dirty = false;
-uint8_t brightnessPct = 30;
-Rgb pixels[kCount] = {};
+uint8_t brightnessPct = 100;
+Pixel pixels[kCount] = {};
 uint8_t gammaTable[256];
 rmt_data_t symbols[kCount * kBitsPerLed];
 uint32_t lastShowUs = 0;
 uint32_t framesSent = 0;
 uint32_t framesFailed = 0;
 
-uint8_t toLed(uint8_t value) {
-  return (uint8_t)(((uint16_t)gammaTable[value] * brightnessPct + 50) / 100);
+uint16_t toLevel(float level) {
+  if (!(level > 0.0f)) return 0;  // also catches NaN
+  if (level >= 1.0f) return kLevelScale;
+  return (uint16_t)lroundf(level * (float)kLevelScale);
+}
+
+uint8_t toLed(uint8_t value, uint16_t level) {
+  const uint32_t scale = (uint32_t)kLevelScale * 100;
+  return (uint8_t)(((uint32_t)gammaTable[value] * level * brightnessPct + scale / 2) / scale);
 }
 
 void encodeByte(rmt_data_t* out, uint8_t value) {
@@ -94,16 +109,17 @@ void setBrightness(uint8_t pct) {
 
 uint8_t brightness() { return brightnessPct; }
 
-void setPixel(uint8_t index, uint8_t r, uint8_t g, uint8_t b) {
+void setPixel(uint8_t index, uint8_t r, uint8_t g, uint8_t b, float level) {
   if (index >= kCount) return;
-  Rgb& p = pixels[index];
-  if (p.r == r && p.g == g && p.b == b) return;
-  p = {r, g, b};
+  const uint16_t lv = toLevel(level);
+  Pixel& p = pixels[index];
+  if (p.r == r && p.g == g && p.b == b && p.level == lv) return;
+  p = {r, g, b, lv};
   dirty = true;
 }
 
-void setAll(uint8_t r, uint8_t g, uint8_t b) {
-  for (uint8_t i = 0; i < kCount; ++i) setPixel(i, r, g, b);
+void setAll(uint8_t r, uint8_t g, uint8_t b, float level) {
+  for (uint8_t i = 0; i < kCount; ++i) setPixel(i, r, g, b, level);
 }
 
 void clear() { setAll(0, 0, 0); }
@@ -117,9 +133,10 @@ void show() {
   rmt_data_t* out = symbols;
   for (uint8_t i = 0; i < kCount; ++i) {
     // WS2812B takes green first.
-    encodeByte(out, toLed(pixels[i].g));
-    encodeByte(out + 8, toLed(pixels[i].r));
-    encodeByte(out + 16, toLed(pixels[i].b));
+    const Pixel& p = pixels[i];
+    encodeByte(out, toLed(p.g, p.level));
+    encodeByte(out + 8, toLed(p.r, p.level));
+    encodeByte(out + 16, toLed(p.b, p.level));
     out += kBitsPerLed;
   }
   if (rmtWrite(Board::kLedRingData, symbols, kCount * kBitsPerLed, 20)) {
@@ -144,17 +161,17 @@ void bootAnimation() {
   static const Rgb kLaps[] = {{255, 0, 0}, {0, 255, 0}, {0, 0, 255}};
   const uint32_t sentBefore = framesSent;
   const uint32_t failedBefore = framesFailed;
-  LOG_INFO("led ring: boot animation (red, green, blue laps, white flash) at %u%% brightness",
-           (unsigned)brightnessPct);
+  LOG_INFO("led ring: boot animation (red, green, blue laps, white flash) at %u%% level",
+           (unsigned)lroundf(kTestLevel * brightnessPct));
   for (const Rgb& lap : kLaps) {
     for (uint8_t i = 0; i < kCount; ++i) {
       clear();
-      setPixel(i, lap.r, lap.g, lap.b);
+      setPixel(i, lap.r, lap.g, lap.b, kTestLevel);
       show();
       delay(kBootStepMs);
     }
   }
-  setAll(255, 255, 255);
+  setAll(255, 255, 255, kTestLevel);
   show();
   delay(kBootWhiteMs);
   clear();
@@ -172,6 +189,10 @@ void color(uint8_t& r, uint8_t& g, uint8_t& b) {
   r = pixels[0].r;
   g = pixels[0].g;
   b = pixels[0].b;
+}
+
+float level(uint8_t index) {
+  return index < kCount ? (float)pixels[index].level / (float)kLevelScale : 0.0f;
 }
 
 }  // namespace LedRing
