@@ -181,4 +181,9 @@ export interface AgentEventEnvelope {
 export interface ParserInput {
   hook_type: string
   payload: unknown
+  /**
+   * Which bus the hook was posted to. Adapters that remember things between
+   * hooks key that memory by it, so two buses never share any.
+   */
+  scope?: string
 }

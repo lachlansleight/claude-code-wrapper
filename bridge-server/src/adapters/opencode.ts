@@ -50,6 +50,8 @@ export const opencodeParser: Parser = {
       asString(p.tool) || asString(p.tool_name) || asString((p as { name?: unknown }).name) || ''
     const tool_input = p.input ?? p.tool_input
     const tool_use_id = asString(p.callID) || asString(p.tool_use_id) || asString(p.id) || undefined
+    // Turn memory is kept per bus, so two buses never share any.
+    const turnKey = session_id ? `${input.scope ?? ''}\u0000${session_id}` : undefined
 
     switch (hook) {
       case 'session.created':
@@ -57,7 +59,7 @@ export const opencodeParser: Parser = {
       case 'session.deleted':
         return [{ event: { kind: 'session.ended', cause: 'unknown' }, session_id }]
       case 'session.idle':
-        if (session_id) seenUserTurn.delete(session_id)
+        if (turnKey) seenUserTurn.delete(turnKey)
         return [{ event: { kind: 'turn.ended', cause: 'completed' }, session_id }]
       case 'session.compacted':
         return [{ event: { kind: 'context.compacting' }, session_id }]
@@ -146,11 +148,11 @@ export const opencodeParser: Parser = {
           return [{ event: { kind: 'thinking', text }, session_id }]
         }
         if (role === 'user') {
-          if (session_id && seenUserTurn.has(session_id)) {
+          if (turnKey && seenUserTurn.has(turnKey)) {
             // Edits to an already-started turn — emit just the message.
             return [{ event: { kind: 'message.user', text }, session_id }]
           }
-          if (session_id) seenUserTurn.add(session_id)
+          if (turnKey) seenUserTurn.add(turnKey)
           return [
             { event: { kind: 'turn.started', prompt: text || undefined }, session_id },
             { event: { kind: 'message.user', text }, session_id },

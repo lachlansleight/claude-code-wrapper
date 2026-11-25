@@ -6,7 +6,7 @@
 // of sultana-bot-v3/host's sultana-replay and the Sultana app's replay mode.
 //
 // Usage:
-//   BRIDGE_TOKEN=... node sultana-app/common/bridge/scripts/record-ws.mjs OUT.jsonl [--url ws://127.0.0.1:8787/ws] [--duration SECONDS]
+//   BRIDGE_TOKEN=... node bridge-server/scripts/record-ws.mjs OUT.jsonl [--url ws://127.0.0.1:8787/ws] [--duration SECONDS]
 //
 // Stops on Ctrl-C, after --duration, or when the bridge closes the socket.
 // Needs Node 22+ (global WebSocket).
@@ -28,7 +28,7 @@ for (let i = 0; i < args.length; i++) {
 }
 const token = process.env.BRIDGE_TOKEN
 if (!out || !token) {
-  console.error('usage: BRIDGE_TOKEN=... node sultana-app/common/bridge/scripts/record-ws.mjs OUT.jsonl [--url ws://host:port/ws] [--duration SECONDS]')
+  console.error('usage: BRIDGE_TOKEN=... node bridge-server/scripts/record-ws.mjs OUT.jsonl [--url ws://host:port/ws] [--duration SECONDS]')
   process.exit(2)
 }
 if (typeof WebSocket !== 'function') {

@@ -22,12 +22,12 @@ events (turn started, activity started/finished, permission requested),
 not derived states. Behaviour derivation lives in the firmware
 (`VerbSystem` + `EmotionSystem` + `EventRouter`).
 
-Source lives in `sultana-app/common/bridge/src/`. Compiled output is
-`sultana-app/common/bridge/dist/`. The Claude Code plugin only registers
+Source lives in `bridge-server/src/`. Compiled output is
+`bridge-server/dist/`. The Claude Code plugin only registers
 hooks that POST to the bridge. On a Mac, the Sultana app runs a bundled copy
 of the bridge (built into the app by its "Embed Bridge and Plugin" build
 phase); otherwise start it separately
-(`node sultana-app/common/bridge/dist/index.js`).
+(`node bridge-server/dist/index.js`).
 
 ## Repo layout
 
@@ -126,7 +126,7 @@ adapter keeps one pending request per session and infers the resolution
 
 ## Working on this repo
 
-- After editing the bridge: `cd sultana-app/common/bridge && npm run build`,
+- After editing the bridge: `cd bridge-server && npm run build`,
   then restart it.
   The Sultana app picks up bridge changes when it's rebuilt.
 - Test bridges belong on a spare port (8797, 8798) with a clean
@@ -179,7 +179,7 @@ adapter keeps one pending request per session and infers the resolution
   `currentOffsetDeg`, `sultana_core_arm_offset_deg`, `set_servo_position`);
   v3 rounds it to whole degrees for its servo.
 - There is no bridge test suite. Verify the bridge via the smoke test in
-  [`sultana-app/common/bridge/README.md`](sultana-app/common/bridge/README.md#smoke-test).
+  [`bridge-server/README.md`](bridge-server/README.md#smoke-test).
 
 ## Firmware quick-map
 

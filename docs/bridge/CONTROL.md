@@ -24,7 +24,7 @@ refused with `HTTP 401` at the upgrade.
 Every connected client (ESP32 firmware, the Sultana app, control panels)
 receives the same broadcast stream. The frames clients may send, and the
 full HTTP API, are in the
-[bridge README](../../sultana-app/common/bridge/README.md#websocket-api).
+[bridge README](../../bridge-server/README.md#websocket-api).
 
 ## Controlling via semantic agent events
 

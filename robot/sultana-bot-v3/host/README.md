@@ -54,7 +54,7 @@ frames the robot sent back (`request_sessions`).
 | `--logs` | Show the firmware's `LOG_*` output on stderr. |
 
 The log is JSONL, one received WebSocket frame per line, as written by
-`sultana-app/common/bridge/scripts/record-ws.mjs`:
+`bridge-server/scripts/record-ws.mjs`:
 
 ```
 {"t": 2538, "frame": {"type": "agent_event", ...}}

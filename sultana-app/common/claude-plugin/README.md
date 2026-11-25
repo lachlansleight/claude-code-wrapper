@@ -33,7 +33,7 @@ Plugins load when a session starts (or on `/reload-plugins`).
 
 Then run a bridge on port 8787: on a Mac, [the Sultana app](../../macos/README.md)
 does this for you. Elsewhere, run the standalone bridge: see
-[`../bridge/README.md`](../bridge/README.md).
+[`bridge-server/README.md`](../../../bridge-server/README.md).
 
 If you used the older `claude-code-bridge` plugin (since removed), uninstall
 it: with both on, every hook arrives twice. For a bridge on another machine,

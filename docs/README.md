@@ -19,12 +19,12 @@ Every doc in the repo, by what you're trying to do. The top-level
   [getting-started/CURSOR.md](getting-started/CURSOR.md),
   [getting-started/OPENCODE.md](getting-started/OPENCODE.md): hooking up
   each agent. With the Sultana app running they need no token.
-- [../sultana-app/common/bridge/forwarders/README.md](../sultana-app/common/bridge/forwarders/README.md):
+- [../bridge-server/forwarders/README.md](../bridge-server/forwarders/README.md):
   the forwarder scripts they use.
 
 ## The bridge
 
-- [../sultana-app/common/bridge/README.md](../sultana-app/common/bridge/README.md):
+- [../bridge-server/README.md](../bridge-server/README.md):
   running the bridge, its options, and the full HTTP and WebSocket API.
 - [AGENT_TO_ROBOT_PIPELINE.md](AGENT_TO_ROBOT_PIPELINE.md): end-to-end tour,
   from a hook firing in Claude Code to the face changing. Read this first

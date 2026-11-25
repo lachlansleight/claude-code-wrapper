@@ -85,7 +85,7 @@ has a 2 s timeout, and if the bridge isn't running the connection is
 refused at once and Claude carries on.
 
 **Codex, Cursor and OpenCode** go through the forwarders in
-[`sultana-app/common/bridge/forwarders/`](../sultana-app/common/bridge/forwarders/README.md):
+[`bridge-server/forwarders/`](../bridge-server/forwarders/README.md):
 two small Node scripts that read the hook from stdin, and a plugin that
 runs inside OpenCode. Each wraps the hook as `{ hook_type, payload }` and
 POSTs it to `/hooks/<agent>`, adding `Authorization: Bearer $BRIDGE_TOKEN`
@@ -99,8 +99,8 @@ the bridge on another machine, which the plugin can't reach.
 
 ## Stage 3 — Bridge parses the hook into an AgentEvent
 
-`sultana-app/common/bridge/src/http.ts` receives the POST. The agent name in
-the URL selects a parser from `sultana-app/common/bridge/src/adapters/`:
+`bridge-server/src/http.ts` receives the POST. The agent name in
+the URL selects a parser from `bridge-server/src/adapters/`:
 
 ```
 http.ts  →  getParser(agent).parse({ hook_type, payload })  →  ParsedEvent[]
@@ -115,7 +115,7 @@ into `thinking` events and, on `Stop`, the final `message.assistant`.
 Each parser is a thin translation layer that turns the agent-native hook
 into zero, one, or several entries from a single shared vocabulary —
 the **AgentEvent** discriminated union defined in
-`sultana-app/common/bridge/src/agent-event.ts`. Kinds include:
+`bridge-server/src/agent-event.ts`. Kinds include:
 
 ```
 session.started / session.ended
@@ -133,7 +133,7 @@ unknown
 
 Tool calls collapse onto a small `ActivityKind` enum
 (`file.read`, `file.write`, `shell.exec`, `search.code`, `web.fetch`,
-`mcp.call`, …) via `sultana-app/common/bridge/src/activity-classify.ts`. A
+`mcp.call`, …) via `bridge-server/src/activity-classify.ts`. A
 `PreToolUse{ tool_name: "Read" }` from Claude and a
 `tool.execute.before{ tool: "read" }` from OpenCode both become the same
 `{ kind: 'activity.started', activity: { kind: 'file.read', tool: ..., summary: ... } }`.
@@ -157,7 +157,7 @@ http.ts wraps each ParsedEvent into an `AgentEventEnvelope`:
 }
 ```
 
-…and emits it on the in-process bus (`sultana-app/common/bridge/src/bus.ts`).
+…and emits it on the in-process bus (`bridge-server/src/bus.ts`).
 Two subscribers are attached at startup:
 
 - **`ws.ts`** — broadcasts the envelope verbatim to every connected
@@ -178,7 +178,7 @@ ws.ts hosts a token-authed WebSocket at `ws://<host>:<port>/ws?token=...`.
 On every `agent_event` bus message it sends the envelope JSON to every
 client. The robot is one client and the Sultana app another; the face
 editor's Bridge control page (`/control`) shows the live feed, and
-`sultana-app/common/bridge/scripts/record-ws.mjs` records it as JSONL for
+`bridge-server/scripts/record-ws.mjs` records it as JSONL for
 replay.
 
 Clients can also send messages **back** to the bridge:
@@ -194,7 +194,7 @@ Clients can also send messages **back** to the bridge:
 Raw verb and emotion commands (`startVerb`, `emotion.command`, …) can't be
 sent over the WebSocket; they go in over HTTP (`POST /api/raw/*`) and the
 bridge broadcasts them. The full surface is in the
-[bridge README](../sultana-app/common/bridge/README.md#websocket-api); how
+[bridge README](../bridge-server/README.md#websocket-api); how
 to drive the robot with it is in [`bridge/CONTROL.md`](bridge/CONTROL.md).
 
 ## Stage 6 — Firmware finds the bridge and routes messages
@@ -307,10 +307,10 @@ backstop the firmware clears any pending permission on `turn.started`,
 | Stage                         | Doc                                          |
 |-------------------------------|----------------------------------------------|
 | Per-agent setup               | [`getting-started/`](getting-started/CLAUDE_CODE.md) |
-| Hook forwarders               | [`sultana-app/common/bridge/forwarders/README.md`](../sultana-app/common/bridge/forwarders/README.md) |
+| Hook forwarders               | [`bridge-server/forwarders/README.md`](../bridge-server/forwarders/README.md) |
 | Hook payloads → AgentEvent    | [`bridge/HOOK_MAPPING.md`](bridge/HOOK_MAPPING.md) |
 | AgentEvent vocabulary         | [`bridge/OBJECT_INTERFACE.md`](bridge/OBJECT_INTERFACE.md) |
-| Running the bridge; HTTP / WS surface | [`sultana-app/common/bridge/README.md`](../sultana-app/common/bridge/README.md) |
+| Running the bridge; HTTP / WS surface | [`bridge-server/README.md`](../bridge-server/README.md) |
 | Driving the robot without an agent | [`bridge/CONTROL.md`](bridge/CONTROL.md) |
 | Firmware: modules, behaviour, face, display | [`firmware/README.md`](firmware/README.md) |
 | The Sultana app               | [`sultana-app/macos/README.md`](../sultana-app/macos/README.md) |

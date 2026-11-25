@@ -18,7 +18,7 @@ you: open the app and skip to step 2. Otherwise, run the standalone bridge.
 ## 1. Start the bridge (without the Sultana app)
 
 Build and run the bridge from a clone of this repo, as in the
-[bridge README](../../sultana-app/common/bridge/README.md#run-the-bridge).
+[bridge README](../../bridge-server/README.md#run-the-bridge).
 Keep the default port, 8787. Its `BRIDGE_TOKEN` protects everything that
 comes over the network (the robot, the face editor, other machines); hooks
 from Claude Code on this machine don't need it. Set `BRIDGE_HOST=0.0.0.0`
@@ -73,7 +73,7 @@ http://localhost:3999/control, with the bridge's token in
 `face-editor/.env`), or by recording it (Node 22+):
 
 ```bash
-BRIDGE_TOKEN=<token> node sultana-app/common/bridge/scripts/record-ws.mjs /tmp/claude.jsonl
+BRIDGE_TOKEN=<token> node bridge-server/scripts/record-ws.mjs /tmp/claude.jsonl
 tail -f /tmp/claude.jsonl
 ```
 
@@ -105,9 +105,9 @@ Update Plugin in Settings ▸ Setup ▸ Claude Code after updating the app.
 The plugin only reaches a bridge on `127.0.0.1`, and the bridge reads
 Claude's session transcript itself, which it can't do from another machine.
 For a remote bridge, skip the plugin and run
-[`claude-hook-forward.mjs`](../../sultana-app/common/bridge/forwarders/claude-hook-forward.mjs)
+[`claude-hook-forward.mjs`](../../bridge-server/forwarders/claude-hook-forward.mjs)
 as a command hook instead (see the
-[forwarders README](../../sultana-app/common/bridge/forwarders/README.md)).
+[forwarders README](../../bridge-server/forwarders/README.md)).
 It reads the transcript on Claude's side and posts each hook to
 `BRIDGE_URL` with `BRIDGE_TOKEN`, which a remote bridge needs. In
 `~/.claude/settings.json`, add one entry per event, each passing the event

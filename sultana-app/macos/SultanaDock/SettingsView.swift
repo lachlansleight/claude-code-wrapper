@@ -426,7 +426,7 @@ struct SettingsView: View {
 
     private func importDotEnv() {
         let panel = NSOpenPanel()
-        panel.message = "Choose the bridge's .env file (for example sultana-app/common/bridge/src/.env)."
+        panel.message = "Choose the bridge's .env file (for example bridge-server/src/.env)."
         panel.showsHiddenFiles = true
         panel.canChooseDirectories = false
         guard panel.runModal() == .OK, let url = panel.url else { return }

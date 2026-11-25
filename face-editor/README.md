@@ -46,7 +46,7 @@ move between pages, so unsaved changes survive; Save is on Emotions and Verbs.
 |---|---|
 | **Emotions** (`/emotions`) | The blend diagram: drag emotion anchors, move the valence/arousal sample point, click an anchor to edit that emotion's values. Add or remove emotions. Emotion buttons send the robot to an emotion. |
 | **Verbs** (`/verbs`) | Pick a verb, edit its keyframes and loop length, play it back over any emotion. Add or remove verbs. |
-| **Logs** (`/logs`) | Load a bridge turn log (from `sultana-app/common/bridge/logs/` or a file), step through it, and replay it to the bridge so the robot and app act it out. |
+| **Logs** (`/logs`) | Load a bridge turn log (from `bridge-server/logs/` or a file), step through it, and replay it to the bridge so the robot and app act it out. |
 | **Control** (`/control`) | Drives the robot through the bridge without a real agent, and shows everything the bridge broadcasts (below). |
 
 Control's sections:

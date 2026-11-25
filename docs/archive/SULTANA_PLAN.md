@@ -32,7 +32,7 @@ must be portable: the bridge, the plugin and the firmware core.
 | Auth for hooks | The bridge accepts hook POSTs **from this machine without a token**, if they are JSON and carry no `Origin` header (so web pages can't forge them). Everything from the network still needs the token | HTTP hook headers can only use allow-listed environment variables, which would bring the shell setup back |
 | Mid-turn text | The **bridge** reads new assistant text from the transcript (`transcript_path` is in every payload), as the forwarder did | Claude's hooks don't carry it; the receiving end runs on the same machine |
 | Port | Fixed at **8787** | The plugin's URLs can't be configured per user; the robot and face editor already use 8787 |
-| Plugin home | A new tiny `sultana-app/common/claude-plugin/` folder, listed in this repo's marketplace (`.claude-plugin/marketplace.json`, marketplace name `sultana`) | The old plugin pointed at all of `sultana-app/common/bridge/`, 512 MB with logs; installing copies the folder |
+| Plugin home | A new tiny `sultana-app/common/claude-plugin/` folder, listed in this repo's marketplace (`.claude-plugin/marketplace.json`, marketplace name `sultana`) | The old plugin pointed at all of `bridge-server/`, 512 MB with logs; installing copies the folder |
 | Installing the plugin | The app runs `claude plugin marketplace add` and `claude plugin install`; copyable commands as a fallback | Both run without prompts |
 | Standalone bridge | Stays, for Linux/Windows, robot-only setups and development. It accepts both the new raw hooks and the old forwarder's wrapped ones | Same code as the bundled one |
 
@@ -49,13 +49,13 @@ Claude Code ── HTTP hooks (+ curl for SessionStart) ──► bridge (TypeSc
 ```
 
 On the Mac the bridge is a sidecar inside the Sultana app. Elsewhere it runs on
-its own (`node sultana-app/common/bridge/dist/index.js`) or inside a future frontend.
+its own (`node bridge-server/dist/index.js`) or inside a future frontend.
 
 ```
 Sultana.app/Contents/
   MacOS/Sultana                     the app
   Helpers/sultana-bridge            Node, stripped, hardened runtime + JIT entitlements
-  Resources/bridge/bridge.mjs       the bridge and ws, one file (sultana-app/common/bridge/scripts/bundle.mjs)
+  Resources/bridge/bridge.mjs       the bridge and ws, one file (bridge-server/scripts/bundle.mjs)
   Resources/bridge/licenses/        Node's and ws's licences
 ```
 
@@ -117,7 +117,7 @@ bridge exactly as the old forwarder did, mid-turn text included, with no
 
 - **Runtime: Node plus a bundled file, not a single executable.** esbuild
   bundles the bridge and `ws` into one 206 KB ES module
-  (`npm run bundle` in `sultana-app/common/bridge/`). The Xcode build phase "Embed Bridge and Plugin"
+  (`npm run bundle` in `bridge-server/`). The Xcode build phase "Embed Bridge and Plugin"
   (`sultana-app/macos/bridge/embed-bridge.sh`) puts it in the app with a copy of
   the build machine's Node, stripped of local symbols, hardened, and signed
   with `allow-jit` and `allow-unsigned-executable-memory`. Without those two

@@ -31,22 +31,22 @@ replacing `<clone>` with the absolute path to your clone:
 {
   "hooks": {
     "SessionStart": [
-      { "hooks": [{ "type": "command", "command": "node <clone>/sultana-app/common/bridge/forwarders/codex-hook-forward.mjs", "timeout": 5 }] }
+      { "hooks": [{ "type": "command", "command": "node <clone>/bridge-server/forwarders/codex-hook-forward.mjs", "timeout": 5 }] }
     ],
     "UserPromptSubmit": [
-      { "hooks": [{ "type": "command", "command": "node <clone>/sultana-app/common/bridge/forwarders/codex-hook-forward.mjs", "timeout": 5 }] }
+      { "hooks": [{ "type": "command", "command": "node <clone>/bridge-server/forwarders/codex-hook-forward.mjs", "timeout": 5 }] }
     ],
     "PreToolUse": [
-      { "matcher": ".*", "hooks": [{ "type": "command", "command": "node <clone>/sultana-app/common/bridge/forwarders/codex-hook-forward.mjs", "timeout": 5 }] }
+      { "matcher": ".*", "hooks": [{ "type": "command", "command": "node <clone>/bridge-server/forwarders/codex-hook-forward.mjs", "timeout": 5 }] }
     ],
     "PostToolUse": [
-      { "matcher": ".*", "hooks": [{ "type": "command", "command": "node <clone>/sultana-app/common/bridge/forwarders/codex-hook-forward.mjs", "timeout": 5 }] }
+      { "matcher": ".*", "hooks": [{ "type": "command", "command": "node <clone>/bridge-server/forwarders/codex-hook-forward.mjs", "timeout": 5 }] }
     ],
     "PermissionRequest": [
-      { "matcher": ".*", "hooks": [{ "type": "command", "command": "node <clone>/sultana-app/common/bridge/forwarders/codex-hook-forward.mjs", "timeout": 5 }] }
+      { "matcher": ".*", "hooks": [{ "type": "command", "command": "node <clone>/bridge-server/forwarders/codex-hook-forward.mjs", "timeout": 5 }] }
     ],
     "Stop": [
-      { "hooks": [{ "type": "command", "command": "node <clone>/sultana-app/common/bridge/forwarders/codex-hook-forward.mjs", "timeout": 5 }] }
+      { "hooks": [{ "type": "command", "command": "node <clone>/bridge-server/forwarders/codex-hook-forward.mjs", "timeout": 5 }] }
     ]
   }
 }
@@ -67,7 +67,7 @@ codex_hooks = true
 ## 2. Without the Sultana app: start a bridge
 
 Run the standalone bridge as in the
-[bridge README](../../sultana-app/common/bridge/README.md#run-the-bridge).
+[bridge README](../../bridge-server/README.md#run-the-bridge).
 On this machine and port 8787, the forwarder needs nothing more.
 
 For a bridge elsewhere, give the forwarder its address and token, in your
@@ -81,11 +81,11 @@ export BRIDGE_TOKEN="the-bridge-token"
 or in the command itself:
 
 ```json
-{ "type": "command", "command": "BRIDGE_URL=http://192.168.1.20:8787 BRIDGE_TOKEN=xxx node <clone>/sultana-app/common/bridge/forwarders/codex-hook-forward.mjs" }
+{ "type": "command", "command": "BRIDGE_URL=http://192.168.1.20:8787 BRIDGE_TOKEN=xxx node <clone>/bridge-server/forwarders/codex-hook-forward.mjs" }
 ```
 
 All the forwarder's settings are in the
-[forwarders README](../../sultana-app/common/bridge/forwarders/README.md).
+[forwarders README](../../bridge-server/forwarders/README.md).
 
 ## 3. Verify
 
@@ -95,7 +95,7 @@ starts working.
 To see the events, watch the bridge's stream on the face editor's Bridge
 control page ([`face-editor/README.md`](../../face-editor/README.md),
 http://localhost:3999/control) or record it with
-`BRIDGE_TOKEN=<token> node sultana-app/common/bridge/scripts/record-ws.mjs /tmp/codex.jsonl`
+`BRIDGE_TOKEN=<token> node bridge-server/scripts/record-ws.mjs /tmp/codex.jsonl`
 (Node 22+). You should see `agent_event` frames with `agent: "codex"` and
 a sequence of `event.kind` values: `turn.started` → `message.user` →
 `activity.started` / `activity.finished` for each tool call →
@@ -127,5 +127,5 @@ If nothing arrives:
 - What each Codex hook becomes, and how its tools (`Bash`, `apply_patch`,
   `Subagent`, `mcp__*`, …) are classified, is in
   [`HOOK_MAPPING.md`](../bridge/HOOK_MAPPING.md#codex). Add new tool names
-  to `sultana-app/common/bridge/src/activity-classify.ts` if Codex
+  to `bridge-server/src/activity-classify.ts` if Codex
   introduces one the bridge can't classify yet.

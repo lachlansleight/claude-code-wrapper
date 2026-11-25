@@ -59,7 +59,7 @@ Known limits, accepted:
 ## 2. Architecture
 
 ```
-bridge  (node sultana-app/common/bridge/dist/index.js)
+bridge  (node bridge-server/dist/index.js)
    │  ws://host:port/ws?token=…      ← the same broadcast the robot receives
    ▼
 Swift app (AppKit, main thread)
@@ -268,7 +268,7 @@ sultana-replay fixtures/claude-turn.jsonl [--seed 1] [--trace] [--frames out/ --
   receive it, wrapped with a receive time:
   `{"t": <ms since recording start>, "frame": {…}}`. Also accepted:
   `{"t", "text": "<raw frame>"}` and `{"t", "connected": true|false}` for
-  socket drops. `sultana-app/common/bridge/scripts/record-ws.mjs` writes this from a live bridge. The
+  socket drops. `bridge-server/scripts/record-ws.mjs` writes this from a live bridge. The
   app's replay mode (§5.8) reads the same file, so one recording drives both.
 - **Clock:** the log's `t` drives `now_ms` in `--step` increments, default
   1 ms (16 ms, the original plan, made the 33 ms face throttle fire every
@@ -489,7 +489,7 @@ Delivered in `robot/sultana-bot-v3/host/` (see its `README.md`):
 2. TFT_eSPI's sprite primitives ported line for line, including the
    anti-aliased `fillSmoothCircle`; text calls are no-ops.
 3. `sultana-replay` with `--trace`, `--frames`, `--seed`, `--frame-hash`.
-4. `sultana-app/common/bridge/scripts/record-ws.mjs`, `fixtures/scenarios.mjs`, and two recorded
+4. `bridge-server/scripts/record-ws.mjs`, `fixtures/scenarios.mjs`, and two recorded
    fixtures (`claude-turn`, `two-sessions`) with golden traces.
 5. Seeded xorshift RNG, +10 000 ms clock offset, forced face mode.
 
@@ -636,7 +636,7 @@ window's final look.
 - **Multiple faces** (one per session). Needs the firmware's `static` state
   moved into an instance struct; a good change for both targets, not a small
   one.
-- **Bridge supervision**: the app spawning `node sultana-app/common/bridge/dist/index.js` as a
+- **Bridge supervision**: the app spawning `node bridge-server/dist/index.js` as a
   child process, so the Mac is the one thing to launch and the robot's
   subnet sweep finds it. Optional, off by default.
 - **Text / debug mode on the host** by porting TFT_eSPI's built-in font 1

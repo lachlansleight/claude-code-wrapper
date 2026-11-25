@@ -96,6 +96,8 @@ export const cursorParser: Parser = {
     const tool_name = asString(p.tool_name)
     const tool_input = p.tool_input
     const tool_use_id = pickToolUseId(p)
+    // Hints are remembered per bus, so two buses never share one.
+    const hintKey = tool_use_id ? `${input.scope ?? ''}\u0000${tool_use_id}` : ''
 
     switch (hook) {
       case 'sessionStart':
@@ -148,7 +150,7 @@ export const cursorParser: Parser = {
           }
           return [{ event: { kind: 'agent.question', text, options }, session_id, turn_id }]
         }
-        const hint = takeHint(tool_use_id ?? '')
+        const hint = takeHint(hintKey)
         const activity = buildActivity(tool_name, tool_input, tool_use_id, hint)
         return [{ event: { kind: 'activity.started', activity }, session_id, turn_id }]
       }
@@ -192,22 +194,22 @@ export const cursorParser: Parser = {
       // Narrow hooks — used only for summary enrichment, no event emission.
       case 'beforeShellExecution':
       case 'afterShellExecution':
-        recordHint(tool_use_id ?? '', { command: asString(p.command) })
+        recordHint(hintKey, { command: asString(p.command) })
         return []
 
       case 'beforeMCPExecution':
       case 'afterMCPExecution':
-        recordHint(tool_use_id ?? '', { url: asString(p.server_url) || asString(p.url) })
+        recordHint(hintKey, { url: asString(p.server_url) || asString(p.url) })
         return []
 
       case 'beforeReadFile':
       case 'beforeTabFileRead':
-        recordHint(tool_use_id ?? '', { file_path: asString(p.file_path) || asString(p.path) })
+        recordHint(hintKey, { file_path: asString(p.file_path) || asString(p.path) })
         return []
 
       case 'afterFileEdit':
       case 'afterTabFileEdit':
-        recordHint(tool_use_id ?? '', { file_path: asString(p.file_path) || asString(p.path) })
+        recordHint(hintKey, { file_path: asString(p.file_path) || asString(p.path) })
         return []
 
       case 'subagentStart': {

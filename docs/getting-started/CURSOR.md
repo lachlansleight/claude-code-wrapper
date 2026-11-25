@@ -35,24 +35,24 @@ path to your clone:
 {
   "version": 1,
   "hooks": {
-    "sessionStart":         [{ "command": "node <clone>/sultana-app/common/bridge/forwarders/cursor-hook-forward.mjs" }],
-    "sessionEnd":           [{ "command": "node <clone>/sultana-app/common/bridge/forwarders/cursor-hook-forward.mjs" }],
-    "beforeSubmitPrompt":   [{ "command": "node <clone>/sultana-app/common/bridge/forwarders/cursor-hook-forward.mjs" }],
-    "afterAgentThought":    [{ "command": "node <clone>/sultana-app/common/bridge/forwarders/cursor-hook-forward.mjs" }],
-    "afterAgentResponse":   [{ "command": "node <clone>/sultana-app/common/bridge/forwarders/cursor-hook-forward.mjs" }],
-    "preToolUse":           [{ "command": "node <clone>/sultana-app/common/bridge/forwarders/cursor-hook-forward.mjs" }],
-    "postToolUse":          [{ "command": "node <clone>/sultana-app/common/bridge/forwarders/cursor-hook-forward.mjs" }],
-    "postToolUseFailure":   [{ "command": "node <clone>/sultana-app/common/bridge/forwarders/cursor-hook-forward.mjs" }],
-    "beforeShellExecution": [{ "command": "node <clone>/sultana-app/common/bridge/forwarders/cursor-hook-forward.mjs" }],
-    "afterShellExecution":  [{ "command": "node <clone>/sultana-app/common/bridge/forwarders/cursor-hook-forward.mjs" }],
-    "beforeMCPExecution":   [{ "command": "node <clone>/sultana-app/common/bridge/forwarders/cursor-hook-forward.mjs" }],
-    "afterMCPExecution":    [{ "command": "node <clone>/sultana-app/common/bridge/forwarders/cursor-hook-forward.mjs" }],
-    "beforeReadFile":       [{ "command": "node <clone>/sultana-app/common/bridge/forwarders/cursor-hook-forward.mjs" }],
-    "afterFileEdit":        [{ "command": "node <clone>/sultana-app/common/bridge/forwarders/cursor-hook-forward.mjs" }],
-    "subagentStart":        [{ "command": "node <clone>/sultana-app/common/bridge/forwarders/cursor-hook-forward.mjs" }],
-    "subagentStop":         [{ "command": "node <clone>/sultana-app/common/bridge/forwarders/cursor-hook-forward.mjs" }],
-    "preCompact":           [{ "command": "node <clone>/sultana-app/common/bridge/forwarders/cursor-hook-forward.mjs" }],
-    "stop":                 [{ "command": "node <clone>/sultana-app/common/bridge/forwarders/cursor-hook-forward.mjs" }]
+    "sessionStart":         [{ "command": "node <clone>/bridge-server/forwarders/cursor-hook-forward.mjs" }],
+    "sessionEnd":           [{ "command": "node <clone>/bridge-server/forwarders/cursor-hook-forward.mjs" }],
+    "beforeSubmitPrompt":   [{ "command": "node <clone>/bridge-server/forwarders/cursor-hook-forward.mjs" }],
+    "afterAgentThought":    [{ "command": "node <clone>/bridge-server/forwarders/cursor-hook-forward.mjs" }],
+    "afterAgentResponse":   [{ "command": "node <clone>/bridge-server/forwarders/cursor-hook-forward.mjs" }],
+    "preToolUse":           [{ "command": "node <clone>/bridge-server/forwarders/cursor-hook-forward.mjs" }],
+    "postToolUse":          [{ "command": "node <clone>/bridge-server/forwarders/cursor-hook-forward.mjs" }],
+    "postToolUseFailure":   [{ "command": "node <clone>/bridge-server/forwarders/cursor-hook-forward.mjs" }],
+    "beforeShellExecution": [{ "command": "node <clone>/bridge-server/forwarders/cursor-hook-forward.mjs" }],
+    "afterShellExecution":  [{ "command": "node <clone>/bridge-server/forwarders/cursor-hook-forward.mjs" }],
+    "beforeMCPExecution":   [{ "command": "node <clone>/bridge-server/forwarders/cursor-hook-forward.mjs" }],
+    "afterMCPExecution":    [{ "command": "node <clone>/bridge-server/forwarders/cursor-hook-forward.mjs" }],
+    "beforeReadFile":       [{ "command": "node <clone>/bridge-server/forwarders/cursor-hook-forward.mjs" }],
+    "afterFileEdit":        [{ "command": "node <clone>/bridge-server/forwarders/cursor-hook-forward.mjs" }],
+    "subagentStart":        [{ "command": "node <clone>/bridge-server/forwarders/cursor-hook-forward.mjs" }],
+    "subagentStop":         [{ "command": "node <clone>/bridge-server/forwarders/cursor-hook-forward.mjs" }],
+    "preCompact":           [{ "command": "node <clone>/bridge-server/forwarders/cursor-hook-forward.mjs" }],
+    "stop":                 [{ "command": "node <clone>/bridge-server/forwarders/cursor-hook-forward.mjs" }]
   }
 }
 ```
@@ -72,7 +72,7 @@ Cursor's agent loop.
 ## 2. Without the Sultana app: start a bridge
 
 Run the standalone bridge as in the
-[bridge README](../../sultana-app/common/bridge/README.md#run-the-bridge).
+[bridge README](../../bridge-server/README.md#run-the-bridge).
 On this machine and port 8787, the forwarder needs nothing more.
 
 For a bridge elsewhere, give the forwarder its address and token, in your
@@ -86,11 +86,11 @@ export BRIDGE_TOKEN="the-bridge-token"
 or in each command:
 
 ```json
-{ "command": "BRIDGE_URL=http://192.168.1.20:8787 BRIDGE_TOKEN=xxx node <clone>/sultana-app/common/bridge/forwarders/cursor-hook-forward.mjs" }
+{ "command": "BRIDGE_URL=http://192.168.1.20:8787 BRIDGE_TOKEN=xxx node <clone>/bridge-server/forwarders/cursor-hook-forward.mjs" }
 ```
 
 All the forwarder's settings are in the
-[forwarders README](../../sultana-app/common/bridge/forwarders/README.md).
+[forwarders README](../../bridge-server/forwarders/README.md).
 
 ## 3. Verify
 
@@ -100,7 +100,7 @@ face starts working.
 To see the events, watch the bridge's stream on the face editor's Bridge
 control page ([`face-editor/README.md`](../../face-editor/README.md),
 http://localhost:3999/control) or record it with
-`BRIDGE_TOKEN=<token> node sultana-app/common/bridge/scripts/record-ws.mjs /tmp/cursor.jsonl`
+`BRIDGE_TOKEN=<token> node bridge-server/scripts/record-ws.mjs /tmp/cursor.jsonl`
 (Node 22+). You should see `agent_event` frames with `agent: "cursor"`
 and a sequence of `event.kind` values: `turn.started` → `message.user` →
 `thinking` and `activity.started` / `activity.finished` for each tool

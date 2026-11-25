@@ -28,15 +28,15 @@ Copy (or symlink) the plugin into the global directory, from your clone:
 
 ```bash
 mkdir -p ~/.config/opencode/plugins
-cp sultana-app/common/bridge/forwarders/opencode-bridge-plugin.js ~/.config/opencode/plugins/agent-bridge.js
+cp bridge-server/forwarders/opencode-bridge-plugin.js ~/.config/opencode/plugins/agent-bridge.js
 # or symlink so future updates apply:
-# ln -s "$PWD/sultana-app/common/bridge/forwarders/opencode-bridge-plugin.js" ~/.config/opencode/plugins/agent-bridge.js
+# ln -s "$PWD/bridge-server/forwarders/opencode-bridge-plugin.js" ~/.config/opencode/plugins/agent-bridge.js
 ```
 
 ## 2. Without the Sultana app: start a bridge
 
 Run the standalone bridge as in the
-[bridge README](../../sultana-app/common/bridge/README.md#run-the-bridge).
+[bridge README](../../bridge-server/README.md#run-the-bridge).
 On this machine and port 8787, the plugin needs nothing more.
 
 For a bridge elsewhere, export its address and token before starting
@@ -49,7 +49,7 @@ export BRIDGE_TOKEN="the-bridge-token"
 
 OpenCode passes the host environment to plugins, and the plugin reads
 these when it loads. All its settings are in the
-[forwarders README](../../sultana-app/common/bridge/forwarders/README.md).
+[forwarders README](../../bridge-server/forwarders/README.md).
 
 ## 3. Verify
 
@@ -64,7 +64,7 @@ With the Sultana app, send any prompt: the face starts working.
 To see the events, watch the bridge's stream on the face editor's Bridge
 control page ([`face-editor/README.md`](../../face-editor/README.md),
 http://localhost:3999/control) or record it with
-`BRIDGE_TOKEN=<token> node sultana-app/common/bridge/scripts/record-ws.mjs /tmp/opencode.jsonl`
+`BRIDGE_TOKEN=<token> node bridge-server/scripts/record-ws.mjs /tmp/opencode.jsonl`
 (Node 22+). You should see `agent_event` frames with `agent: "opencode"`
 and a sequence of `event.kind` values: `turn.started` → `message.user` →
 `activity.started` / `activity.finished` for each tool call →

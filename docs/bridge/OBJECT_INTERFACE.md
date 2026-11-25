@@ -15,7 +15,7 @@ classify it, emit an `AgentEvent`.
 How each agent's hooks and tools map onto this vocabulary is in
 [`HOOK_MAPPING.md`](HOOK_MAPPING.md). The other WebSocket frames
 (`hello`, `active_sessions`, control frames) are in the
-[bridge README](../../sultana-app/common/bridge/README.md#websocket-api).
+[bridge README](../../bridge-server/README.md#websocket-api).
 
 ## Design principles
 
@@ -331,13 +331,13 @@ earlier `hook_event` and `state_event` frames are gone.) Personality
 derivation lives in consumers (the firmware in `robot/sultana-bot-v3/`
 and the Sultana app, which runs the same code), not the bridge.
 
-Implemented by, in `sultana-app/common/bridge/src/`:
+Implemented by, in `bridge-server/src/`:
 
-- [`agent-event.ts`](../../sultana-app/common/bridge/src/agent-event.ts) — type vocabulary
-- [`activity-classify.ts`](../../sultana-app/common/bridge/src/activity-classify.ts) — tool name → `ActivityKind`
-- [`activity-summary.ts`](../../sultana-app/common/bridge/src/activity-summary.ts) — `ActivityRef.summary` builder
-- [`adapters/`](../../sultana-app/common/bridge/src/adapters/) — per-agent
+- [`agent-event.ts`](../../bridge-server/src/agent-event.ts) — type vocabulary
+- [`activity-classify.ts`](../../bridge-server/src/activity-classify.ts) — tool name → `ActivityKind`
+- [`activity-summary.ts`](../../bridge-server/src/activity-summary.ts) — `ActivityRef.summary` builder
+- [`adapters/`](../../bridge-server/src/adapters/) — per-agent
   parsers returning `ParsedEvent[]`
-- [`http.ts`](../../sultana-app/common/bridge/src/http.ts) /
-  [`ws.ts`](../../sultana-app/common/bridge/src/ws.ts) — wrap each parsed
+- [`http.ts`](../../bridge-server/src/http.ts) /
+  [`ws.ts`](../../bridge-server/src/ws.ts) — wrap each parsed
   event in an envelope and broadcast it

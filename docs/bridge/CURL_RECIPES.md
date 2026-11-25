@@ -2,7 +2,7 @@
 
 Examples for the bridge's HTTP API. The full route list, with request and
 response shapes, is in the
-[bridge README](../../sultana-app/common/bridge/README.md#http-api).
+[bridge README](../../bridge-server/README.md#http-api).
 
 Set the address and token first. With the Sultana app's built-in bridge,
 the token is in the app's Settings ▸ Setup ▸ Robot; for a bridge you run
@@ -236,5 +236,5 @@ This doesn't answer the agent's prompt; that still happens in the agent.
 It clears the bridge's pending entry and broadcasts `permission_resolved`.
 `applied: false` means the bridge had no pending request with that id
 (already resolved, or never seen). See the
-[bridge README](../../sultana-app/common/bridge/README.md#note-on-permission-verdicts)
+[bridge README](../../bridge-server/README.md#note-on-permission-verdicts)
 for what the robot does (and doesn't do) with it.

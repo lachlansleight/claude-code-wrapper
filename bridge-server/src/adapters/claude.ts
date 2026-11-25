@@ -45,15 +45,22 @@ function buildActivity(toolName: string, toolInput: unknown, toolUseId: string |
 // keeps parallel tool calls in a batch from resolving each other.
 const pendingPermissions = new Map<string, { request_id: string; tool: string }>()
 
+/** The map key for a session: sessions on different buses are kept apart. */
+function pendingKey(scope: string | undefined, session_id: string): string {
+  return `${scope ?? ''}\u0000${session_id}`
+}
+
 function resolvePendingPermission(
+  scope: string | undefined,
   session_id: string | undefined,
   decision: 'allow' | 'deny',
   toolName?: string,
 ): ParsedEvent[] {
   if (!session_id) return []
-  const pending = pendingPermissions.get(session_id)
+  const key = pendingKey(scope, session_id)
+  const pending = pendingPermissions.get(key)
   if (!pending || (toolName !== undefined && pending.tool !== toolName)) return []
-  pendingPermissions.delete(session_id)
+  pendingPermissions.delete(key)
   return [{ event: { kind: 'permission.resolved', request_id: pending.request_id, decision, scope: 'unknown' }, session_id }]
 }
 
@@ -103,7 +110,7 @@ export const claudeParser: Parser = {
       case 'SessionEnd':
         return [
           ...thoughtEvents,
-          ...resolvePendingPermission(session_id, 'deny'),
+          ...resolvePendingPermission(input.scope, session_id, 'deny'),
           { event: { kind: 'session.ended', cause: 'unknown' }, session_id },
         ]
 
@@ -111,7 +118,7 @@ export const claudeParser: Parser = {
         const prompt = asString(p.prompt)
         return [
           ...thoughtEvents,
-          ...resolvePendingPermission(session_id, 'deny'),
+          ...resolvePendingPermission(input.scope, session_id, 'deny'),
           { event: { kind: 'turn.started', prompt: prompt || undefined }, session_id },
           { event: { kind: 'message.user', text: prompt }, session_id },
         ]
@@ -126,7 +133,7 @@ export const claudeParser: Parser = {
         const activity = buildActivity(tool_name, tool_input, tool_use_id)
         const out: ParsedEvent[] = [
           ...thoughtEvents,
-          ...resolvePendingPermission(session_id, 'allow', tool_name),
+          ...resolvePendingPermission(input.scope, session_id, 'allow', tool_name),
           { event: { kind: 'activity.finished', activity }, session_id },
         ]
 
@@ -145,7 +152,7 @@ export const claudeParser: Parser = {
         const duration = typeof p.duration_ms === 'number' ? p.duration_ms : undefined
         return [
           ...thoughtEvents,
-          ...resolvePendingPermission(session_id, 'allow', tool_name),
+          ...resolvePendingPermission(input.scope, session_id, 'allow', tool_name),
           {
             event: {
               kind: 'activity.failed',
@@ -163,8 +170,8 @@ export const claudeParser: Parser = {
         // Claude is about to show a permission prompt for this tool.
         const activity = buildActivity(tool_name, tool_input, undefined)
         const request_id = `perm_${randomUUID()}`
-        const out: ParsedEvent[] = [...thoughtEvents, ...resolvePendingPermission(session_id, 'deny')]
-        if (session_id) pendingPermissions.set(session_id, { request_id, tool: tool_name })
+        const out: ParsedEvent[] = [...thoughtEvents, ...resolvePendingPermission(input.scope, session_id, 'deny')]
+        if (session_id) pendingPermissions.set(pendingKey(input.scope, session_id), { request_id, tool: tool_name })
         out.push({
           event: { kind: 'permission.requested', request_id, activity, description: activity.summary || undefined },
           session_id,
@@ -179,7 +186,7 @@ export const claudeParser: Parser = {
         const reason = asString(p.reason)
         return [
           ...thoughtEvents,
-          ...resolvePendingPermission(session_id, 'deny', tool_name),
+          ...resolvePendingPermission(input.scope, session_id, 'deny', tool_name),
           {
             event: {
               kind: 'activity.failed',
@@ -199,7 +206,7 @@ export const claudeParser: Parser = {
         const last = asString(p.last_assistant_message)
         return [
           ...thoughtEvents,
-          ...resolvePendingPermission(session_id, 'deny'),
+          ...resolvePendingPermission(input.scope, session_id, 'deny'),
           {
             event: {
               kind: 'turn.ended',
@@ -220,7 +227,7 @@ export const claudeParser: Parser = {
           ? (p.assistant_text as unknown[]).filter((t): t is string => typeof t === 'string')
           : []
         const last = blocks[blocks.length - 1] || asString(p.last_assistant_message) || undefined
-        const out: ParsedEvent[] = [...resolvePendingPermission(session_id, 'deny')]
+        const out: ParsedEvent[] = [...resolvePendingPermission(input.scope, session_id, 'deny')]
         if (last) {
           out.push({ event: { kind: 'message.assistant', text: last, final: true }, session_id })
         }

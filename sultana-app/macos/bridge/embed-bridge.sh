@@ -5,7 +5,7 @@
 #
 #   Contents/Helpers/sultana-bridge        Node, stripped, signed with
 #                                          sultana-bridge.entitlements
-#   Contents/Resources/bridge/bridge.mjs   the bridge as one file (sultana-app/common/bridge/scripts/bundle.mjs)
+#   Contents/Resources/bridge/bridge.mjs   the bridge as one file (bridge-server/scripts/bundle.mjs)
 #   Contents/Resources/ClaudePlugin/       a marketplace holding only the sultana plugin (sultana-app/common/claude-plugin/)
 #   Contents/Resources/Licenses/           licence texts for all the third-party code:
 #                                          Node, ws, ArduinoJson, TFT_eSPI
@@ -14,7 +14,7 @@
 # fetch-node.sh has downloaded it (install.sh and release.sh do), else the
 # first Node 20+ on PATH, through nvm, or in Homebrew's usual places (Xcode
 # runs build phases with a bare PATH). Its architectures must cover the app's
-# (arm64). sultana-app/common/bridge/ needs `npm install` first.
+# (arm64). bridge-server/ needs `npm install` first.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -59,8 +59,8 @@ if [ "$(node_major "$node")" -lt 20 ]; then
   echo "error: Embed Bridge: $node is older than Node 20." >&2
   exit 1
 fi
-if [ ! -d "$repo/sultana-app/common/bridge/node_modules/esbuild" ]; then
-  echo "error: Embed Bridge: run 'npm install' in sultana-app/common/bridge/ first." >&2
+if [ ! -d "$repo/bridge-server/node_modules/esbuild" ]; then
+  echo "error: Embed Bridge: run 'npm install' in bridge-server/ first." >&2
   exit 1
 fi
 echo "Embedding the bridge with Node $("$node" --version) from $node"
@@ -73,7 +73,7 @@ for arch in $ARCHS; do
   esac
 done
 
-"$node" "$repo/sultana-app/common/bridge/scripts/bundle.mjs" "$resources"
+"$node" "$repo/bridge-server/scripts/bundle.mjs" "$resources"
 rm -rf "$licenses"
 mkdir -p "$licenses"
 mv "$resources/licenses/"* "$licenses/"

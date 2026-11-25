@@ -9,21 +9,21 @@ The bridge has no opinion about presentation: it reports what happened (a
 turn started, a tool ran, a permission prompt opened), never what the face
 should do. That's decided by the consumer.
 
-On a Mac, [the Sultana app](../../macos/README.md#the-built-in-bridge) runs
+On a Mac, [the Sultana app](../sultana-app/macos/README.md#the-built-in-bridge) runs
 a bundled copy of this bridge for you. This page is for running it yourself
 or working on it.
 
 Related docs:
 
-- [`docs/bridge/OBJECT_INTERFACE.md`](../../../docs/bridge/OBJECT_INTERFACE.md):
+- [`docs/bridge/OBJECT_INTERFACE.md`](../docs/bridge/OBJECT_INTERFACE.md):
   the `AgentEvent` vocabulary.
-- [`docs/bridge/HOOK_MAPPING.md`](../../../docs/bridge/HOOK_MAPPING.md): how
+- [`docs/bridge/HOOK_MAPPING.md`](../docs/bridge/HOOK_MAPPING.md): how
   each agent's hooks and tools map onto it.
-- [`docs/bridge/CONTROL.md`](../../../docs/bridge/CONTROL.md): driving the
+- [`docs/bridge/CONTROL.md`](../docs/bridge/CONTROL.md): driving the
   robot without an agent.
-- [`docs/bridge/CURL_RECIPES.md`](../../../docs/bridge/CURL_RECIPES.md):
+- [`docs/bridge/CURL_RECIPES.md`](../docs/bridge/CURL_RECIPES.md):
   curl examples for the HTTP API.
-- [`docs/AGENT_TO_ROBOT_PIPELINE.md`](../../../docs/AGENT_TO_ROBOT_PIPELINE.md):
+- [`docs/AGENT_TO_ROBOT_PIPELINE.md`](../docs/AGENT_TO_ROBOT_PIPELINE.md):
   the whole path from a hook to the face.
 
 ## Source layout
@@ -54,7 +54,7 @@ scripts/
 ## Run the bridge
 
 ```bash
-cd sultana-app/common/bridge
+cd bridge-server
 npm install
 npm run build
 BRIDGE_TOKEN="$(openssl rand -hex 32)" node dist/index.js
@@ -137,7 +137,7 @@ Unless `--managed`, every hook is appended to a turn log under
 each `turn.started`, and the file is renamed as it grows, e.g.
 `claude_2026-11-25_14-03_42i-87s.log` (42 hooks over 87 s). The face
 editor's Logs tab reads and replays these from
-`sultana-app/common/bridge/logs/`, where `npm run dev` puts them.
+`bridge-server/logs/`, where `npm run dev` puts them.
 
 ### The bundle
 
@@ -158,10 +158,10 @@ parses nothing). The body is either:
 
 | Agent | How it posts | Guide |
 |---|---|---|
-| Claude Code | the `sultana` plugin's HTTP hooks ([`../claude-plugin/`](../claude-plugin/README.md)) | [CLAUDE_CODE.md](../../../docs/getting-started/CLAUDE_CODE.md) |
-| Codex CLI | `forwarders/codex-hook-forward.mjs` | [CODEX.md](../../../docs/getting-started/CODEX.md) |
-| Cursor | `forwarders/cursor-hook-forward.mjs` | [CURSOR.md](../../../docs/getting-started/CURSOR.md) |
-| OpenCode | `forwarders/opencode-bridge-plugin.js` | [OPENCODE.md](../../../docs/getting-started/OPENCODE.md) |
+| Claude Code | the `sultana` plugin's HTTP hooks ([`../claude-plugin/`](../sultana-app/common/claude-plugin/README.md)) | [CLAUDE_CODE.md](../docs/getting-started/CLAUDE_CODE.md) |
+| Codex CLI | `forwarders/codex-hook-forward.mjs` | [CODEX.md](../docs/getting-started/CODEX.md) |
+| Cursor | `forwarders/cursor-hook-forward.mjs` | [CURSOR.md](../docs/getting-started/CURSOR.md) |
+| OpenCode | `forwarders/opencode-bridge-plugin.js` | [OPENCODE.md](../docs/getting-started/OPENCODE.md) |
 
 Claude Code's hooks don't carry the text Claude writes between tool calls.
 For `/hooks/claude`, the bridge reads it from the session transcript
@@ -209,7 +209,7 @@ Request bodies are limited to 16 MB.
 These send one frame to every WebSocket client and do nothing else in the
 bridge. They are the only way to send verb and emotion commands: the
 WebSocket rejects them from clients ([below](#client--server)). What the
-robot does with each is in [`docs/bridge/CONTROL.md`](../../../docs/bridge/CONTROL.md).
+robot does with each is in [`docs/bridge/CONTROL.md`](../docs/bridge/CONTROL.md).
 
 | Path | Body | Frame broadcast |
 |---|---|---|
@@ -324,7 +324,7 @@ Known bugs:
 1. Start a bridge on a spare port (the Sultana app's bridge usually holds
    8787):
    ```bash
-   cd sultana-app/common/bridge
+   cd bridge-server
    npm run build
    BRIDGE_TOKEN=test node dist/index.js --port 8797
    ```
@@ -334,7 +334,7 @@ Known bugs:
    tail -f /tmp/smoke.jsonl     # in another terminal
    ```
    or open the face editor's Bridge control page
-   ([`face-editor/README.md`](../../../face-editor/README.md), `npm run dev`,
+   ([`face-editor/README.md`](../face-editor/README.md), `npm run dev`,
    http://localhost:3999/control) with `NEXT_PUBLIC_BRIDGE_TOKEN=test`, and
    set its bridge address to port 8797.
 3. Fire a hook (no token needed from this machine):

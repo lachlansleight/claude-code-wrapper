@@ -25,7 +25,7 @@ that same firmware code so its face matches the robot's.
 | Put Sultana on your Mac | [`docs/INSTALL.md`](docs/INSTALL.md) |
 | Hook up Claude Code | [`docs/getting-started/CLAUDE_CODE.md`](docs/getting-started/CLAUDE_CODE.md) |
 | Hook up Codex, Cursor or OpenCode | [`docs/getting-started/`](docs/README.md#other-agents) |
-| Run the bridge on its own, or use its API | [`sultana-app/common/bridge/README.md`](sultana-app/common/bridge/README.md) |
+| Run the bridge on its own, or use its API | [`bridge-server/README.md`](bridge-server/README.md) |
 | Build or flash the robot | [`robot/README.md`](robot/README.md) |
 | Change how the face looks and moves | [`face-editor/README.md`](face-editor/README.md) |
 | Understand the whole pipeline | [`docs/AGENT_TO_ROBOT_PIPELINE.md`](docs/AGENT_TO_ROBOT_PIPELINE.md) |
@@ -35,7 +35,8 @@ that same firmware code so its face matches the robot's.
 
 | Folder | What it is |
 |---|---|
-| [`sultana-app/`](sultana-app/README.md) | The desktop app and what it bundles: [`macos/`](sultana-app/macos/README.md) (the Mac app), [`common/bridge/`](sultana-app/common/bridge/README.md) (the bridge and the agents' hook forwarders), [`common/claude-plugin/`](sultana-app/common/claude-plugin/README.md) (the Claude Code plugin) |
+| [`sultana-app/`](sultana-app/README.md) | The desktop app and what it bundles: [`macos/`](sultana-app/macos/README.md) (the Mac app), [`common/claude-plugin/`](sultana-app/common/claude-plugin/README.md) (the Claude Code plugin) |
+| [`bridge-server/`](bridge-server/README.md) | The bridge: a Node service that takes hooks from coding agents and broadcasts them as events over WebSocket. The app bundles it; it also runs on its own and as the hosted server. Holds the agents' hook forwarders |
 | [`robot/`](robot/README.md) | The physical robot: firmware for the next body ([`sultana-bot-v4/`](robot/sultana-bot-v4/README.md), the primary target) and the current one ([`sultana-bot-v3/`](robot/sultana-bot-v3/README.md)), and the body's [CAD](robot/cad/README.md) |
 | [`face-editor/`](face-editor/README.md) | Web app for designing the face's emotions and verbs; generates the firmware's face data. Its `/control` page drives the robot through the bridge. |
 | [`docs/`](docs/README.md) | Everything else: install, agent setup, the bridge's event vocabulary, how the firmware works, the [roadmap](docs/ROADMAP.md), and archived plans |

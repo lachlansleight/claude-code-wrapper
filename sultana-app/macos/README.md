@@ -24,7 +24,7 @@ Node.js 20+ with the bridge's packages installed, because the build embeds
 the bridge:
 
 ```bash
-cd sultana-app/common/bridge && npm install
+cd bridge-server && npm install
 ```
 
 ```bash
@@ -38,7 +38,7 @@ xcodebuild -project sultana-app/macos/SultanaDock.xcodeproj -scheme Sultana -con
 ```
 
 The "Embed Bridge and Plugin" build phase (`bridge/embed-bridge.sh`) bundles
-the bridge from `sultana-app/common/bridge/src/` and copies in a Node runtime to run it. That
+the bridge from `bridge-server/src/` and copies in a Node runtime to run it. That
 runtime is the Node release pinned in `bridge/node.env` (24.22.1 LTS, with
 its SHA-256), which `bridge/fetch-node.sh` downloads from nodejs.org and
 verifies; `install.sh` and `release.sh` run it. Before the first download,
@@ -198,7 +198,7 @@ values, and says when a robot connects.
 ### Bridge
 
 - **Use:** *Built-in bridge* (the default) or *External bridge*. Choose
-  External to run a bridge yourself (`node sultana-app/common/bridge/dist/index.js`), here or on
+  External to run a bridge yourself (`node bridge-server/dist/index.js`), here or on
   another computer. If you had set the app up for a bridge at another
   address or port before the built-in one existed, it stays on External.
 - **Bridge URL** (built in): where the bridge listens and the plugin's hooks
@@ -209,7 +209,7 @@ values, and says when a robot connects.
 - **Built in ▸ Show Log:** opens the bridge's log in Console.
 - **External ▸ Host, Port, Token:** where your bridge is. "Import from
   .env…" reads `BRIDGE_TOKEN`, `BRIDGE_PORT` and `BRIDGE_HOST` from the
-  bridge's `.env` (for example `sultana-app/common/bridge/src/.env`); a `0.0.0.0` bind address
+  bridge's `.env` (for example `bridge-server/src/.env`); a `0.0.0.0` bind address
   becomes `127.0.0.1`. The token is stored in the login Keychain.
 
 ### The rest
@@ -242,7 +242,7 @@ Replay Log and Settings.
 ## The built-in bridge
 
 The app embeds the bridge (`Contents/Resources/bridge/bridge.mjs`, the
-TypeScript bridge from `sultana-app/common/bridge/` bundled into one file) and a Node runtime
+TypeScript bridge from `bridge-server/` bundled into one file) and a Node runtime
 to run it (`Contents/Helpers/sultana-bridge`), and starts it as a child
 process (`BuiltInBridge.swift`):
 
@@ -363,7 +363,7 @@ display link ──► engine.tick ──pixels changed──► Dock tile (≤ 
 ## Replaying a recording
 
 Dock menu or app menu ▸ **Replay Log…** plays a bridge recording (JSONL from
-`sultana-app/common/bridge/scripts/record-ws.mjs`, such as `robot/sultana-bot-v4/host/fixtures/claude-turn.jsonl`)
+`bridge-server/scripts/record-ws.mjs`, such as `robot/sultana-bot-v4/host/fixtures/claude-turn.jsonl`)
 in real time instead of the live bridge, bounces included. When it ends, the
 app reconnects to the bridge.
 
@@ -431,7 +431,7 @@ noisy. The code streams are the worst case: the firmware renders them at
 - The app's Swift sources live in `SultanaDock/`, a synchronized folder:
   new files there are picked up without editing the project.
 - `bridge/` holds the Embed Bridge and Plugin build phase's script and the
-  runtime's entitlements. The phase reads `sultana-app/common/bridge/` and Node from outside the project,
+  runtime's entitlements. The phase reads `bridge-server/` and Node from outside the project,
   so the app target has user script sandboxing off.
 - The icon art (squircle on Apple's 1024 grid, the screen's size and crop,
   shadow) lives in `SultanaDock/IconArt.swift`, shared by the live

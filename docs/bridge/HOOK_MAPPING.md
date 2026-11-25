@@ -5,9 +5,9 @@ vocabulary ([`OBJECT_INTERFACE.md`](OBJECT_INTERFACE.md)). This is the one
 place the per-agent mapping is written down.
 
 Source of truth: the parsers in
-[`sultana-app/common/bridge/src/adapters/`](../../sultana-app/common/bridge/src/adapters/)
+[`bridge-server/src/adapters/`](../../bridge-server/src/adapters/)
 and the tool table in
-[`activity-classify.ts`](../../sultana-app/common/bridge/src/activity-classify.ts).
+[`activity-classify.ts`](../../bridge-server/src/activity-classify.ts).
 
 A hook arrives at `POST /hooks/<agent>` and the agent name picks the
 parser: `claude`, `codex`, `cursor`, `opencode`, or `simulator` (which
@@ -29,7 +29,7 @@ Claude's hooks don't include the text Claude writes between tool calls. For
 raw hooks, the bridge reads it from the session transcript
 (`transcript_path`) on `PostToolUse` and `Stop`, and attaches the assistant
 text blocks written since its last read as `assistant_text`
-([`transcript.ts`](../../sultana-app/common/bridge/src/transcript.ts)). That
+([`transcript.ts`](../../bridge-server/src/transcript.ts)). That
 needs the bridge on the same machine as Claude Code; the forwarder does the
 same on Claude's side. Any hook except `Stop` that carries `assistant_text`
 emits one `thinking` per block before its own events.
@@ -125,7 +125,7 @@ nothing in the tool's input.
 | any other hook | `unknown` | Default fallback |
 
 The OpenCode plugin in this repo
-([`opencode-bridge-plugin.js`](../../sultana-app/common/bridge/forwarders/opencode-bridge-plugin.js))
+([`opencode-bridge-plugin.js`](../../bridge-server/forwarders/opencode-bridge-plugin.js))
 forwards only `session.created`, `session.deleted`, `session.idle`,
 `tool.execute.before`, `tool.execute.after`, `permission.asked`,
 `permission.replied`, and `message.updated` for user messages (once per
@@ -162,7 +162,7 @@ Cursor's `ask_question` and `fetch_rules` never become activities (see
 [Cursor](#cursor)).
 
 `ActivityRef.summary` comes from
-[`activity-summary.ts`](../../sultana-app/common/bridge/src/activity-summary.ts),
+[`activity-summary.ts`](../../bridge-server/src/activity-summary.ts),
 keyed by tool name: the basename of the file for file tools
 (`file_path`, `notebook_path`, `path`, `target_file`), the `command` for
 shells, the `pattern` or `query` for searches, the URL's host for fetches,
