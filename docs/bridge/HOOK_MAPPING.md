@@ -4,7 +4,7 @@ This document describes how adapter-specific hooks/events map to the shared `Age
 
 Scope:
 - Adapters: `claude`, `codex`, `cursor`, `opencode`
-- Source of truth: `plugin/src/adapters/*.ts` and `plugin/src/activity-classify.ts`
+- Source of truth: `sultana-app/common/bridge/src/adapters/*.ts` and `sultana-app/common/bridge/src/activity-classify.ts`
 
 ## SPECIFIC -> GENERIC
 
@@ -16,7 +16,7 @@ itself in `hook_event_name`), or `{ hook_type, payload }` from the legacy
 forwarder. For raw hooks the bridge reads mid-turn assistant text from the
 session transcript (`transcript_path`) itself on `PostToolUse` and `Stop`,
 attaching it as `assistant_text` the way the forwarder did
-(`plugin/src/transcript.ts`). That needs the bridge on the same machine as
+(`sultana-app/common/bridge/src/transcript.ts`). That needs the bridge on the same machine as
 Claude Code.
 
 | Claude hook | Generic event(s) emitted | Notes |

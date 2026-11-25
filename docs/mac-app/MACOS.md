@@ -231,7 +231,7 @@ considered"):
 | Always on top | `win.setAlwaysOnTop(true, 'floating')`, `win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })` |
 | Aspect lock | `win.setAspectRatio(1)` |
 | Pet window | `new BrowserWindow({ transparent: true, frame: false })` |
-| Bridge in-process | Possible: import `plugin/dist` into the main process |
+| Bridge in-process | Possible: import `sultana-app/common/bridge/dist` into the main process |
 
 ---
 

@@ -23,7 +23,7 @@ of the whole system; the per-layer docs go deeper on each stage.
                                                   WS frame
                                                        │
                                           ┌────────────▼──────────────┐
-                                          │   ESP32-S3 (sultana-bot-v3/)    │
+                                          │   ESP32-S3 (robot/sultana-bot-v3/)    │
                                           │                           │
                                           │  BridgeClient   ──► EventRouter::onBridgeMessage
                                           │                              │
@@ -59,7 +59,7 @@ that can fire a hook can drive the robot.
 
 | Agent       | Hook mechanism                          | Wiring                                   |
 |-------------|-----------------------------------------|------------------------------------------|
-| Claude Code | Plugin in `plugin/`, registered via `plugin/hooks/hooks.json` | installed via Claude Code's plugin marketplace |
+| Claude Code | Plugin in `sultana-app/common/bridge/`, registered via `sultana-app/common/bridge/hooks/hooks.json` | installed via Claude Code's plugin marketplace |
 | Codex CLI   | `~/.codex/hooks.json` — `command` per event | manual setup, see `docs/getting-started/CODEX.md` |
 | Cursor 1.7+ | `~/.cursor/hooks.json` — `command` per event | manual setup, see `docs/getting-started/CURSOR.md` |
 | OpenCode    | JS plugin in `~/.config/opencode/plugins/` | `helpers/opencode-bridge-plugin.js` |
@@ -87,8 +87,8 @@ agent's turn.
 
 ## Stage 3 — Bridge parses the hook into an AgentEvent
 
-`plugin/src/http.ts` receives the POST. The agent name in the URL
-selects a parser from `plugin/src/adapters/`:
+`sultana-app/common/bridge/src/http.ts` receives the POST. The agent name in the URL
+selects a parser from `sultana-app/common/bridge/src/adapters/`:
 
 ```
 http.ts  →  getParser(agent).parse({ hook_type, payload })  →  ParsedEvent[]
@@ -97,7 +97,7 @@ http.ts  →  getParser(agent).parse({ hook_type, payload })  →  ParsedEvent[]
 Each parser is a thin translation layer that turns the agent-native hook
 into zero, one, or several entries from a single shared vocabulary —
 the **AgentEvent** discriminated union defined in
-`plugin/src/agent-event.ts`. Kinds include:
+`sultana-app/common/bridge/src/agent-event.ts`. Kinds include:
 
 ```
 session.started / session.ended
@@ -115,7 +115,7 @@ unknown
 
 Tool calls collapse onto a small `ActivityKind` enum
 (`file.read`, `file.write`, `shell.exec`, `search.code`, `web.fetch`,
-`mcp.call`, …) via `plugin/src/activity-classify.ts`. A
+`mcp.call`, …) via `sultana-app/common/bridge/src/activity-classify.ts`. A
 `PreToolUse{ tool_name: "Read" }` from Claude and a
 `tool.execute.before{ tool: "read" }` from OpenCode both become the same
 `{ kind: 'activity.started', activity: { kind: 'file.read', tool: ..., summary: ... } }`.
@@ -138,7 +138,7 @@ http.ts wraps each ParsedEvent into an `AgentEventEnvelope`:
 }
 ```
 
-…and emits it on the in-process bus (`plugin/src/bus.ts`). Three
+…and emits it on the in-process bus (`sultana-app/common/bridge/src/bus.ts`). Three
 subscribers are attached at startup:
 
 - **`ws.ts`** — broadcasts the envelope verbatim to every connected
@@ -171,7 +171,7 @@ Clients can also send messages **back** to the bridge:
 
 ## Stage 6 — Firmware routes messages and updates behaviour
 
-`sultana-bot-v3/src/bridge/BridgeClient.cpp` is a thin wrapper over Markus Sattler's
+`robot/sultana-bot-v3/src/bridge/BridgeClient.cpp` is a thin wrapper over Markus Sattler's
 WebSocketsClient — auto-reconnect, 15 s heartbeat, polls the bridge for
 the active session list every 5 s while no session is latched. Every
 text frame is parsed into an `ArduinoJson::JsonDocument` and handed to
@@ -208,13 +208,13 @@ That single effective expression drives **both** motion and face rendering.
 
 Two output systems consume the same effective `Face::Expression`:
 
-- **`MotionBehaviors`** (`sultana-bot-v3/src/hal/MotionBehaviors.cpp`) drives the
+- **`MotionBehaviors`** (`robot/sultana-bot-v3/src/hal/MotionBehaviors.cpp`) drives the
   base arm sweep from `Face::effectiveFaceParams()` (`arm_min_deg`,
   `arm_max_deg`, `arm_period_ms`, `arm_interval_ms`). Higher `Motion` layers
   (hold/jog/waggle) still exist for bridge tests. Body bob tracks
   `Motion::currentOffsetDeg()`, not arm period.
 
-- **`Face::FrameController`** (`sultana-bot-v3/src/face/FrameController.cpp`) picks a
+- **`Face::FrameController`** (`robot/sultana-bot-v3/src/face/FrameController.cpp`) picks a
   target `FaceParams` row for the current expression, tweens between rows, and
   layers procedural modulators (blink, gaze, breath, body-bob, thinking
   tilt-flip). It dispatches to `Scene` (face mode) or `TextScene` (text mode),

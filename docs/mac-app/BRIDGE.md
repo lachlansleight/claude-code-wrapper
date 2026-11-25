@@ -17,19 +17,19 @@ can run at the same time.
 > **Note (phase 2 of [`docs/sultana/PLAN.md`](../sultana/PLAN.md)):** the
 > app now runs its own bridge by default, so "start the bridge" below
 > applies to Settings ▸ Use ▸ External bridge. See
-> [`sultana-dock/README.md`](../../sultana-dock/README.md#the-built-in-bridge).
+> [`sultana-app/macos/README.md`](../../sultana-app/macos/README.md#the-built-in-bridge).
 
 ---
 
 ## Connecting
 
-- **Start the bridge:** `node plugin/dist/index.js`. Config comes from env vars
+- **Start the bridge:** `node sultana-app/common/bridge/dist/index.js`. Config comes from env vars
   or `.env`:
   - `BRIDGE_TOKEN` (required);
   - `BRIDGE_PORT` (default `8787`);
   - `BRIDGE_HOST` (default `127.0.0.1`).
 - **Address:** `ws://<host>:<port>/ws`. Any other path is rejected.
-- **Auth** (`plugin/src/auth.ts`): any one of these:
+- **Auth** (`sultana-app/common/bridge/src/auth.ts`): any one of these:
   - `Authorization: Bearer <token>`;
   - `X-Bridge-Token: <token>`;
   - `?token=<token>` in the URL.
@@ -43,7 +43,7 @@ can run at the same time.
   {"type":"hello","client_id":"ws_…","server_version":"0.3.0"}
   {"type":"active_sessions","session_ids":["…", "…"]}
   ```
-- **Messages the client can send** (`plugin/src/ws.ts`):
+- **Messages the client can send** (`sultana-app/common/bridge/src/ws.ts`):
 
   | Message | Purpose |
   |---|---|
@@ -51,7 +51,7 @@ can run at the same time.
   | `{"type":"request_sessions"}` | Server replies with `active_sessions`. |
   | `emit_agent_event`, `config_change`, `setColor`, `set_servo_position`, `send_message`, `permission_verdict` | Not needed for the app |
 
-- **The robot's connection settings** (`sultana-bot-v3/src/bridge/BridgeClient.cpp`):
+- **The robot's connection settings** (`robot/sultana-bot-v3/src/bridge/BridgeClient.cpp`):
   ping every 15 s, 3 s timeout, disconnect after 2 failures, reconnect after
   2 s. Copy these, or use a normal backoff.
 - **Mac side:** `URLSessionWebSocketTask` covers all of this. Keep host and port
@@ -61,7 +61,7 @@ can run at the same time.
 
 | `type` | Shape | Use |
 |---|---|---|
-| `agent_event` | `{type, agent, ts, session_id?, turn_id?, event: {kind, …}}` (`AgentEventEnvelope`, `plugin/src/agent-event.ts`) | The main input. Feed it to the behaviour layer. |
+| `agent_event` | `{type, agent, ts, session_id?, turn_id?, event: {kind, …}}` (`AgentEventEnvelope`, `sultana-app/common/bridge/src/agent-event.ts`) | The main input. Feed it to the behaviour layer. |
 | `active_sessions` | `{type, session_ids: string[]}` | Session latch (see `ENGINE.md` §2.6). Sent on connect and whenever the list changes. |
 | Raw commands: `startVerb`, `clearVerb`, `setOverlay`, `emotion.command`, `modifyValence`, `modifyArousal`, `setValence`, `setArousal`, `setHeldValenceTarget`, `releaseHeldValenceTarget` | Sent by the `/api/raw/*` HTTP routes, which the editor's robot buttons use | The robot obeys these (`EventRouter.cpp` `dispatchRawCommand`). For full fidelity the app should too, so the editor can drive both. |
 | `setColor`, `config_change`, `set_servo_position` | Robot hardware control | Optional: palette in preferences; display mode is not needed; servo hold could move the window's arms |
@@ -93,7 +93,7 @@ Full reference: `docs/bridge/OBJECT_INTERFACE.md`. Per-agent mapping:
      was scraped;
   2. `{kind:"turn.ended", cause:"completed", last_assistant_text}`.
 
-  See `plugin/src/adapters/claude.ts`, `case 'Stop'`.
+  See `sultana-app/common/bridge/src/adapters/claude.ts`, `case 'Stop'`.
 - The Codex, Cursor and OpenCode adapters also produce `turn.ended`.
 - **Check every session, not just the latched one.** The robot's latch
   (`ENGINE.md` §2.6) drops events from sessions it isn't showing. If session A
@@ -127,7 +127,7 @@ These affect the robot today. For now, copy them as-is.
 
 ### Claude hooks that become `unknown`
 
-`plugin/hooks/hooks.json` registers many hooks, but `claude.ts` only handles:
+`sultana-app/common/bridge/hooks/hooks.json` registers many hooks, but `claude.ts` only handles:
 `SessionStart`, `SessionEnd`, `UserPromptSubmit`, `PreToolUse`,
 `PostToolUse`, `Stop`, `SubagentStop`, `PreCompact`, `Notification`.
 Everything else becomes `{kind:"unknown"}`. The ones that matter for the face:
@@ -148,7 +148,7 @@ first fix later.
 ### Stale sessions
 
 The bridge forgets a session 10 minutes after its last event
-(`SESSION_STALE_MS`, `plugin/src/state.ts`). `active_sessions` lists sessions
+(`SESSION_STALE_MS`, `sultana-app/common/bridge/src/state.ts`). `active_sessions` lists sessions
 in the order the bridge first saw them, so `ids[0]`, which the robot latches
 when idle, may be an old session.
 

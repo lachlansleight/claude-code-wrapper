@@ -141,12 +141,12 @@ Order of operations:
    pair feels reasonable.
 6. **Re-author presets** in the simulator until they look right.
 7. **Port to firmware** (lockstep with re-authored values):
-   - `sultana-bot-v3/src/face/SceneTypes.h` — `FaceParams` field swap.
-   - `sultana-bot-v3/src/face/FaceRenderer.cpp` — `arcParams` helper +
+   - `robot/sultana-bot-v3/src/face/SceneTypes.h` — `FaceParams` field swap.
+   - `robot/sultana-bot-v3/src/face/FaceRenderer.cpp` — `arcParams` helper +
      callers in `drawMouth` / `drawEye` / `drawEdgeStroke`.
-   - `sultana-bot-v3/src/face/FrameController.cpp` — `kBaseTargets` table
+   - `robot/sultana-bot-v3/src/face/FrameController.cpp` — `kBaseTargets` table
      + `blendFaceParams` field list.
-   - `sultana-bot-v3/src/behaviour/EmotionBlend.cpp` — field enumeration.
+   - `robot/sultana-bot-v3/src/behaviour/EmotionBlend.cpp` — field enumeration.
 8. **Docs**: `docs/firmware/DISPLAY_AND_FACE.md` model description.
 
 `robot_v2/*` stays on the old model — out of scope.

@@ -127,5 +127,5 @@ If nothing arrives:
   of that.
 - Codex's `tool_name` values (`Bash`, `apply_patch`, `Subagent`,
   `mcp__*`) are classified into `ActivityKind` by
-  `plugin/src/activity-classify.ts` — add new ids there if Codex
+  `sultana-app/common/bridge/src/activity-classify.ts` — add new ids there if Codex
   introduces a tool the bridge can't classify yet.

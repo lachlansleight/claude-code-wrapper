@@ -1,5 +1,5 @@
 /**
- * Port of sultana-bot-v3/src/face/FaceRenderer.cpp — keep math 1:1 with firmware.
+ * Port of robot/sultana-bot-v3/src/face/FaceRenderer.cpp — keep math 1:1 with firmware.
  * Ported from control/scripts/face-v3.js
  */
 

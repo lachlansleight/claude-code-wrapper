@@ -1,5 +1,5 @@
 /**
- * Emotion-arm sweep — mirrors `sultana-bot-v3/src/hal/Motion.cpp` emotion layer and
+ * Emotion-arm sweep — mirrors `robot/sultana-bot-v3/src/hal/Motion.cpp` emotion layer and
  * `MotionBehaviors::tick` period/interval scaling.
  */
 

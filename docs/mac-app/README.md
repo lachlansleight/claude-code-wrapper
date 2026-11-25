@@ -1,8 +1,8 @@
 # The Sultana app (Mac)
 
 **Status:** Phase 1 (the host build of the firmware core,
-[`sultana-bot-v3/host/`](../../sultana-bot-v3/host/README.md)), Phase 2 (the Dock app,
-[`sultana-dock/`](../../sultana-dock/README.md)) and Phase 3 (the robot
+[`robot/sultana-bot-v3/host/`](../../robot/sultana-bot-v3/host/README.md)), Phase 2 (the Dock app,
+[`sultana-app/macos/`](../../sultana-app/macos/README.md)) and Phase 3 (the robot
 window) are done, and so is Phase 4 (bridge and firmware behaviour fixes). The finalised plan is
 [`PLAN.md`](PLAN.md); start there.
 **History:** the technical discovery was written 2026-10-24 against commit

@@ -1,6 +1,6 @@
-# Firmware behaviour (`sultana-bot-v3/`)
+# Firmware behaviour (`robot/sultana-bot-v3/`)
 
-This document describes the **behaviour layer** of the `sultana-bot-v3/` firmware:
+This document describes the **behaviour layer** of the `robot/sultana-bot-v3/` firmware:
 how incoming inputs (agent lifecycle events and raw control commands) are
 mapped into robot “behaviour state”, and how that state is composed into a
 single **effective expression** that drives both the face and motion.
@@ -9,9 +9,9 @@ single **effective expression** that drives both the face and motion.
 
 `sultana-bot-v3` splits behaviour into two independent systems:
 
-- **`VerbSystem`** (`sultana-bot-v3/src/behaviour/VerbSystem.*`): discrete “what it’s doing”
+- **`VerbSystem`** (`robot/sultana-bot-v3/src/behaviour/VerbSystem.*`): discrete “what it’s doing”
   (thinking/reading/writing/executing/…); plus one-shot overlays.
-- **`EmotionSystem`** (`sultana-bot-v3/src/behaviour/EmotionSystem.*`): continuous mood in
+- **`EmotionSystem`** (`robot/sultana-bot-v3/src/behaviour/EmotionSystem.*`): continuous mood in
   valence/activation, with decay, snapping, and optional held targets.
 
 `app/EventRouter` is the composition root for behaviour: it is the only place
@@ -32,7 +32,7 @@ in `Face::SceneContext.effective_expression`.
 ## Semantic agent-event mapping
 
 The bridge emits semantic lifecycle events (`agent_event`). The firmware maps a
-minimal subset into behaviour writes in `sultana-bot-v3/src/app/EventRouter.cpp`:
+minimal subset into behaviour writes in `robot/sultana-bot-v3/src/app/EventRouter.cpp`:
 
 - `session.started` → Waking overlay (1.5 s) + set valence/arousal to +0.6
 - `session.ended` → set Sleeping

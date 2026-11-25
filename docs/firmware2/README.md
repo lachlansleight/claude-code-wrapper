@@ -1,7 +1,7 @@
 # sultana-bot-v3 firmware documentation
 
 This folder documents the current state of the ESP32-S3 firmware in
-[`sultana-bot-v3/`](../../sultana-bot-v3/). The older `docs/firmware/` was written for an
+[`robot/sultana-bot-v3/`](../../robot/sultana-bot-v3/). The older `docs/firmware/` was written for an
 earlier shape of the codebase and is being retired.
 
 Read in order:

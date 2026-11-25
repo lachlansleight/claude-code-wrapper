@@ -1,7 +1,7 @@
 # Bridge client, agent events, and event routing
 
 The firmware is the consumer of an agent-agnostic WebSocket protocol
-served by the Node bridge in [`plugin/`](../../plugin/). This doc
+served by the Node bridge in [`sultana-app/common/bridge/`](../../sultana-app/common/bridge/). This doc
 describes the firmware-side pipeline: how frames arrive, get parsed
 into structured state, and drive the verb and emotion systems. The
 bridge end of the protocol is documented in

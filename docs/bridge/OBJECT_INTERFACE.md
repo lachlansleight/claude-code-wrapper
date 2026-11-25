@@ -378,14 +378,14 @@ write the parser).
 The bridge emits a single typed WebSocket frame: `agent_event`,
 matching the `AgentEventEnvelope` shape above. The earlier `hook_event`
 and `state_event` frames have been removed. Personality derivation
-lives in consumers (the firmware in `sultana-bot-v3/`), not the bridge.
+lives in consumers (the firmware in `robot/sultana-bot-v3/`), not the bridge.
 
 Implemented by:
 
-- `plugin/src/agent-event.ts` — type vocabulary
-- `plugin/src/activity-classify.ts` — tool name → `ActivityKind`
-- `plugin/src/activity-summary.ts` — `ActivityRef.summary` builder
-- `plugin/src/adapters/{claude,codex,cursor,opencode}.ts` — per-agent
+- `sultana-app/common/bridge/src/agent-event.ts` — type vocabulary
+- `sultana-app/common/bridge/src/activity-classify.ts` — tool name → `ActivityKind`
+- `sultana-app/common/bridge/src/activity-summary.ts` — `ActivityRef.summary` builder
+- `sultana-app/common/bridge/src/adapters/{claude,codex,cursor,opencode}.ts` — per-agent
   parsers returning `ParsedEvent[]`
-- `plugin/src/http.ts` / `ws.ts` — wraps each parsed event in an
+- `sultana-app/common/bridge/src/http.ts` / `ws.ts` — wraps each parsed event in an
   envelope and broadcasts

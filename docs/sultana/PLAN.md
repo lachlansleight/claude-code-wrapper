@@ -30,7 +30,7 @@ must be portable: the bridge, the plugin and the firmware core.
 | Auth for hooks | The bridge accepts hook POSTs **from this machine without a token**, if they are JSON and carry no `Origin` header (so web pages can't forge them). Everything from the network still needs the token | HTTP hook headers can only use allow-listed environment variables, which would bring the shell setup back |
 | Mid-turn text | The **bridge** reads new assistant text from the transcript (`transcript_path` is in every payload), as the forwarder did | Claude's hooks don't carry it; the receiving end runs on the same machine |
 | Port | Fixed at **8787** | The plugin's URLs can't be configured per user; the robot and face editor already use 8787 |
-| Plugin home | A new tiny `sultana-plugin/` folder, listed in this repo's marketplace (`.claude-plugin/marketplace.json`, marketplace name `sultana`) | The old plugin pointed at all of `plugin/`, 512 MB with logs; installing copies the folder |
+| Plugin home | A new tiny `sultana-app/common/claude-plugin/` folder, listed in this repo's marketplace (`.claude-plugin/marketplace.json`, marketplace name `sultana`) | The old plugin pointed at all of `sultana-app/common/bridge/`, 512 MB with logs; installing copies the folder |
 | Installing the plugin | The app runs `claude plugin marketplace add` and `claude plugin install`; copyable commands as a fallback | Both run without prompts |
 | Standalone bridge | Stays, for Linux/Windows, robot-only setups and development. It accepts both the new raw hooks and the old forwarder's wrapped ones | Same code as the bundled one |
 
@@ -47,25 +47,25 @@ Claude Code ── HTTP hooks (+ curl for SessionStart) ──► bridge (TypeSc
 ```
 
 On the Mac the bridge is a sidecar inside the Sultana app. Elsewhere it runs on
-its own (`node plugin/dist/index.js`) or inside a future frontend.
+its own (`node sultana-app/common/bridge/dist/index.js`) or inside a future frontend.
 
 ```
 Sultana.app/Contents/
   MacOS/Sultana                     the app
   Helpers/sultana-bridge            Node, stripped, hardened runtime + JIT entitlements
-  Resources/bridge/bridge.mjs       the bridge and ws, one file (plugin/scripts/bundle.mjs)
+  Resources/bridge/bridge.mjs       the bridge and ws, one file (sultana-app/common/bridge/scripts/bundle.mjs)
   Resources/bridge/licenses/        Node's and ws's licences
 ```
 
 The app runs `sultana-bridge bridge.mjs --managed --host 127.0.0.1 --port
 8787` with `BRIDGE_TOKEN` as its only setting and holds the child's stdin
-open; see [`sultana-dock/README.md`](../../sultana-dock/README.md#the-built-in-bridge).
+open; see [`sultana-app/macos/README.md`](../../sultana-app/macos/README.md#the-built-in-bridge).
 
 ## Phases
 
 ### Phase 1: plugin and hook path (this branch)
 
-1. `sultana-plugin/`: `plugin.json` and `hooks/hooks.json` with HTTP hooks for
+1. `sultana-app/common/claude-plugin/`: `plugin.json` and `hooks/hooks.json` with HTTP hooks for
    the hooks the Claude adapter handles, a short timeout, and a background
    `curl` command for `SessionStart` (no quotes, so it works in Windows'
    shell too).
@@ -115,8 +115,8 @@ bridge exactly as the old forwarder did, mid-turn text included, with no
 
 - **Runtime: Node plus a bundled file, not a single executable.** esbuild
   bundles the bridge and `ws` into one 206 KB ES module
-  (`npm run bundle` in `plugin/`). The Xcode build phase "Embed Bridge and Plugin"
-  (`sultana-dock/bridge/embed-bridge.sh`) puts it in the app with a copy of
+  (`npm run bundle` in `sultana-app/common/bridge/`). The Xcode build phase "Embed Bridge and Plugin"
+  (`sultana-app/macos/bridge/embed-bridge.sh`) puts it in the app with a copy of
   the build machine's Node, stripped of local symbols, hardened, and signed
   with `allow-jit` and `allow-unsigned-executable-memory`. Without those two
   entitlements Node dies at launch under hardened runtime (checked: exit
@@ -241,7 +241,7 @@ the app.
 a free Personal Team, which can't make Developer ID certificates or notarise;
 the paid teams on this Mac belong to companies. Until there's an individual
 Developer Program membership, releases are made with
-`SULTANA_IDENTITY=- sultana-dock/release.sh`: signed ad hoc, not notarised.
+`SULTANA_IDENTITY=- sultana-app/macos/release.sh`: signed ad hoc, not notarised.
 People open them once through Privacy & Security ▸ Open Anyway
 ([`docs/INSTALL.md`](../INSTALL.md)). The app clears the download's
 quarantine flag from its own bridge helper before running it. Otherwise
@@ -252,9 +252,9 @@ notarising later needs no changes to the app or the script.
   rather than about twice that, and the app itself is arm64 only, so an
   Intel Mac refuses to open it rather than running without a bridge.
 - **Node:** 24.22.1 LTS, pinned with its SHA-256 in
-  `sultana-dock/bridge/node.env`. `bridge/fetch-node.sh` downloads and
+  `sultana-app/macos/bridge/node.env`. `bridge/fetch-node.sh` downloads and
   verifies it from nodejs.org.
-- **`sultana-dock/release.sh`:**
+- **`sultana-app/macos/release.sh`:**
   - Developer ID signing with hardened runtime and timestamps;
   - notarise and staple the app;
   - a DMG (app plus an Applications link) that is itself signed, notarised
@@ -289,6 +289,6 @@ sweep; listing in Anthropic's plugin directory.
 
 | Question | Default |
 |---|---|
-| Plugin `version`: pin releases, or update on every commit to `sultana-plugin/` | No version while developing; pin when shipping |
+| Plugin `version`: pin releases, or update on every commit to `sultana-app/common/claude-plugin/` | No version while developing; pin when shipping |
 | Turn logs in the built-in bridge | Off; hidden `bridgeTurnLogs` default (phase 2) |
 | Codex, Cursor, OpenCode | Keep their existing forwarders for now |

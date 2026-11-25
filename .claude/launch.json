@@ -4,7 +4,7 @@
     {
       "name": "cad-viewer",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["--yes", "http-server", "cad/viewer", "-p", "8765", "-a", "127.0.0.1", "-c-1"],
+      "runtimeArgs": ["--yes", "http-server", "robot/cad/viewer", "-p", "8765", "-a", "127.0.0.1", "-c-1"],
       "port": 8765
     }
   ]

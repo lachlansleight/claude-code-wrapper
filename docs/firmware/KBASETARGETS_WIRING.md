@@ -2,20 +2,20 @@
 
 **Authoritative numeric tables** (editor-export target) live in:
 
-- **`sultana-bot-v3/src/face/FACE_CONFIG_DATA.h`** — `namespace FaceConfig`: `kEmotionPoints`,
+- **`robot/sultana-bot-v3/src/face/FACE_CONFIG_DATA.h`** — `namespace FaceConfig`: `kEmotionPoints`,
   `kPickOrder`, `kBaseTargets` (28 `ParamI16` per row, including four arm fields),
   `kIdleAnim`, `kVerbTimelines`, plus small POD structs (`EmotionPoint`, etc.).
 
 **Helpers and policy** (hand-maintained until the editor owns more):
 
-- **`sultana-bot-v3/src/face/FACE_CONFIG.h`** — includes the data header;
+- **`robot/sultana-bot-v3/src/face/FACE_CONFIG.h`** — includes the data header;
   `expressionForNamedEmotion`, `emotionName`, `expressionName`,
   `moodRingEnabledVerbOrOverlay`.
 
 **Enum contracts** (still edited in firmware today, editor-generated later):
 
-- **`sultana-bot-v3/src/face/FACE_CONFIG_DATA.h`** — `Face::Expression`, `EmotionSystem::NamedEmotion`
-- **`sultana-bot-v3/src/face/FaceEnums.h`** — `isEmotionExpression()` helper
+- **`robot/sultana-bot-v3/src/face/FACE_CONFIG_DATA.h`** — `Face::Expression`, `EmotionSystem::NamedEmotion`
+- **`robot/sultana-bot-v3/src/face/FaceEnums.h`** — `isEmotionExpression()` helper
 
 ## Adding or changing an expression / emotion
 

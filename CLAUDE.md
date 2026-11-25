@@ -11,8 +11,8 @@ A **standalone agent-agnostic bridge**: a Node HTTP/WS service that
 ingests lifecycle hooks from any agentic CLI (Claude Code, Codex, Cursor,
 OpenCode), parses them into a shared `AgentEvent` vocabulary, and
 broadcasts envelopes over WebSocket. The ESP32-S3 firmware in
-[`sultana-bot-v3/`](sultana-bot-v3/) is the canonical consumer. The robot is called
-Sultana; [`sultana-dock/`](sultana-dock/README.md) is a macOS app that
+[`robot/sultana-bot-v3/`](robot/sultana-bot-v3/) is the canonical consumer. The robot is called
+Sultana; [`sultana-app/macos/`](sultana-app/macos/README.md) is a macOS app that
 runs the same firmware code to show the robot in the Dock and on the
 desktop.
 
@@ -21,16 +21,16 @@ events (turn started, activity started/finished, permission requested),
 not derived states. Behaviour derivation lives in the firmware
 (`VerbSystem` + `EmotionSystem` + `EventRouter`).
 
-Source lives in `plugin/src/`. Compiled output is `plugin/dist/`. The
+Source lives in `sultana-app/common/bridge/src/`. Compiled output is `sultana-app/common/bridge/dist/`. The
 Claude Code plugins only register hooks that POST to the bridge. On a Mac,
 The Sultana app runs a bundled copy of the bridge (built into the app by its
 "Embed Bridge and Plugin" build phase); otherwise start it separately
-(`node plugin/dist/index.js`).
+(`node sultana-app/common/bridge/dist/index.js`).
 
 ## Repo layout
 
 ```
-plugin/                       # bridge service (Node)
+sultana-app/common/bridge/                       # bridge service (Node)
   src/
     index.ts, http.ts, ws.ts, bus.ts, state.ts
     agent-event.ts            # canonical event vocabulary (in code)
@@ -44,29 +44,29 @@ plugin/                       # bridge service (Node)
   hooks/hooks.json
   .claude-plugin/plugin.json
 .claude-plugin/marketplace.json
-sultana-plugin/               # the Claude Code plugin: hooks.json only (HTTP hooks)
-sultana-bot-v3/                     # ESP32-S3 firmware for the robot that exists today (240 px GC9A01, servo)
+sultana-app/common/claude-plugin/               # the Claude Code plugin: hooks.json only (HTTP hooks)
+robot/sultana-bot-v3/                     # ESP32-S3 firmware for the robot that exists today (240 px GC9A01, servo)
   host/                       # SultanaCore: the firmware built for a desktop, replay CLI, fixtures, make test
-sultana-bot-v4/                     # firmware for the next body: Waveshare ESP32-S3-Touch-LCD-1.85 (sultana-bot-v4/README.md)
+robot/sultana-bot-v4/                     # firmware for the next body: Waveshare ESP32-S3-Touch-LCD-1.85 (robot/sultana-bot-v4/README.md)
   host/                       # its own copy of the host build; also simulates the stepper
-sultana-dock/                 # the Sultana macOS app (Xcode project; links SultanaCore)
+sultana-app/macos/                 # the Sultana macOS app (Xcode project; links SultanaCore)
   bridge/                     # Embed Bridge and Plugin build phase, the pinned Node (node.env, fetch-node.sh), its entitlements
   install.sh, release.sh      # local install; signed + notarised DMG for others (docs/INSTALL.md)
 face-editor/                  # Next.js face editor (TS port of the face engine)
-cad/                          # parametric build123d model of the body (cad/README.md)
+robot/cad/                          # parametric build123d model of the body (robot/cad/README.md)
 scripts/record-ws.mjs         # record a bridge session as JSONL (fixtures, replay)
 helpers/                      # forwarder scripts for Codex / Cursor / OpenCode
 examples/                     # browser WS client + sample hooks-settings.json
 docs/                         # all documentation (start at docs/README.md)
 ```
 
-`robot_experiment/` no longer exists. `sultana-bot-v3/` is the firmware on the
-built robot and the one the Sultana app links. `sultana-bot-v4/` started as a copy
+`robot_experiment/` no longer exists. `robot/sultana-bot-v3/` is the firmware on the
+built robot and the one the Sultana app links. `robot/sultana-bot-v4/` started as a copy
 of it for new hardware (360 px ST77916 over QSPI, X27.168 stepper, LED ring,
 touch, speaker, mic, IMU) and is free to diverge; it will replace
-`sultana-bot-v3/` once the new body works. Behaviour fixes that apply to both need
-making in both. The firmware quick-map below describes `sultana-bot-v3/`; where
-`sultana-bot-v4/` differs, `sultana-bot-v4/README.md` says how.
+`robot/sultana-bot-v3/` once the new body works. Behaviour fixes that apply to both need
+making in both. The firmware quick-map below describes `robot/sultana-bot-v3/`; where
+`robot/sultana-bot-v4/` differs, `robot/sultana-bot-v4/README.md` says how.
 
 ## Bridge architecture
 
@@ -129,7 +129,7 @@ adapter keeps one pending request per session and infers the resolution
   environment (`env -i PATH=/usr/bin:/bin BRIDGE_TOKEN=test node …`): a
   shell may export `BRIDGE_*` settings (log file, Firebase), and a bridge
   usually already runs on 8787.
-- The Claude Code plugin is `sultana-plugin/` (HTTP hooks to the bridge on
+- The Claude Code plugin is `sultana-app/common/claude-plugin/` (HTTP hooks to the bridge on
   127.0.0.1:8787; no Node, no token). The marketplace (`sultana`, in
   `.claude-plugin/marketplace.json`) also lists the legacy
   `claude-code-bridge` forwarder plugin; never enable both. Plugins are
@@ -143,7 +143,7 @@ adapter keeps one pending request per session and infers the resolution
   paths (`/c/...`) get treated as git remotes and fail. Test a plugin
   change without installing: `claude --plugin-dir sultana-plugin`.
   The Sultana app carries its own copy of the plugin and installs it from
-  Settings ▸ Claude Code; after changing `sultana-plugin/`, rebuild the app
+  Settings ▸ Claude Code; after changing `sultana-app/common/claude-plugin/`, rebuild the app
   and use Update Plugin there. Test that code against a throwaway
   `CLAUDE_CONFIG_DIR`, not your real `~/.claude`.
 - The plan for shipping Sultana as a self-contained plugin and app is
@@ -151,14 +151,14 @@ adapter keeps one pending request per session and infers the resolution
 - When editing firmware, **test on-device**. Type-checking / Arduino
   compile aren't enough for servo or display work. If no hardware is
   available, say so explicitly.
-- Firmware behaviour has a regression test: `cd sultana-bot-v3/host && make test`
+- Firmware behaviour has a regression test: `cd robot/sultana-bot-v3/host && make test`
   replays recorded bridge sessions through the unmodified firmware and
   diffs golden traces. Run it after behaviour changes; if a change is
   intended, `make golden` and commit the new traces with it. A new firmware
-  `.cpp` must be added to `FIRMWARE_SRCS` in `sultana-bot-v3/host/Makefile` and to
-  the SultanaCore target in `sultana-dock/`. `sultana-bot-v4/host` has the same
+  `.cpp` must be added to `FIRMWARE_SRCS` in `robot/sultana-bot-v3/host/Makefile` and to
+  the SultanaCore target in `sultana-app/macos/`. `robot/sultana-bot-v4/host` has the same
   `make test`, with its own goldens and a stepper simulation; its hardware
-  drivers get a host version under `sultana-bot-v4/host/hal/` instead.
+  drivers get a host version under `robot/sultana-bot-v4/host/hal/` instead.
 - There is no bridge test suite. Verify the bridge via the smoke test in
   `README.md`.
 
@@ -197,7 +197,7 @@ in [`docs/mac-app/ENGINE.md`](docs/mac-app/ENGINE.md) §2. Key invariants:
   `Motion::currentOffsetDeg()` to vertical bob using effective `arm_min_deg` /
   `arm_max_deg` from `Face::effectiveFaceParams()` (28-field row, ms timing).
   Loop: `tickEffectiveParams` → `MotionBehaviors` → `Motion::tick` → `Face::tick`.
-- **TFT_eSPI bakes pins at compile time.** `sultana-bot-v3/User_Setup.h`
+- **TFT_eSPI bakes pins at compile time.** `robot/sultana-bot-v3/User_Setup.h`
   governs display wiring; `config.h` does not.
 - **The sprite framebuffer must be in internal SRAM, not PSRAM** —
   PSRAM is not DMA-safe for SPI master writes on ESP32-S3.

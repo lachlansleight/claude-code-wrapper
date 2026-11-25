@@ -1,5 +1,5 @@
 /**
- * Port of `sultana-bot-v3/src/face/VerbTimeline.cpp` + `kVerbTransitionDurMs` from `VerbTimeline.h`.
+ * Port of `robot/sultana-bot-v3/src/face/VerbTimeline.cpp` + `kVerbTransitionDurMs` from `VerbTimeline.h`.
  */
 
 import {

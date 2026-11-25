@@ -7,7 +7,7 @@ The **sultana plugin** does this with Claude Code's HTTP hooks: no Node
 script per hook and nothing to set in your shell. It needs the bridge on the
 **same machine** as Claude Code, on port **8787**.
 
-On a Mac, [the Sultana app](../../sultana-dock/README.md) runs the bridge for
+On a Mac, [the Sultana app](../../sultana-app/macos/README.md) runs the bridge for
 you: open the app and skip to step 2. Otherwise, run the standalone bridge.
 
 ## Prerequisites
@@ -96,7 +96,7 @@ Marketplaces Anthropic doesn't run don't auto-update by default. Update with
 ## Legacy: the forwarder plugin
 
 The older `claude-code-bridge` plugin forwards each hook through
-`plugin/helpers/claude-hook-forward.mjs`, a Node script, and needs
+`sultana-app/common/bridge/helpers/claude-hook-forward.mjs`, a Node script, and needs
 `BRIDGE_TOKEN` (and optionally `BRIDGE_URL`) in Claude Code's environment,
 e.g. in `~/.claude/settings.json`:
 

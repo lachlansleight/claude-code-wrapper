@@ -1,7 +1,7 @@
 # Getting started — Cursor
 
 Wire Cursor 1.7+ agent hooks into a running `agent-bridge`. Cursor has
-no plugin/marketplace concept for hooks — you drop a `hooks.json` file
+no sultana-app/common/bridge/marketplace concept for hooks — you drop a `hooks.json` file
 that points at a forwarder script, and Cursor picks it up.
 
 ## Prerequisites

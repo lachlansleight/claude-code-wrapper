@@ -1,8 +1,8 @@
 # Mac app: finalised plan
 
-**Status:** Phases 1–4 done (`sultana-bot-v3/host/`, `sultana-dock/`, bridge and
+**Status:** Phases 1–4 done (`robot/sultana-bot-v3/host/`, `sultana-app/macos/`, bridge and
 firmware fixes). Phase 5 (design) is largely covered by Lachlan's Figma
-work; see `sultana-dock/README.md`.
+work; see `sultana-app/macos/README.md`.
 **Written:** 2026-10-24 against `main` at `0baabc3`.
 **Names:** the robot and project are called Sultana. The Mac app is
 **Sultana Dock** (since renamed **Sultana**), the host build of the firmware core is **SultanaCore**
@@ -57,7 +57,7 @@ Known limits, accepted:
 ## 2. Architecture
 
 ```
-bridge  (node plugin/dist/index.js)
+bridge  (node sultana-app/common/bridge/dist/index.js)
    │  ws://host:port/ws?token=…      ← the same broadcast the robot receives
    ▼
 Swift app (AppKit, main thread)
@@ -85,7 +85,7 @@ main before injecting.
 ## 3. Repo layout
 
 ```
-sultana-bot-v3/
+robot/sultana-bot-v3/
   src/                        unchanged firmware sources
   host/                       NEW: host build of the firmware core
     stubs/                    Arduino.h, TFT_eSPI.h, ESP32Servo.h, Preferences.h, esp_random.h
@@ -97,7 +97,7 @@ sultana-bot-v3/
                               Arduino library); TFT_eSPI licence for the ported primitives
     fixtures/                 recorded WS logs, golden traces, scenarios.mjs that drove them
     Makefile                  builds build/libSultanaCore.a + build/sultana-replay; make test
-sultana-dock/
+sultana-app/macos/
   SultanaDock.xcodeproj       targets: SultanaCore (static library), Sultana Dock (app)
   SultanaDock/                Swift sources, Info.plist, assets
 scripts/
@@ -105,13 +105,13 @@ scripts/
 ```
 
 The Xcode `SultanaCore` target compiles the same firmware file list as
-`FIRMWARE_SRCS` in the `Makefile`, by file reference into `sultana-bot-v3/`. The
+`FIRMWARE_SRCS` in the `Makefile`, by file reference into `robot/sultana-bot-v3/`. The
 Makefile is the canonical list; keep the two in sync. (CMake was the
 original plan; it isn't installed here and plain make covers the need.)
 
 ---
 
-## 4. The host core (`sultana-bot-v3/host/`)
+## 4. The host core (`robot/sultana-bot-v3/host/`)
 
 ### 4.1 What gets compiled
 
@@ -286,12 +286,12 @@ sultana-replay fixtures/claude-turn.jsonl [--seed 1] [--trace] [--frames out/ --
   `scripts/simulate-hooks.js` was not used: it is randomised and never
   produces Executing, Straining or AttractingAttention.
 
-Build: `make` in `sultana-bot-v3/host`. Clang or gcc; on Windows, MSYS2 (untried).
+Build: `make` in `robot/sultana-bot-v3/host`. Clang or gcc; on Windows, MSYS2 (untried).
 `##__VA_ARGS__` in `DebugLog.h` rules out plain MSVC.
 
 ---
 
-## 5. The Mac app (`sultana-dock/`)
+## 5. The Mac app (`sultana-app/macos/`)
 
 Swift, AppKit, **minimum macOS 14** (`NSScreen.displayLink`,
 `SMAppService`). Not sandboxed in v1. No App Store.
@@ -337,7 +337,7 @@ Swift, AppKit, **minimum macOS 14** (`NSScreen.displayLink`,
   grid so it sits at the same size as other Dock icons. The Dock tile is
   128 pt (256 px), so the face is smoothed; it's drawn pixel for pixel only
   when enlarged at least 2x, as in the big static icons. CPU was measured
-  at each cap; see `sultana-dock/README.md`. 30 fps stays the default.)*
+  at each cap; see `sultana-app/macos/README.md`. 30 fps stays the default.)*
 - The static bundle icon (shown when the app isn't running) is a still of
   the sleeping face, made with Icon Composer so Tahoe doesn't squircle it.
   *(Built differently, at Lachlan's direction: both the live tile and the
@@ -481,7 +481,7 @@ Estimates are rough and assume one person.
 
 ### Phase 1 — host core and CLI — **done**
 
-Delivered in `sultana-bot-v3/host/` (see its `README.md`):
+Delivered in `robot/sultana-bot-v3/host/` (see its `README.md`):
 
 1. Stubs, host HAL, `sultana_core` C API, Makefile.
 2. TFT_eSPI's sprite primitives ported line for line, including the
@@ -503,11 +503,11 @@ Not checked: the ESP32 build. `arduino-cli` can't run on this Mac at the
 moment (its x86-only `ctags` needs Rosetta, which isn't installed), so no
 firmware build was possible on any branch. Phase 1 changes no firmware
 source, and Arduino compiles only the sketch root and `src/`, so
-`sultana-bot-v3/host/` is copied into the build folder but never compiled.
+`robot/sultana-bot-v3/host/` is copied into the build folder but never compiled.
 
 ### Phase 2 — app shell and Dock tile — **done**
 
-Delivered in `sultana-dock/` (see its `README.md`):
+Delivered in `sultana-app/macos/` (see its `README.md`):
 
 1. `SultanaDock.xcodeproj`: a `SultanaCore` static library target over the
    Phase 1 sources, and the `Sultana Dock` app target with a bridging header
@@ -541,7 +541,7 @@ bridge's Claude adapter, not a live Claude Code session):
 
 ### Phase 3 — robot window and polish — **done**
 
-Delivered in `sultana-dock/` (see its `README.md`):
+Delivered in `sultana-app/macos/` (see its `README.md`):
 
 1. `RobotWindowController`: a borderless, transparent, non-activating
    `NSPanel` (just the robot, no window chrome), shape-based click-through,
@@ -626,7 +626,7 @@ window's final look.
 
 ## 7. Later, not in this plan
 
-- **WebAssembly build** of `sultana-bot-v3/host` for the face editor: an exact
+- **WebAssembly build** of `robot/sultana-bot-v3/host` for the face editor: an exact
   firmware preview beside the editable TS engine.
 - **Menu-bar face** (`NSStatusItem`) for people who auto-hide the Dock.
 - **Badge** with the number of sessions waiting on the user, and a Dock
@@ -634,7 +634,7 @@ window's final look.
 - **Multiple faces** (one per session). Needs the firmware's `static` state
   moved into an instance struct; a good change for both targets, not a small
   one.
-- **Bridge supervision**: the app spawning `node plugin/dist/index.js` as a
+- **Bridge supervision**: the app spawning `node sultana-app/common/bridge/dist/index.js` as a
   child process, so the Mac is the one thing to launch and the robot's
   subnet sweep finds it. Optional, off by default.
 - **Text / debug mode on the host** by porting TFT_eSPI's built-in font 1
@@ -652,9 +652,9 @@ window's final look.
 | Bounce on attention | on | off |
 | Robot window style | **decided:** borderless desktop pet only, no window chrome | — |
 | Error-turn reaction (Phase 4) | **decided:** no Celebrating; `clearVerb()`; impulse `(−0.3, 0)`; aborted turns just go idle | — |
-| Dock fps cap default | **decided:** 30, after measuring (see `sultana-dock/README.md`) | — |
+| Dock fps cap default | **decided:** 30, after measuring (see `sultana-app/macos/README.md`) | — |
 | `SERVO_PIN` for the host build | **resolved:** the firmware's own `config.h` (§4.1) | — |
-| Committed `sultana-bot-v3/src/config.h` with credentials | out of scope here; untrack it and rotate the token | leave as is |
+| Committed `robot/sultana-bot-v3/src/config.h` with credentials | out of scope here; untrack it and rotate the token | leave as is |
 | Palette persistence on the Mac | none in v1 | `UserDefaults`-backed `Preferences` stub |
 
 ---

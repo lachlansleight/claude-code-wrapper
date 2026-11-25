@@ -1,5 +1,5 @@
 /**
- * Port of `sultana-bot-v3/src/face/FrameController.cpp` — tick order matches firmware
+ * Port of `robot/sultana-bot-v3/src/face/FrameController.cpp` — tick order matches firmware
  * (text-stream / progress-fade paths omitted; not used by the face simulator).
  */
 

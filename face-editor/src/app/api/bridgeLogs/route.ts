@@ -5,7 +5,7 @@ import { repoRootFromCwd } from "../../_lib/face-config-codegen/paths";
 
 export const runtime = "nodejs";
 
-const LOGS_ROOT = () => path.join(repoRootFromCwd(), "plugin/logs");
+const LOGS_ROOT = () => path.join(repoRootFromCwd(), "sultana-app/common/bridge/logs");
 
 export type BridgeLogFileInfo = {
     name: string;

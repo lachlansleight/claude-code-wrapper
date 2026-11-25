@@ -24,7 +24,7 @@ imports from `react` or `next/*` (see that folder's `README.md`).
 
 | File | Lines | Role |
 |---|---|---|
-| `faceRenderer.ts` | 468 | 1:1 port of `sultana-bot-v3/src/face/FaceRenderer.cpp`. Draws eyes, mouth, effects and mood ring into a 240×240 sprite. Geometry: `kCx=120, kCy=120, kEyeY=95, kEyeLX=85, kEyeRX=155, kMouthY=165, kPivotY=130`. |
+| `faceRenderer.ts` | 468 | 1:1 port of `robot/sultana-bot-v3/src/face/FaceRenderer.cpp`. Draws eyes, mouth, effects and mood ring into a 240×240 sprite. Geometry: `kCx=120, kCy=120, kEyeY=95, kEyeLX=85, kEyeRX=155, kMouthY=165, kPivotY=130`. |
 | `frameController.ts` | 1244 | Port of `FrameController.cpp`: tweens, blink, gaze, breathing, body bob, verb timelines, static/blend modes, arm overlay. Text-stream and progress-fade paths are omitted. |
 | `emotionBlend.ts` | 326 | Barycentric blend of face parameters and idle animation in (valence, arousal) space. |
 | `emotionTriangulationLive.ts` | 100 | Builds the Delaunay mesh from `kEmotionPoints` at load. The firmware uses the pre-generated `EmotionTriangulation.h` instead. |
@@ -78,14 +78,14 @@ work. Nothing in TS reacts to agent events.
 ## 2. The firmware behaviour layer (to port)
 
 **Files:**
-- `sultana-bot-v3/src/app/EventRouter.cpp`
-- `sultana-bot-v3/src/behaviour/VerbSystem.cpp`
-- `sultana-bot-v3/src/behaviour/EmotionSystem.cpp`
-- `sultana-bot-v3/src/agents/AgentEvents.cpp`
-- `sultana-bot-v3/src/app/SceneContextFill.cpp`
-- `sultana-bot-v3/src/face/FrameEffective.cpp`
+- `robot/sultana-bot-v3/src/app/EventRouter.cpp`
+- `robot/sultana-bot-v3/src/behaviour/VerbSystem.cpp`
+- `robot/sultana-bot-v3/src/behaviour/EmotionSystem.cpp`
+- `robot/sultana-bot-v3/src/agents/AgentEvents.cpp`
+- `robot/sultana-bot-v3/src/app/SceneContextFill.cpp`
+- `robot/sultana-bot-v3/src/face/FrameEffective.cpp`
 
-### 2.1 Main loop order (`sultana-bot-v3/sultana-bot-v3.ino`, around line 90)
+### 2.1 Main loop order (`robot/sultana-bot-v3/sultana-bot-v3.ino`, around line 90)
 
 ```
 Bridge::tick()                 // read WS frames, dispatch synchronously
@@ -133,7 +133,7 @@ reads it.
 The mood ring is **not** a separate input. It's the `ring_r/g/b` fields of the
 combined parameters, smoothed in `FrameController` with τ = 200 ms.
 
-**Verb → expression** (`sultana-bot-v3/src/face/VerbEnum.generated.h`):
+**Verb → expression** (`robot/sultana-bot-v3/src/face/VerbEnum.generated.h`):
 
 | Verb (slug) | Expression |
 |---|---|
@@ -313,10 +313,10 @@ now.
 | `kBlockedV` / `kStrainV` | −0.6 / −0.4 | `EventRouter.cpp` |
 | `kSessionPollMs` | 5000 | `EventRouter.cpp` |
 | Valence/arousal literals | +0.6/+0.6 (session start), +0.7/+0.9 (turn end) | inline |
-| `kVerbTransitionDurMs` | 500 | `sultana-bot-v3/src/face/VerbTimeline.h`; also in TS config |
+| `kVerbTransitionDurMs` | 500 | `robot/sultana-bot-v3/src/face/VerbTimeline.h`; also in TS config |
 | `kVerbSim.strain_delay_ms` | 5000 | `FACE_CONFIG_DATA.h`; `default_overlay_duration_ms` (1500) is unused |
 | `kFrameAnim` | see §6 | `FACE_CONFIG_DATA.h` around line 757 |
-| Bridge client heartbeat / reconnect | 15 s ping, 3 s timeout, 2 failures; 2 s reconnect | `sultana-bot-v3/src/bridge/BridgeClient.cpp` |
+| Bridge client heartbeat / reconnect | 15 s ping, 3 s timeout, 2 failures; 2 s reconnect | `robot/sultana-bot-v3/src/bridge/BridgeClient.cpp` |
 
 ### 2.9 Hardware-specific parts to drop
 
@@ -418,7 +418,7 @@ What it does:
 
 ## 4. Screen composition parity
 
-Compare `sultana-bot-v3/src/face/Scene.cpp` with `renderScene` in `faceRenderer.ts`:
+Compare `robot/sultana-bot-v3/src/face/Scene.cpp` with `renderScene` in `faceRenderer.ts`:
 
 | | Firmware | TS today |
 |---|---|---|
@@ -433,7 +433,7 @@ Compare `sultana-bot-v3/src/face/Scene.cpp` with `renderScene` in `faceRenderer.
 ## 5. Arms
 
 **Good news:** `tickEmotionArmPhase` in `emotionArmSim.ts` already mirrors the
-firmware's emotion-arm layer (`sultana-bot-v3/src/hal/Motion.cpp` `tick`, around
+firmware's emotion-arm layer (`robot/sultana-bot-v3/src/hal/Motion.cpp` `tick`, around
 lines 175–215, and `MotionBehaviors.cpp`). It sweeps from `arm_min_deg` up to
 `arm_max_deg` and back on a half sine over `arm_period_ms`, then holds at the
 minimum for `arm_interval_ms`. It reads the *effective* (blended emotion plus
@@ -498,7 +498,7 @@ Primitives to implement:
 
 Use TFT_eSPI's own algorithms as the reference.
 
-The physical screen is a 240×240 **round** GC9A01 (`sultana-bot-v3/User_Setup.h`).
+The physical screen is a 240×240 **round** GC9A01 (`robot/sultana-bot-v3/User_Setup.h`).
 Mask the output to a circle.
 
 ---
@@ -528,7 +528,7 @@ with the event tables in `docs/firmware/BEHAVIOUR.md`.)*
   `Personality` system: `pending_permission` polling by Personality, protected
   `min_ms` windows, queuing, and FINISHED / WAKING / WANTS_ATTENTION states.
   **None of that exists in sultana-bot-v3**; there is no `Personality` in
-  `sultana-bot-v3/src`.
+  `robot/sultana-bot-v3/src`.
 - **`docs/firmware2/VERB_SYSTEM.md` and `BRIDGE_AND_EVENTS.md`:**
   - They say `turn.ended` clears the verb; the code plays a 3 s Celebrating
     overlay.

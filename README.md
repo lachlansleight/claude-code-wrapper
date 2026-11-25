@@ -7,7 +7,7 @@ WebSocket as a single typed `agent_event` stream.
 
 The bridge has **no opinion about presentation**. It does not derive
 "thinking" / "idle" / "blocked" states. Those decisions live in the
-consumer — the ESP32 firmware in [`sultana-bot-v3/`](sultana-bot-v3/), a dashboard,
+consumer — the ESP32 firmware in [`robot/sultana-bot-v3/`](robot/sultana-bot-v3/), a dashboard,
 or anything else that subscribes.
 
 For the full picture in one place, read
@@ -36,15 +36,15 @@ vocabulary spec is
 ```
 
 The Claude Code plugin in this repo *only* registers hooks; the actual
-server runs separately: inside [the Sultana app](sultana-dock/README.md) on a
-Mac, or on its own (`node plugin/dist/index.js`).
+server runs separately: inside [the Sultana app](sultana-app/macos/README.md) on a
+Mac, or on its own (`node sultana-app/common/bridge/dist/index.js`).
 
 **Just want Sultana on your Mac?** See [`docs/INSTALL.md`](docs/INSTALL.md).
 
 ## Repo layout
 
 ```
-plugin/
+sultana-app/common/bridge/
   src/
     index.ts                 # entry — HTTP + WS + Firebase
     http.ts                  # /hooks/:agent + /api/* surface
@@ -60,7 +60,7 @@ plugin/
   hooks/hooks.json           # Claude Code hook wiring
   .claude-plugin/plugin.json # Claude Code plugin manifest
 .claude-plugin/marketplace.json
-sultana-bot-v3/                    # ESP32-S3 firmware (face + servo)
+robot/sultana-bot-v3/                    # ESP32-S3 firmware (face + servo)
 helpers/                     # forwarder scripts for Codex / Cursor / OpenCode
 examples/                    # browser WS client + sample hooks-settings.json
 docs/                        # everything else (start at docs/README.md)
@@ -78,11 +78,11 @@ BRIDGE_PORT=8787 \
 node dist/index.js
 ```
 
-For local development, copy `plugin/src/.env.example` to
-`plugin/src/.env` (gitignored) and fill in your values:
+For local development, copy `sultana-app/common/bridge/src/.env.example` to
+`sultana-app/common/bridge/src/.env` (gitignored) and fill in your values:
 
 ```bash
-cp plugin/src/.env.example plugin/src/.env
+cp sultana-app/common/bridge/src/.env.example sultana-app/common/bridge/src/.env
 cd plugin && npm run dev
 ```
 
@@ -111,7 +111,7 @@ bridge's local traffic.
 
 `npm run bundle` builds `dist/bundle/bridge.mjs`, the bridge and its
 dependencies in one file that runs on a bare Node 20+. The Sultana app embeds
-it (see [`sultana-dock/README.md`](sultana-dock/README.md#the-built-in-bridge)).
+it (see [`sultana-app/macos/README.md`](sultana-app/macos/README.md#the-built-in-bridge)).
 
 | Variable                   | Default                  | Purpose                                                |
 |----------------------------|--------------------------|--------------------------------------------------------|
@@ -130,7 +130,7 @@ Each agent posts hook events to `POST /hooks/<agent>`, either wrapped as
 `{ "hook_type": "...", "payload": <agent-native-payload> }` (the forwarder
 scripts) or as the agent's raw hook JSON naming itself in `hook_event_name`
 (Claude Code's HTTP hooks, used by the `sultana` plugin in
-[`sultana-plugin/`](sultana-plugin/README.md)). See the per-agent guides:
+[`sultana-app/common/claude-plugin/`](sultana-app/common/claude-plugin/README.md)). See the per-agent guides:
 
 - [Claude Code](docs/getting-started/CLAUDE_CODE.md)
 - [Codex CLI](docs/getting-started/CODEX.md)
@@ -252,7 +252,7 @@ clients don't need to pin Firebase's TLS cert.
 
 ## ESP32 firmware
 
-[`sultana-bot-v3/`](sultana-bot-v3/) is the firmware client. Behaviour mapping lives
+[`robot/sultana-bot-v3/`](robot/sultana-bot-v3/) is the firmware client. Behaviour mapping lives
 there — the bridge only emits lifecycle events plus optional direct
 control frames.
 

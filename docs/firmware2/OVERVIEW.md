@@ -8,7 +8,7 @@ expressions and arm motion.
 ## Source layout
 
 ```
-sultana-bot-v3/
+robot/sultana-bot-v3/
   sultana-bot-v3.ino                   # Arduino entry — setup() / loop()
   User_Setup.h                   # TFT_eSPI compile-time pin config
   src/
@@ -146,7 +146,7 @@ Different subsystems run at different rates:
 - **Framebuffer must live in internal SRAM.** PSRAM is not DMA-safe for SPI
   master writes on ESP32-S3.
 - **TFT_eSPI bakes pins at compile time.** Display wiring is in
-  `sultana-bot-v3/User_Setup.h`, not `config.h`.
+  `robot/sultana-bot-v3/User_Setup.h`, not `config.h`.
 - **`FrameController` owns all face animation state.** Renderers below it are
   stateless. Nothing else should mutate tweens/blinks/gaze.
 - **Body bob follows arm position, not arm period.** `FrameController` maps

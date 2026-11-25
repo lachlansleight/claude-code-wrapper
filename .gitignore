@@ -5,15 +5,15 @@ dist/
 .env.local
 .DS_Store
 TFT_eSPI/
-sultana-bot-v3/docs/api/html/
-sultana-bot-v4/docs/api/html/
+robot/sultana-bot-v3/docs/api/html/
+robot/sultana-bot-v4/docs/api/html/
 # Host build of the firmware core
-sultana-bot-v3/host/build/
-sultana-bot-v4/host/build/
+robot/sultana-bot-v3/host/build/
+robot/sultana-bot-v4/host/build/
 
 # Xcode per-user state
 xcuserdata/
 *.xcuserstate
 
 # Sultana app command-line builds (install.sh)
-sultana-dock/build/
+sultana-app/macos/build/

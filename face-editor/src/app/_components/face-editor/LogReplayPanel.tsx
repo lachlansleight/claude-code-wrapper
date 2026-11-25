@@ -163,7 +163,7 @@ export function LogReplayPanel({
                 </h4>
                 <p className="m-0 text-[0.72em] leading-snug text-face-muted">
                     Load JSONL turn logs from{" "}
-                    <span className="font-mono">plugin/logs/</span> or a local file, inspect entries,
+                    <span className="font-mono">sultana-app/common/bridge/logs/</span> or a local file, inspect entries,
                     then replay parsed events to the bridge via{" "}
                     <span className="font-mono">POST /hooksRaw/:agent</span> (
                     {bridgeBase()}).
