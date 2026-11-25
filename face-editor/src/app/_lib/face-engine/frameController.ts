@@ -212,6 +212,8 @@ export interface FrameController {
 
 export interface CreateFrameControllerOptions {
     faceConfig: FaceConfigState;
+    /** Draw the small arm marks at the face's edges (default true). */
+    armOverlay?: boolean;
 }
 
 export function createFrameController(opts: CreateFrameControllerOptions): FrameController {
@@ -559,7 +561,7 @@ export function createFrameController(opts: CreateFrameControllerOptions): Frame
             outputCanvas.width,
             outputCanvas.height
         );
-        if (!sStaticMode) {
+        if (!sStaticMode && opts.armOverlay !== false) {
             drawArmOverlay(octx, outputCanvas.width, outputCanvas.height, sCurrentArmDeg);
         }
     }

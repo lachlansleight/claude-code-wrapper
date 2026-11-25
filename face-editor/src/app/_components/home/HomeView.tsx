@@ -4,7 +4,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Expression } from "../../_lib/face-engine/FACE_CONFIG_DATA";
 import type { FaceConfigState } from "../../_lib/face-engine/faceConfigState";
 import { cloneFaceConfigState } from "../../_lib/face-engine/mutableFaceConfig";
-import { createFrameController, type FrameController } from "../../_lib/face-engine/frameController";
+import {
+    createFrameController,
+    type FrameController,
+} from "../../_lib/face-engine/frameController";
+import { bridgeWsUrl } from "../../_lib/face-editor/bridge";
+import { LiveBehaviour } from "../../_lib/face-editor/liveBehaviour";
 import { RobotFigure, setArmAngle } from "./RobotFigure";
 
 /**
@@ -26,6 +31,9 @@ const SCRIPT: { verb: string | null; ms: number; overlay?: boolean }[] = [
     { verb: null, ms: 4000 },
     { verb: "VerbSleeping", ms: 6000 },
 ];
+
+/** With no agent events for this long, go back to the demo loop. */
+const IDLE_BACK_TO_DEMO_MS = 60_000;
 
 /** The servo's top speed, as the Mac app animates it. */
 const ARM_DEGREES_PER_SECOND = 500;
@@ -52,9 +60,15 @@ interface Readout {
     v: number;
     a: number;
     emotion: string;
+    /** The agent being mirrored, or null for the demo loop. */
+    source: string | null;
 }
 
-/** The landing page: Sultana on her own, acting out a turn. No controls. */
+/**
+ * The landing page, with no controls: Sultana acting out a looping turn,
+ * until an agent sends events through the bridge; then she mirrors that
+ * agent, and goes back to the loop after a minute without events.
+ */
 export function HomeView(): JSX.Element {
     const [faceConfig, setFaceConfig] = useState<FaceConfigState | null>(null);
 
@@ -72,7 +86,13 @@ export function HomeView(): JSX.Element {
     }, []);
 
     const fc = useMemo(
-        () => (faceConfig ? createFrameController({ faceConfig: cloneFaceConfigState(faceConfig) }) : null),
+        () =>
+            faceConfig
+                ? createFrameController({
+                      faceConfig: cloneFaceConfigState(faceConfig),
+                      armOverlay: false,
+                  })
+                : null,
         [faceConfig]
     );
 
@@ -88,59 +108,121 @@ function LiveRobot({ fc }: { fc: FrameController }): JSX.Element {
     const rightArmRef = useRef<SVGGElement>(null);
     const leftArmRef = useRef<SVGGElement>(null);
     const verbRef = useRef<string | null>(null);
+    const sourceRef = useRef<string | null>(null);
     const [readout, setReadout] = useState<Readout | null>(null);
 
-    // The face, and the mood and arms every frame (DOM writes only: a setState
-    // per frame would stall page navigation).
+    // The face, the arms and whichever is driving them: the demo loop, or a
+    // live agent through the bridge. Per frame this only writes to the engine
+    // and the DOM (a setState per frame would stall page navigation).
     useEffect(() => {
         const canvas = canvasRef.current;
         if (!canvas) return;
         fc.setBlendMode(true);
         fc.start(canvas);
 
-        const t0 = performance.now();
+        const known = new Set(fc.expressions());
+        const steps = SCRIPT.filter(s => s.verb === null || known.has(s.verb));
+        const exprFor = (verb: string | null) =>
+            verb && known.has(verb) ? (fc.expressionIndex(verb) as Expression) : null;
+
+        let live: LiveBehaviour | null = null;
+        let lastEventAt = 0;
+        let shownVerb: string | null | undefined;
+        let demoT0 = performance.now();
+        let demoTimer = 0;
+        let step = 0;
+
+        const playStep = () => {
+            const s = steps[step % steps.length]!;
+            verbRef.current = s.verb;
+            const expr = exprFor(s.verb);
+            if (expr !== null && s.overlay) fc.fireBlendVerbTransient(expr, s.ms, null);
+            else fc.setBlendVerbPreview(expr);
+            step += 1;
+            demoTimer = window.setTimeout(playStep, s.ms);
+        };
+        const startDemo = () => {
+            live = null;
+            sourceRef.current = null;
+            demoT0 = performance.now();
+            step = 0;
+            playStep();
+        };
+        const goLive = () => {
+            window.clearTimeout(demoTimer);
+            live = new LiveBehaviour(fc.blendVA());
+            shownVerb = undefined;
+        };
+
+        // The bridge's feed. Any agent event takes over from the demo.
+        let ws: WebSocket | null = null;
+        let retry = 0;
+        let closed = false;
+        const connect = () => {
+            try {
+                ws = new WebSocket(bridgeWsUrl());
+            } catch {
+                return;
+            }
+            ws.onmessage = msg => {
+                let frame: { type?: string; agent?: unknown };
+                try {
+                    frame = JSON.parse(String(msg.data));
+                } catch {
+                    return;
+                }
+                const now = performance.now();
+                if (frame.type === "agent_event") {
+                    lastEventAt = now;
+                    sourceRef.current = typeof frame.agent === "string" ? frame.agent : "agent";
+                    if (!live) goLive();
+                }
+                live?.onFrame(frame, now);
+            };
+            ws.onclose = () => {
+                live?.onDisconnect();
+                if (!closed) retry = window.setTimeout(connect, 2000);
+            };
+        };
+        connect();
+        startDemo();
+
         let drawnArm = fc.armOffsetDeg();
-        let last = t0;
+        let last = performance.now();
         let raf = 0;
         const frame = (now: number) => {
-            const mood = moodAt((now - t0) / 1000);
-            fc.setBlendVA(mood.v, mood.a);
-            const maxStep = (ARM_DEGREES_PER_SECOND * (now - last)) / 1000;
-            drawnArm += Math.max(-maxStep, Math.min(maxStep, fc.armOffsetDeg() - drawnArm));
+            const dt = now - last;
             last = now;
+            if (live && now - lastEventAt > IDLE_BACK_TO_DEMO_MS) startDemo();
+            if (live) {
+                live.tick(now, dt);
+                const point = live.point();
+                fc.setBlendVA(point.v, point.a);
+                const verb = live.effectiveVerb(now);
+                if (verb !== shownVerb) {
+                    fc.setBlendVerbPreview(exprFor(verb));
+                    shownVerb = verb;
+                    verbRef.current = verb;
+                }
+            } else {
+                const mood = moodAt((now - demoT0) / 1000);
+                fc.setBlendVA(mood.v, mood.a);
+            }
+            const maxStep = (ARM_DEGREES_PER_SECOND * dt) / 1000;
+            drawnArm += Math.max(-maxStep, Math.min(maxStep, fc.armOffsetDeg() - drawnArm));
             setArmAngle(rightArmRef.current, leftArmRef.current, drawnArm);
             raf = requestAnimationFrame(frame);
         };
         raf = requestAnimationFrame(frame);
-        return () => {
-            cancelAnimationFrame(raf);
-            fc.stop();
-        };
-    }, [fc]);
 
-    // The scripted turn.
-    useEffect(() => {
-        const known = new Set(fc.expressions());
-        const steps = SCRIPT.filter(s => s.verb === null || known.has(s.verb));
-        let i = 0;
-        let timer = 0;
-        const play = () => {
-            const step = steps[i % steps.length]!;
-            verbRef.current = step.verb;
-            if (step.verb === null) {
-                fc.setBlendVerbPreview(null);
-            } else {
-                const expr = fc.expressionIndex(step.verb) as Expression;
-                if (step.overlay) fc.fireBlendVerbTransient(expr, step.ms, null);
-                else fc.setBlendVerbPreview(expr);
-            }
-            i += 1;
-            timer = window.setTimeout(play, step.ms);
-        };
-        play();
         return () => {
-            window.clearTimeout(timer);
+            closed = true;
+            cancelAnimationFrame(raf);
+            window.clearTimeout(demoTimer);
+            window.clearTimeout(retry);
+            ws?.close();
             fc.setBlendVerbPreview(null);
+            fc.stop();
         };
     }, [fc]);
 
@@ -157,7 +239,13 @@ function LiveRobot({ fc }: { fc: FrameController }): JSX.Element {
                     nearest = anchor.emotion;
                 }
             }
-            setReadout({ verb: verbLabel(verbRef.current), v, a, emotion: emotionLabel(nearest) });
+            setReadout({
+                verb: verbLabel(verbRef.current),
+                v,
+                a,
+                emotion: emotionLabel(nearest),
+                source: sourceRef.current,
+            });
         };
         update();
         const id = window.setInterval(update, 250);
@@ -167,7 +255,11 @@ function LiveRobot({ fc }: { fc: FrameController }): JSX.Element {
     return (
         <>
             <div className="w-[min(92vw,680px,calc((100vh-15rem)*312/254))]">
-                <RobotFigure canvasRef={canvasRef} rightArmRef={rightArmRef} leftArmRef={leftArmRef} />
+                <RobotFigure
+                    canvasRef={canvasRef}
+                    rightArmRef={rightArmRef}
+                    leftArmRef={leftArmRef}
+                />
             </div>
             {readout ? <ReadoutBar readout={readout} /> : null}
         </>
@@ -176,17 +268,28 @@ function LiveRobot({ fc }: { fc: FrameController }): JSX.Element {
 
 function ReadoutBar({ readout }: { readout: Readout }): JSX.Element {
     return (
-        <div className="grid w-full max-w-[680px] grid-cols-2 gap-x-8 gap-y-5 sm:grid-cols-4">
-            <Stat label="Doing">{readout.verb}</Stat>
-            <Stat label="Feeling">{readout.emotion}</Stat>
-            <Stat label="Valence">
-                <Meter value={(readout.v + 1) / 2} centred />
-                <span className="font-mono text-sm">{readout.v >= 0 ? "+" : "−"}{Math.abs(readout.v).toFixed(2)}</span>
-            </Stat>
-            <Stat label="Activation">
-                <Meter value={readout.a} />
-                <span className="font-mono text-sm">{readout.a.toFixed(2)}</span>
-            </Stat>
+        <div className="flex w-full max-w-[680px] flex-col items-center gap-5">
+            <div className="flex items-center gap-2 text-[0.72rem] uppercase tracking-[0.18em] text-face-muted">
+                <span
+                    className={`h-2 w-2 rounded-full ${readout.source ? "bg-face-good" : "bg-face-border"}`}
+                />
+                {readout.source ? `Live · ${readout.source}` : "Demo"}
+            </div>
+            <div className="grid w-full grid-cols-2 gap-x-8 gap-y-5 sm:grid-cols-4">
+                <Stat label="Doing">{readout.verb}</Stat>
+                <Stat label="Feeling">{readout.emotion}</Stat>
+                <Stat label="Valence">
+                    <Meter value={(readout.v + 1) / 2} centred />
+                    <span className="font-mono text-sm">
+                        {readout.v >= 0 ? "+" : "−"}
+                        {Math.abs(readout.v).toFixed(2)}
+                    </span>
+                </Stat>
+                <Stat label="Activation">
+                    <Meter value={readout.a} />
+                    <span className="font-mono text-sm">{readout.a.toFixed(2)}</span>
+                </Stat>
+            </div>
         </div>
     );
 }
@@ -194,7 +297,9 @@ function ReadoutBar({ readout }: { readout: Readout }): JSX.Element {
 function Stat({ label, children }: { label: string; children: React.ReactNode }): JSX.Element {
     return (
         <div className="flex flex-col items-center gap-1.5">
-            <span className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-face-muted">{label}</span>
+            <span className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-face-muted">
+                {label}
+            </span>
             <div className="flex min-h-[1.75rem] w-full flex-col items-center justify-center gap-1 text-lg font-medium">
                 {children}
             </div>

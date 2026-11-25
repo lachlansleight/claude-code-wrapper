@@ -26,12 +26,16 @@ Then open http://localhost:3999.
 
 ## Pages
 
-The home page (`/`, or click **Sultana** in the header) is a demo with no
-controls: Sultana drawn as the Mac app draws her, acting out a looping agent
-turn while her mood drifts, with what she's doing and feeling shown below.
-It runs its own copy of the face engine from the saved face config (the
-editor's face pauses meanwhile, since the two would share verb cross-fade
-state), and isn't connected to the bridge.
+The home page (`/`, or click **Sultana** in the header) has no controls:
+Sultana drawn as the Mac app draws her, with what she's doing and feeling
+shown below. She acts out a looping demo turn until an agent's events arrive
+through the bridge; then she mirrors that agent, and returns to the demo
+after 60 s without events. The mirroring is a TypeScript port of the
+firmware's event rules ([`liveBehaviour.ts`](src/app/_lib/face-editor/liveBehaviour.ts),
+from [`docs/firmware/EVENT_RULES.md`](../docs/firmware/EVENT_RULES.md)), so
+keep it in step when those rules change. The page runs its own copy of the
+face engine from the saved face config; the editor's pauses meanwhile, since
+the two would share verb cross-fade state.
 
 Every page has the same header: the page links, and on the right the bridge's
 address (editable, remembered for every page), whether it's up, and who's
