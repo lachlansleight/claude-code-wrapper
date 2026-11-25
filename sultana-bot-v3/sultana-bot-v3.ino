@@ -112,7 +112,7 @@ void setup() {
     EventRouter::startIdle();
   }
 
-  LOG_INFO("robot_v3 phase1+2 foundation ready");
+  LOG_INFO("sultana-bot-v3 ready");
 }
 
 void loop() {

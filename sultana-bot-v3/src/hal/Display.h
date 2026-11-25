@@ -15,7 +15,7 @@ class TFT_eSprite;
  * the ESP32-S3. All renderers draw into this sprite; pushFrame() then
  * blits it to the panel via DMA.
  *
- * Pin selection is baked in at compile time via `robot_v3/User_Setup.h`
+ * Pin selection is baked in at compile time via `sultana-bot-v3/User_Setup.h`
  * (see TFT_eSPI docs); the runtime `config.h` cannot override it. The
  * pre-canned full-screen UI states (boot, WiFi connecting / failed,
  * bridge search / not found, portal) live here so they can run before
@@ -28,7 +28,7 @@ namespace Display {
 
 /**
  * Initialize the panel and DMA, allocate the sprite framebuffer, light
- * the backlight, draw a "robot_v3 / Booting" splash and push it. Logs
+ * the backlight, draw a "Sultana / Booting" splash and push it. Logs
  * `LOG_ERR` and leaves ready() == false if the framebuffer allocation
  * fails. Must be called once from `setup()`.
  */

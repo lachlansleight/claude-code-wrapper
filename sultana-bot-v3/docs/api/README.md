@@ -1,15 +1,15 @@
-# robot_v3 API documentation
+# sultana-bot-v3 API documentation
 
-The public API of every header under `robot_v3/src/` is documented
-inline using Doxygen comments. Run Doxygen from the `robot_v3/`
+The public API of every header under `sultana-bot-v3/src/` is documented
+inline using Doxygen comments. Run Doxygen from the `sultana-bot-v3/`
 directory to generate browsable HTML:
 
 ```
-cd robot_v3
+cd sultana-bot-v3
 doxygen Doxyfile
 ```
 
-Output lands in `robot_v3/docs/api/html/`. Open `index.html` in a
+Output lands in `sultana-bot-v3/docs/api/html/`. Open `index.html` in a
 browser.
 
 ## Pretty theme (optional)
@@ -21,8 +21,8 @@ for a modern look:
 1. Clone or download a release of doxygen-awesome-css.
 2. Copy `doxygen-awesome.css` and
    `doxygen-awesome-sidebar-only.css` into
-   `robot_v3/docs/theme/`.
-3. In `robot_v3/Doxyfile`, uncomment the `HTML_EXTRA_STYLESHEET`
+   `sultana-bot-v3/docs/theme/`.
+3. In `sultana-bot-v3/Doxyfile`, uncomment the `HTML_EXTRA_STYLESHEET`
    block (and switch `HTML_COLORSTYLE` to `AUTO_LIGHT`).
 4. Re-run `doxygen Doxyfile`.
 

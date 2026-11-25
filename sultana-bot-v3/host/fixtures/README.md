@@ -26,12 +26,12 @@ cd "$(mktemp -d)"
 BRIDGE_TOKEN=$TOKEN BRIDGE_PORT=8797 BRIDGE_DATABASE_URL= BRIDGE_AGENT_ID= \
   node "$REPO/plugin/dist/index.js" &
 BRIDGE_TOKEN=$TOKEN node "$REPO/scripts/record-ws.mjs" \
-  "$REPO/robot_v3/host/fixtures/claude-turn.jsonl" --url ws://127.0.0.1:8797/ws &
+  "$REPO/sultana-bot-v3/host/fixtures/claude-turn.jsonl" --url ws://127.0.0.1:8797/ws &
 BRIDGE_TOKEN=$TOKEN BRIDGE_URL=http://127.0.0.1:8797 \
-  node "$REPO/robot_v3/host/fixtures/scenarios.mjs" claude-turn
+  node "$REPO/sultana-bot-v3/host/fixtures/scenarios.mjs" claude-turn
 kill -INT %2; kill %1
 # for `disconnect`, kill the bridge (%1) about 10.5 s into the scenario instead
-cd "$REPO/robot_v3/host" && make golden
+cd "$REPO/sultana-bot-v3/host" && make golden
 ```
 
 Recording from a real Claude Code session works the same way: point

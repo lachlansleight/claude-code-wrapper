@@ -161,7 +161,7 @@ static const char kPortalHtml[] PROGMEM = R"HTML(<!doctype html>
   .hint { color: #71717a; font-size: 0.78rem; margin-top: 0.35rem; }
 </style>
 </head><body>
-<h1>robot_v3
+<h1>Sultana
   <span>provisioning portal</span>
 </h1>
 

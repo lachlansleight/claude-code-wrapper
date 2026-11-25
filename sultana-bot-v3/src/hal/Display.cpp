@@ -74,7 +74,7 @@ void begin() {
   fb.setTextDatum(MC_DATUM);
   fb.setTextColor(kForeground565, kBackground565);
   fb.setTextSize(3);
-  fb.drawString("robot_v3", kW / 2, kH / 2 - 10);
+  fb.drawString("Sultana", kW / 2, kH / 2 - 10);
   fb.setTextSize(2);
   fb.drawString("Booting", kW / 2, kH / 2 + 15);
   fb.setTextDatum(TL_DATUM);

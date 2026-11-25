@@ -1,4 +1,4 @@
-# SultanaCore: the robot_v3 firmware on a desktop
+# SultanaCore: the sultana-bot-v3 firmware on a desktop
 
 This folder builds the firmware's own behaviour, face and motion code for a
 desktop host, unmodified, and drives it through a small C API. It is the
@@ -13,12 +13,12 @@ sketch's `src/` folder.
 Needs a C++17 compiler (clang or gcc) and `make`.
 
 ```bash
-cd robot_v3/host
+cd sultana-bot-v3/host
 make          # build/libSultanaCore.a and build/sultana-replay
 make test     # replay every fixture, diff against its golden trace
 ```
 
-The firmware's per-machine `robot_v3/src/config.h` must exist (copy
+The firmware's per-machine `sultana-bot-v3/src/config.h` must exist (copy
 `config.example.h`), because `hal/Motion.cpp` includes it by relative path.
 The host only uses its `SERVO_PIN`, which the servo stub ignores.
 
@@ -96,7 +96,7 @@ fixtures/     recorded logs, golden traces, the scenario script that made them
 - **Clock and randomness are injected.** `millis()` is whatever the host
   passed to the last API call, plus 10 s so it is never 0. `random()` and
   `esp_random()` share one seeded xorshift generator.
-- **Loop order matches `robot_v3.ino`.** `sultana_core_tick()` runs
+- **Loop order matches `sultana-bot-v3.ino`.** `sultana_core_tick()` runs
   `EventRouter::tick`, `SceneContextFill::fill`, `Face::tickEffectiveParams`,
   `MotionBehaviors::tick`, `Motion::tick`, `Face::tick`, in that order. The
   face throttles itself to 33 ms (16 ms while code streams show), so ticking

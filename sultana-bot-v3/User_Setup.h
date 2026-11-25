@@ -1,4 +1,4 @@
-// TFT_eSPI configuration for robot_v2.
+// TFT_eSPI configuration for sultana-bot-v3.
 //
 // HOW TO USE
 // ----------
@@ -18,7 +18,7 @@
 // If you change pins here, also update `config.h` so the documentation
 // matches reality.
 
-#define USER_SETUP_INFO "robot_v2 GC9A01 round TFT on ESP32-S3"
+#define USER_SETUP_INFO "sultana-bot-v3 GC9A01 round TFT on ESP32-S3"
 
 // ---- Driver ----------------------------------------------------------------
 #define GC9A01_DRIVER

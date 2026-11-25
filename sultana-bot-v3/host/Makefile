@@ -1,4 +1,4 @@
-# Host build of the robot_v3 firmware core (SultanaCore) and the
+# Host build of the sultana-bot-v3 firmware core (SultanaCore) and the
 # sultana-replay CLI. Needs a C++17 compiler and make; no other tools.
 #
 #   make            build build/libSultanaCore.a and build/sultana-replay
@@ -83,7 +83,7 @@ all: $(LIB) $(CLI)
 # uses the same per-machine config.h as the firmware (it only reads SERVO_PIN).
 check-config:
 	@test -f $(FW_DIR)/config.h || { \
-	  echo "robot_v3/src/config.h is missing. Copy config.example.h to config.h (the firmware needs it too)."; \
+	  echo "sultana-bot-v3/src/config.h is missing. Copy config.example.h to config.h (the firmware needs it too)."; \
 	  exit 1; }
 
 $(BUILD)/fw/%.o: $(FW_DIR)/%.cpp | check-config
