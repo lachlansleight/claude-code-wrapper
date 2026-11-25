@@ -8,7 +8,12 @@ import {
     parseCommaSeparatedParamValues,
 } from "../../_lib/face-editor/cppRowFormat";
 import type { SliderRowDef, SliderSectionDef } from "../../_lib/face-editor/simulatorLayout";
-import { MOD_LAYOUT, PARAM_LAYOUT } from "../../_lib/face-editor/simulatorLayout";
+import {
+    MOD_LAYOUT,
+    PARAM_LAYOUT,
+    sliderDisplayValue,
+    sliderStoredValue,
+} from "../../_lib/face-editor/simulatorLayout";
 import type { SliderSnapState } from "./simulatorTypes";
 import Panel from "./atoms/Panel";
 
@@ -155,6 +160,10 @@ export function StaticModePanel({
                             >
                                 {group.map((row: SliderRowDef) => {
                                     const [field, label, min, max, step, reversed] = row;
+                                    const shown = sliderDisplayValue(
+                                        row,
+                                        sliderSnap.params[field as keyof FaceParams] ?? 0
+                                    );
                                     return (
                                         <div
                                             key={field}
@@ -170,15 +179,14 @@ export function StaticModePanel({
                                                 max={max}
                                                 step={step}
                                                 disabled={!staticOn}
-                                                value={
-                                                    sliderSnap.params[field as keyof FaceParams] ??
-                                                    0
-                                                }
+                                                value={shown}
                                                 onChange={e => {
-                                                    const v =
+                                                    const v = sliderStoredValue(
+                                                        row,
                                                         step < 1
                                                             ? parseFloat(e.target.value)
-                                                            : parseInt(e.target.value, 10);
+                                                            : parseInt(e.target.value, 10)
+                                                    );
                                                     setSliderSnap(s => {
                                                         const next = {
                                                             ...s.params,
@@ -201,16 +209,14 @@ export function StaticModePanel({
                                                 step={step}
                                                 disabled={!staticOn}
                                                 className="w-full rounded border border-face-border bg-face-panel px-1.5 py-0.5 text-right text-[0.85em] font-inherit text-face-text"
-                                                value={
-                                                    sliderSnap.params[field as keyof FaceParams] ??
-                                                    0
-                                                }
+                                                value={shown}
                                                 onChange={e => {
-                                                    const v =
+                                                    const raw =
                                                         step < 1
                                                             ? parseFloat(e.target.value)
                                                             : parseInt(e.target.value, 10);
-                                                    if (Number.isNaN(v)) return;
+                                                    if (Number.isNaN(raw)) return;
+                                                    const v = sliderStoredValue(row, raw);
                                                     setSliderSnap(s => {
                                                         const next = {
                                                             ...s.params,

@@ -1,7 +1,7 @@
 import type { FaceConfigState } from "../face-engine/faceConfigState";
 import { ensureSystemVerbTimelines } from "../face-engine/faceConfigMutations";
 import { buildEmotionTriangulationFromPoints } from "../face-engine/emotionTriangulationLive";
-import { migrateFaceConfigToSchemaV3 } from "./migrateSchemaV3";
+import { migrateFaceConfig } from "./migrateSchema";
 
 /** JSON-safe snapshot (triangulation mesh rebuilt on load from emotionPoints). */
 export type FaceConfigSnapshot = Omit<FaceConfigState, "emotionTriangulation">;
@@ -52,5 +52,5 @@ export function faceConfigFromSnapshot(snapshot: FaceConfigSnapshot): FaceConfig
         verbTransitionDurMs: snapshot.verbTransitionDurMs,
         emotionTriangulation,
     };
-    return migrateFaceConfigToSchemaV3(ensureSystemVerbTimelines(merged));
+    return migrateFaceConfig(ensureSystemVerbTimelines(merged));
 }

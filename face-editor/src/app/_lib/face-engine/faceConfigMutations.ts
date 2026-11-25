@@ -4,7 +4,7 @@ import {
     namedEmotionAnchorLabel,
 } from "./emotionTriangulationLive";
 import type { ParamI16 } from "./faceConfigTypes";
-import { P } from "./faceConfigTypes";
+import { FieldIndex, P } from "./faceConfigTypes";
 import {
     emotionSlugToExpressionName,
     isSystemVerbExpression,
@@ -14,7 +14,7 @@ import {
 } from "./faceSchema";
 import type { MutableVerbTimeline } from "./mutableVerbTimelines";
 
-const EMPTY_PARAM_ROW = (): ParamI16[] => Array.from({ length: 28 }, () => P(0, 0));
+const EMPTY_PARAM_ROW = (): ParamI16[] => Array.from({ length: FieldIndex.Count }, () => P(0, 0));
 
 function cloneRow(row: ParamI16[]): ParamI16[] {
     return row.map(c => ({ value: c.value, strength: c.strength }));

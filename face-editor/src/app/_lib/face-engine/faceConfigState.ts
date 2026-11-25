@@ -11,7 +11,7 @@ import type { MutableVerbTimeline } from "./mutableVerbTimelines";
 
 /** Full editor session copy of shipped face config + live triangulation. */
 export interface FaceConfigState {
-    /** Snapshot / codegen schema version (3 = arm fields in FaceParams). */
+    /** Snapshot / codegen schema version (3 = arm fields in FaceParams, 4 = LED fields). */
     schemaVersion?: number;
     expressions: string[];
     expressionIsEmotion: boolean[];

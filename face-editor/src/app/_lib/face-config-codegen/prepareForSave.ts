@@ -1,6 +1,6 @@
 import type { FaceConfigState } from "../face-engine/faceConfigState";
 import { ensureSystemVerbTimelines } from "../face-engine/faceConfigMutations";
-import { migrateFaceConfigToSchemaV3 } from "./migrateSchemaV3";
+import { FACE_CONFIG_SCHEMA_VERSION, migrateFaceConfig } from "./migrateSchema";
 import {
     buildEmotionTriangulationFromPoints,
     syncEmotionPointFromAnchor,
@@ -8,7 +8,7 @@ import {
 
 /** Align emotionPoints with anchors, then rebuild Delaunay mesh for save/firmware. */
 export function prepareFaceConfigForSave(config: FaceConfigState): FaceConfigState {
-    let next = migrateFaceConfigToSchemaV3(ensureSystemVerbTimelines(config));
+    let next = migrateFaceConfig(ensureSystemVerbTimelines(config));
     const emotionPoints = next.emotionPoints.map(p => ({ v: p.v, a: p.a }));
     for (const an of next.emotionTriangulation.anchors) {
         syncEmotionPointFromAnchor(next.emotionNames, emotionPoints, an);
@@ -19,7 +19,7 @@ export function prepareFaceConfigForSave(config: FaceConfigState): FaceConfigSta
     );
     return {
         ...next,
-        schemaVersion: 3,
+        schemaVersion: FACE_CONFIG_SCHEMA_VERSION,
         emotionPoints,
         emotionTriangulation,
     };

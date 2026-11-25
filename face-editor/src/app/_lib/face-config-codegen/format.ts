@@ -72,8 +72,10 @@ export function emitFacePRowCpp(exprName: string, row: readonly ParamI16[]): str
     const l2 =
         ind + [11, 12, 13, 14, 15, 16, 17, 18].map(i => fmtFaceP(row[i]!, i)).join(", ") + ",\n";
     const l3 =
-        ind + [19, 20, 21, 22, 23, 24, 25, 26, 27].map(i => fmtFaceP(row[i]!, i)).join(", ") + " },\n";
-    return l1 + l2 + l3;
+        ind + [19, 20, 21, 22, 23, 24, 25, 26, 27].map(i => fmtFaceP(row[i]!, i)).join(", ") + ",\n";
+    const rest = row.slice(28).map((c, j) => fmtFaceP(c, 28 + j));
+    const l4 = ind + rest.join(", ") + " },\n";
+    return l1 + l2 + l3 + l4;
 }
 
 export function emitParamIRowTs(row: readonly ParamI16[], indent: string): string {

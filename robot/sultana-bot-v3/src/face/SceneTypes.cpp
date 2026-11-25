@@ -66,6 +66,14 @@ const ParamI16& fieldConstRef(const FaceParams& p, FieldIndex i) {
       return p.arm_period_ms;
     case FieldIndex::ArmIntervalMs:
       return p.arm_interval_ms;
+    case FieldIndex::LedBrightness:
+      return p.led_brightness;
+    case FieldIndex::LedSpotBrightness:
+      return p.led_spot_brightness;
+    case FieldIndex::LedSpotSize:
+      return p.led_spot_size;
+    case FieldIndex::LedSpotPos:
+      return p.led_spot_pos;
     default:
       return p.eye_dy;
   }

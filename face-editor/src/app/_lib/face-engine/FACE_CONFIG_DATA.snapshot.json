@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "expressions": [
     "Neutral",
     "Happy",
@@ -260,6 +260,22 @@
       {
         "value": 8700,
         "strength": 100
+      },
+      {
+        "value": 300,
+        "strength": 50
+      },
+      {
+        "value": 1000,
+        "strength": 50
+      },
+      {
+        "value": 200,
+        "strength": 50
+      },
+      {
+        "value": 0,
+        "strength": 50
       }
     ],
     [
@@ -374,6 +390,22 @@
       {
         "value": 500,
         "strength": 100
+      },
+      {
+        "value": 300,
+        "strength": 50
+      },
+      {
+        "value": 1000,
+        "strength": 50
+      },
+      {
+        "value": 200,
+        "strength": 50
+      },
+      {
+        "value": 0,
+        "strength": 50
       }
     ],
     [
@@ -488,6 +520,22 @@
       {
         "value": 0,
         "strength": 100
+      },
+      {
+        "value": 300,
+        "strength": 50
+      },
+      {
+        "value": 1000,
+        "strength": 50
+      },
+      {
+        "value": 200,
+        "strength": 50
+      },
+      {
+        "value": 0,
+        "strength": 50
       }
     ],
     [
@@ -602,6 +650,22 @@
       {
         "value": 200,
         "strength": 100
+      },
+      {
+        "value": 300,
+        "strength": 50
+      },
+      {
+        "value": 1000,
+        "strength": 50
+      },
+      {
+        "value": 200,
+        "strength": 50
+      },
+      {
+        "value": 0,
+        "strength": 50
       }
     ],
     [
@@ -716,6 +780,22 @@
       {
         "value": 1000,
         "strength": 100
+      },
+      {
+        "value": 300,
+        "strength": 50
+      },
+      {
+        "value": 1000,
+        "strength": 50
+      },
+      {
+        "value": 200,
+        "strength": 50
+      },
+      {
+        "value": 0,
+        "strength": 50
       }
     ],
     [
@@ -830,6 +910,22 @@
       {
         "value": 1000,
         "strength": 100
+      },
+      {
+        "value": 300,
+        "strength": 50
+      },
+      {
+        "value": 1000,
+        "strength": 50
+      },
+      {
+        "value": 200,
+        "strength": 50
+      },
+      {
+        "value": 0,
+        "strength": 50
       }
     ],
     [
@@ -944,6 +1040,22 @@
       {
         "value": 1000,
         "strength": 100
+      },
+      {
+        "value": 300,
+        "strength": 50
+      },
+      {
+        "value": 1000,
+        "strength": 50
+      },
+      {
+        "value": 200,
+        "strength": 50
+      },
+      {
+        "value": 0,
+        "strength": 50
       }
     ],
     [
@@ -1058,6 +1170,22 @@
       {
         "value": 1000,
         "strength": 100
+      },
+      {
+        "value": 300,
+        "strength": 50
+      },
+      {
+        "value": 1000,
+        "strength": 50
+      },
+      {
+        "value": 200,
+        "strength": 50
+      },
+      {
+        "value": 0,
+        "strength": 50
       }
     ],
     [
@@ -1172,6 +1300,22 @@
       {
         "value": 1000,
         "strength": 100
+      },
+      {
+        "value": 300,
+        "strength": 50
+      },
+      {
+        "value": 1000,
+        "strength": 50
+      },
+      {
+        "value": 200,
+        "strength": 50
+      },
+      {
+        "value": 0,
+        "strength": 50
       }
     ],
     [
@@ -1286,6 +1430,22 @@
       {
         "value": 1000,
         "strength": 100
+      },
+      {
+        "value": 300,
+        "strength": 50
+      },
+      {
+        "value": 1000,
+        "strength": 50
+      },
+      {
+        "value": 200,
+        "strength": 50
+      },
+      {
+        "value": 0,
+        "strength": 50
       }
     ],
     [
@@ -1400,6 +1560,22 @@
       {
         "value": 1000,
         "strength": 100
+      },
+      {
+        "value": 300,
+        "strength": 50
+      },
+      {
+        "value": 1000,
+        "strength": 50
+      },
+      {
+        "value": 200,
+        "strength": 50
+      },
+      {
+        "value": 0,
+        "strength": 50
       }
     ],
     [
@@ -1514,6 +1690,22 @@
       {
         "value": 1000,
         "strength": 100
+      },
+      {
+        "value": 300,
+        "strength": 50
+      },
+      {
+        "value": 1000,
+        "strength": 50
+      },
+      {
+        "value": 200,
+        "strength": 50
+      },
+      {
+        "value": 0,
+        "strength": 50
       }
     ],
     [
@@ -1628,6 +1820,22 @@
       {
         "value": 1000,
         "strength": 100
+      },
+      {
+        "value": 300,
+        "strength": 50
+      },
+      {
+        "value": 1000,
+        "strength": 50
+      },
+      {
+        "value": 200,
+        "strength": 50
+      },
+      {
+        "value": 0,
+        "strength": 50
       }
     ],
     [
@@ -1742,6 +1950,22 @@
       {
         "value": 6000,
         "strength": 100
+      },
+      {
+        "value": 300,
+        "strength": 50
+      },
+      {
+        "value": 1000,
+        "strength": 50
+      },
+      {
+        "value": 200,
+        "strength": 50
+      },
+      {
+        "value": 0,
+        "strength": 50
       }
     ],
     [
@@ -1856,6 +2080,22 @@
       {
         "value": 0,
         "strength": 100
+      },
+      {
+        "value": 300,
+        "strength": 50
+      },
+      {
+        "value": 1000,
+        "strength": 50
+      },
+      {
+        "value": 200,
+        "strength": 50
+      },
+      {
+        "value": 0,
+        "strength": 50
       }
     ],
     [
@@ -1970,6 +2210,22 @@
       {
         "value": 6000,
         "strength": 100
+      },
+      {
+        "value": 300,
+        "strength": 50
+      },
+      {
+        "value": 1000,
+        "strength": 50
+      },
+      {
+        "value": 200,
+        "strength": 50
+      },
+      {
+        "value": 0,
+        "strength": 50
       }
     ],
     [
@@ -2084,6 +2340,22 @@
       {
         "value": 6000,
         "strength": 100
+      },
+      {
+        "value": 300,
+        "strength": 50
+      },
+      {
+        "value": 1000,
+        "strength": 50
+      },
+      {
+        "value": 200,
+        "strength": 50
+      },
+      {
+        "value": 0,
+        "strength": 50
       }
     ],
     [
@@ -2198,6 +2470,22 @@
       {
         "value": 0,
         "strength": 100
+      },
+      {
+        "value": 300,
+        "strength": 50
+      },
+      {
+        "value": 1000,
+        "strength": 50
+      },
+      {
+        "value": 200,
+        "strength": 50
+      },
+      {
+        "value": 0,
+        "strength": 50
       }
     ],
     [
@@ -2312,6 +2600,22 @@
       {
         "value": 500,
         "strength": 100
+      },
+      {
+        "value": 300,
+        "strength": 50
+      },
+      {
+        "value": 1000,
+        "strength": 50
+      },
+      {
+        "value": 200,
+        "strength": 50
+      },
+      {
+        "value": 0,
+        "strength": 50
       }
     ],
     [
@@ -2426,6 +2730,22 @@
       {
         "value": 200,
         "strength": 100
+      },
+      {
+        "value": 300,
+        "strength": 50
+      },
+      {
+        "value": 1000,
+        "strength": 50
+      },
+      {
+        "value": 200,
+        "strength": 50
+      },
+      {
+        "value": 0,
+        "strength": 50
       }
     ],
     [
@@ -2540,6 +2860,22 @@
       {
         "value": 1750,
         "strength": 100
+      },
+      {
+        "value": 300,
+        "strength": 50
+      },
+      {
+        "value": 1000,
+        "strength": 50
+      },
+      {
+        "value": 200,
+        "strength": 50
+      },
+      {
+        "value": 0,
+        "strength": 50
       }
     ],
     [
@@ -2654,6 +2990,22 @@
       {
         "value": 1000,
         "strength": 100
+      },
+      {
+        "value": 300,
+        "strength": 50
+      },
+      {
+        "value": 1000,
+        "strength": 50
+      },
+      {
+        "value": 200,
+        "strength": 50
+      },
+      {
+        "value": 0,
+        "strength": 50
       }
     ]
   ],
@@ -2667,7 +3019,7 @@
       "keyframes": [
         {
           "time_ms": 0,
-          "override_count": 16,
+          "override_count": 20,
           "overrides": [
             {
               "field": 1,
@@ -2748,6 +3100,26 @@
               "field": 27,
               "targetValue": 0,
               "strength": 100
+            },
+            {
+              "field": 28,
+              "targetValue": 300,
+              "strength": 100
+            },
+            {
+              "field": 29,
+              "targetValue": 1000,
+              "strength": 100
+            },
+            {
+              "field": 30,
+              "targetValue": 200,
+              "strength": 100
+            },
+            {
+              "field": 31,
+              "targetValue": 0,
+              "strength": 100
             }
           ]
         },
@@ -2824,7 +3196,7 @@
       "keyframes": [
         {
           "time_ms": 0,
-          "override_count": 17,
+          "override_count": 21,
           "overrides": [
             {
               "field": 1,
@@ -2910,6 +3282,26 @@
               "field": 25,
               "targetValue": -20,
               "strength": 100
+            },
+            {
+              "field": 28,
+              "targetValue": 300,
+              "strength": 100
+            },
+            {
+              "field": 29,
+              "targetValue": 1000,
+              "strength": 100
+            },
+            {
+              "field": 30,
+              "targetValue": 200,
+              "strength": 100
+            },
+            {
+              "field": 31,
+              "targetValue": 0,
+              "strength": 100
             }
           ]
         },
@@ -2966,7 +3358,7 @@
       "keyframes": [
         {
           "time_ms": 0,
-          "override_count": 28,
+          "override_count": 32,
           "overrides": [
             {
               "field": 0,
@@ -3107,6 +3499,26 @@
               "field": 27,
               "targetValue": 0,
               "strength": 100
+            },
+            {
+              "field": 28,
+              "targetValue": 300,
+              "strength": 100
+            },
+            {
+              "field": 29,
+              "targetValue": 1000,
+              "strength": 100
+            },
+            {
+              "field": 30,
+              "targetValue": 200,
+              "strength": 100
+            },
+            {
+              "field": 31,
+              "targetValue": 0,
+              "strength": 100
             }
           ]
         }
@@ -3119,7 +3531,7 @@
       "keyframes": [
         {
           "time_ms": 0,
-          "override_count": 28,
+          "override_count": 32,
           "overrides": [
             {
               "field": 0,
@@ -3260,6 +3672,26 @@
               "field": 27,
               "targetValue": 0,
               "strength": 100
+            },
+            {
+              "field": 28,
+              "targetValue": 300,
+              "strength": 100
+            },
+            {
+              "field": 29,
+              "targetValue": 1000,
+              "strength": 100
+            },
+            {
+              "field": 30,
+              "targetValue": 200,
+              "strength": 100
+            },
+            {
+              "field": 31,
+              "targetValue": 0,
+              "strength": 100
             }
           ]
         }
@@ -3272,7 +3704,7 @@
       "keyframes": [
         {
           "time_ms": 0,
-          "override_count": 28,
+          "override_count": 32,
           "overrides": [
             {
               "field": 0,
@@ -3413,6 +3845,26 @@
               "field": 27,
               "targetValue": 0,
               "strength": 100
+            },
+            {
+              "field": 28,
+              "targetValue": 300,
+              "strength": 100
+            },
+            {
+              "field": 29,
+              "targetValue": 1000,
+              "strength": 100
+            },
+            {
+              "field": 30,
+              "targetValue": 200,
+              "strength": 100
+            },
+            {
+              "field": 31,
+              "targetValue": 0,
+              "strength": 100
             }
           ]
         }
@@ -3425,7 +3877,7 @@
       "keyframes": [
         {
           "time_ms": 0,
-          "override_count": 26,
+          "override_count": 30,
           "overrides": [
             {
               "field": 0,
@@ -3556,6 +4008,26 @@
               "field": 25,
               "targetValue": -27,
               "strength": 100
+            },
+            {
+              "field": 28,
+              "targetValue": 300,
+              "strength": 100
+            },
+            {
+              "field": 29,
+              "targetValue": 1000,
+              "strength": 100
+            },
+            {
+              "field": 30,
+              "targetValue": 200,
+              "strength": 100
+            },
+            {
+              "field": 31,
+              "targetValue": 0,
+              "strength": 100
             }
           ]
         }
@@ -3568,7 +4040,7 @@
       "keyframes": [
         {
           "time_ms": 0,
-          "override_count": 26,
+          "override_count": 30,
           "overrides": [
             {
               "field": 0,
@@ -3699,6 +4171,26 @@
               "field": 24,
               "targetValue": 23,
               "strength": 100
+            },
+            {
+              "field": 28,
+              "targetValue": 300,
+              "strength": 100
+            },
+            {
+              "field": 29,
+              "targetValue": 1000,
+              "strength": 100
+            },
+            {
+              "field": 30,
+              "targetValue": 200,
+              "strength": 100
+            },
+            {
+              "field": 31,
+              "targetValue": 0,
+              "strength": 100
             }
           ]
         }
@@ -3711,7 +4203,7 @@
       "keyframes": [
         {
           "time_ms": 0,
-          "override_count": 16,
+          "override_count": 20,
           "overrides": [
             {
               "field": 1,
@@ -3792,6 +4284,26 @@
               "field": 27,
               "targetValue": 0,
               "strength": 100
+            },
+            {
+              "field": 28,
+              "targetValue": 300,
+              "strength": 100
+            },
+            {
+              "field": 29,
+              "targetValue": 1000,
+              "strength": 100
+            },
+            {
+              "field": 30,
+              "targetValue": 200,
+              "strength": 100
+            },
+            {
+              "field": 31,
+              "targetValue": 0,
+              "strength": 100
             }
           ]
         }
@@ -3804,7 +4316,7 @@
       "keyframes": [
         {
           "time_ms": 0,
-          "override_count": 16,
+          "override_count": 20,
           "overrides": [
             {
               "field": 1,
@@ -3883,6 +4395,26 @@
             },
             {
               "field": 27,
+              "targetValue": 0,
+              "strength": 100
+            },
+            {
+              "field": 28,
+              "targetValue": 300,
+              "strength": 100
+            },
+            {
+              "field": 29,
+              "targetValue": 1000,
+              "strength": 100
+            },
+            {
+              "field": 30,
+              "targetValue": 200,
+              "strength": 100
+            },
+            {
+              "field": 31,
               "targetValue": 0,
               "strength": 100
             }

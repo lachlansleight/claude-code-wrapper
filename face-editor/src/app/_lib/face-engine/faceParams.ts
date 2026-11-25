@@ -34,6 +34,10 @@ export const PARAM_FIELDS = [
     "arm_max_deg",
     "arm_period_ms",
     "arm_interval_ms",
+    "led_brightness",
+    "led_spot_brightness",
+    "led_spot_size",
+    "led_spot_pos",
 ] as const;
 
 export type ParamField = (typeof PARAM_FIELDS)[number];
@@ -68,6 +72,10 @@ export const PARAM_FIELD_LABEL = {
     arm_max_deg: "Arm max (°)",
     arm_period_ms: "Arm period (ms)",
     arm_interval_ms: "Arm interval (ms)",
+    led_brightness: "LED Brightness",
+    led_spot_brightness: "Spotlight Brightness",
+    led_spot_size: "Spotlight Size",
+    led_spot_pos: "Spotlight Position",
 } as const satisfies Record<ParamField, string>;
 
 export function paramFieldLabel(f: ParamField): string {
@@ -78,6 +86,11 @@ export function paramFieldLabel(f: ParamField): string {
 export interface ParamUiSection {
     readonly section: string;
     readonly groups: readonly (readonly ParamField[])[];
+    /**
+     * Keyframed in verbs only: the emotion inspector hides it, and every
+     * emotion row holds the section's defaults (see `ledRing.ts`).
+     */
+    readonly verbOnly?: boolean;
 }
 
 export const PARAM_UI_SECTIONS: readonly ParamUiSection[] = [
@@ -117,6 +130,14 @@ export const PARAM_UI_SECTIONS: readonly ParamUiSection[] = [
             ["arm_min_deg", "arm_max_deg"],
             ["arm_period_ms", "arm_interval_ms"],
         ],
+    },
+    {
+        section: "LED",
+        groups: [
+            ["led_brightness"],
+            ["led_spot_brightness", "led_spot_size", "led_spot_pos"],
+        ],
+        verbOnly: true,
     },
 ] as const;
 

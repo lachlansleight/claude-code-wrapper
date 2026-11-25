@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { FrameController } from "../../_lib/face-engine/frameController";
 import type { FaceParams } from "../../_lib/face-engine/faceParams";
 import { emotionVA } from "../../_lib/face-editor/simulatorBlendShared";
-import { EMOTION_COLOR } from "../../_lib/face-editor/simulatorLayout";
+import { EMOTION_COLOR, PARAM_LAYOUT_EMOTION } from "../../_lib/face-editor/simulatorLayout";
 import {
     paramRecordToPartialFaceParams,
     type ParamValueRecord,
@@ -63,6 +63,7 @@ export function EmotionPointInspector({
                     <span>arousal {a.toFixed(2)}</span>
                 </div>
                 <ParamSliderGrid
+                    layout={PARAM_LAYOUT_EMOTION}
                     sliderMode={sliderMode}
                     onSliderModeChange={setSliderMode}
                     params={sliderMode === "value" ? params : strengthParams}

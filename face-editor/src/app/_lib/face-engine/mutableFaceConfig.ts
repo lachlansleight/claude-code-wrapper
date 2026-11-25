@@ -10,20 +10,16 @@ import {
     type IdleAnimRow,
     type ParamI16,
 } from "./faceConfigTypes";
-import { FieldIndex, P } from "./faceConfigTypes";
+import { FieldIndex } from "./faceConfigTypes";
 import { ensureSystemVerbTimelines } from "./faceConfigMutations";
-import { migrateFaceConfigToSchemaV3 } from "../face-config-codegen/migrateSchemaV3";
+import { FACE_CONFIG_SCHEMA_VERSION, migrateFaceConfig } from "../face-config-codegen/migrateSchema";
 import { cloneMutableVerbTimelines, type MutableVerbTimeline } from "./mutableVerbTimelines";
 
 const FIELD_COUNT = FieldIndex.Count;
 
+/** Rows shorter than `FieldIndex.Count` come from an older schema; `migrateFaceConfig` pads them. */
 function cloneBaseTargets(src: readonly (readonly ParamI16[])[]): ParamI16[][] {
-    return src.map(row => {
-        const cells = row.map(c => ({ value: c.value, strength: c.strength }));
-        if (cells.length >= FIELD_COUNT) return cells.slice(0, FIELD_COUNT);
-        const pad = Array.from({ length: FIELD_COUNT - cells.length }, () => P(0, 0));
-        return [...cells, ...pad];
-    });
+    return src.map(row => row.slice(0, FIELD_COUNT).map(c => ({ value: c.value, strength: c.strength })));
 }
 
 function cloneIdleAnim(src: readonly IdleAnimRow[]): FaceConfigState["idleAnim"] {
@@ -32,7 +28,7 @@ function cloneIdleAnim(src: readonly IdleAnimRow[]): FaceConfigState["idleAnim"]
 
 /** Deep clone of shipped tables into a mutable `FaceConfigState`. */
 export function cloneFaceConfigState(src: FaceConfigState): FaceConfigState {
-    return migrateFaceConfigToSchemaV3({
+    return migrateFaceConfig({
         schemaVersion: src.schemaVersion,
         expressions: [...src.expressions],
         expressionIsEmotion: [...src.expressionIsEmotion],
@@ -74,7 +70,8 @@ export function buildFaceConfigStateFromSource(): FaceConfigState {
     }));
     const emotionTriangulation = buildEmotionTriangulationFromPoints(emotionNames, emotionPoints);
     const base: FaceConfigState = {
-        schemaVersion: 3,
+        // FACE_CONFIG_DATA.ts is written by this editor at the current schema.
+        schemaVersion: FACE_CONFIG_SCHEMA_VERSION,
         expressions: [...data.EXPRESSIONS],
         expressionIsEmotion: [...data.kExpressionIsEmotion],
         emotionNames,
@@ -93,5 +90,5 @@ export function buildFaceConfigStateFromSource(): FaceConfigState {
         verbTransitionDurMs: data.kVerbTransitionDurMs,
         emotionTriangulation,
     };
-    return ensureSystemVerbTimelines(base);
+    return migrateFaceConfig(ensureSystemVerbTimelines(base));
 }

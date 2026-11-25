@@ -1,4 +1,5 @@
 import type { FaceConfigState } from "../face-engine/faceConfigState";
+import { FieldIndex } from "../face-engine/faceConfigTypes";
 import {
     SYSTEM_VERB_EXPRESSION_NAMES,
     validateUniqueSlugs,
@@ -98,8 +99,8 @@ export function validateFaceConfigState(config: FaceConfigState): string | null 
 
     for (let i = 0; i < config.expressions.length; i++) {
         const row = config.baseTargets[i];
-        if (!row || row.length !== 28) {
-            return `baseTargets[${i}] must have 28 ParamI16 cells`;
+        if (!row || row.length !== FieldIndex.Count) {
+            return `baseTargets[${i}] must have ${FieldIndex.Count} ParamI16 cells`;
         }
     }
 

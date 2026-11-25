@@ -155,6 +155,8 @@ function FaceSimulatorInner({ fc }: { fc: FrameController }) {
         // eslint-disable-next-line react-hooks/exhaustive-deps -- timelineRev bumps on in-place table mutation
     }, [verbTab, verbSelectedKeyframe, timelineRev]);
 
+    const readLedRing = useCallback(() => fc.ledRing(), [fc]);
+
     const bumpTimeline = useCallback(() => {
         setTimelineRev(n => n + 1);
     }, []);
@@ -532,6 +534,7 @@ function FaceSimulatorInner({ fc }: { fc: FrameController }) {
                         currentExpr={currentExpr}
                         armDeg={armDeg}
                         fps={fps}
+                        ledRing={readLedRing}
                     />
 
                     {logReplayMode || controlMode ? null : verbTimelineMode ? (

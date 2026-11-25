@@ -1,6 +1,8 @@
 import type { ParamField } from "../face-engine/faceParams";
 import { PARAM_UI_SECTIONS, paramFieldLabel } from "../face-engine/faceParams";
+import { LED_FIELD_SCALE } from "../face-engine/ledRing";
 
+/** min, max and step are in displayed units: the stored value divided by `scale` (default 1). */
 export type SliderRowDef = [
     field: string,
     label: string,
@@ -8,7 +10,20 @@ export type SliderRowDef = [
     max: number,
     step: number,
     reversed?: boolean,
+    scale?: number,
 ];
+
+/** Stored value → the number a slider shows. */
+export function sliderDisplayValue(row: SliderRowDef, stored: number): number {
+    const scale = row[6] ?? 1;
+    return scale === 1 ? stored : stored / scale;
+}
+
+/** Number a slider shows → stored (integer) value. */
+export function sliderStoredValue(row: SliderRowDef, shown: number): number {
+    const scale = row[6] ?? 1;
+    return scale === 1 ? shown : Math.round(shown * scale);
+}
 
 export interface SliderSectionDef {
     section: string;
@@ -48,21 +63,43 @@ const PARAM_SLIDER_RANGE: Record<
     arm_max_deg: [-45, 45, 1],
     arm_period_ms: [50, 30000, 50],
     arm_interval_ms: [0, 30000, 50],
+    led_brightness: [0, 1, 0.01],
+    led_spot_brightness: [0, 4, 0.01],
+    led_spot_size: [0, 1, 0.005],
+    led_spot_pos: [-4, 4, 0.005],
+};
+
+/** Stored units per displayed unit, for fields stored as fixed point. */
+const PARAM_DISPLAY_SCALE: Partial<Record<ParamField, number>> = {
+    led_brightness: LED_FIELD_SCALE,
+    led_spot_brightness: LED_FIELD_SCALE,
+    led_spot_size: LED_FIELD_SCALE,
+    led_spot_pos: LED_FIELD_SCALE,
 };
 
 function sliderRowForField(f: ParamField): SliderRowDef {
     const spec = PARAM_SLIDER_RANGE[f]!;
     const [min, max, step, reversed] = spec;
+    const scale = PARAM_DISPLAY_SCALE[f];
+    if (scale !== undefined) {
+        return [f, paramFieldLabel(f), min, max, step, reversed ?? false, scale];
+    }
     if (reversed !== undefined) {
         return [f, paramFieldLabel(f), min, max, step, reversed];
     }
     return [f, paramFieldLabel(f), min, max, step];
 }
 
+/** Every face field: verb keyframes and the static preview. */
 export const PARAM_LAYOUT: SliderSectionDef[] = PARAM_UI_SECTIONS.map(sec => ({
     section: sec.section,
     groups: sec.groups.map(grp => grp.map(f => sliderRowForField(f))),
 }));
+
+/** The fields an emotion sets: everything but the verb-only sections. */
+export const PARAM_LAYOUT_EMOTION: SliderSectionDef[] = PARAM_LAYOUT.filter(
+    (_, i) => !PARAM_UI_SECTIONS[i]!.verbOnly
+);
 
 export const MOD_LAYOUT: SliderRowDef[][] = [
     [

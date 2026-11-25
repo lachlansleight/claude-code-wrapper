@@ -51,6 +51,7 @@ import {
 import { TFTSprite, tft } from "./tftSprite";
 import type { BlendTriangle, EmotionTriangulationTable } from "./types";
 import { kVerbTransitionDurMs } from "./FACE_CONFIG_DATA";
+import { ledRingLevels } from "./ledRing";
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from "./screenGeometry";
 import {
     expressionUsesVerbTimeline,
@@ -121,6 +122,15 @@ function bodyBobAmpFor(idle: IdleAnimRow, followSentinel: number, followPx: numb
 
 /** Simulator-only backdrop for `EffectsRenderer` (not tied to verb state). */
 export type StreamEffectPreview = "none" | "reading" | "writing";
+
+/** One frame of the LED ring: every LED is (r, g, b) at its own level. */
+export interface LedRingState {
+    r: number;
+    g: number;
+    b: number;
+    /** Per LED, 0..1 in linear light; LED i is i/8 of a turn clockwise from the front. */
+    levels: number[];
+}
 
 export interface StaticOverrideState {
     params: FaceParams;
@@ -206,6 +216,12 @@ export interface FrameController {
     /** Last values passed to `renderScene` (blink + gaze); meaningful when not in static mode. */
     liveRenderMod(): { blinkAmt: number; gdx: number; gdy: number };
     armOffsetDeg(): number;
+    /**
+     * LED ring on the base for the last rendered frame: the face's ring colour
+     * and each LED's level (0..1, linear light), as sultana-bot-v4 lights it
+     * with its front offset at 0.
+     */
+    ledRing(): LedRingState;
     /** Preview read/write code streams behind the face (simulation only). */
     setStreamEffectPreview(mode: StreamEffectPreview): void;
     streamEffectPreview(): StreamEffectPreview;
@@ -1226,6 +1242,10 @@ export function createFrameController(opts: CreateFrameControllerOptions): Frame
 
         armOffsetDeg(): number {
             return sCurrentArmDeg;
+        },
+        ledRing(): LedRingState {
+            const p = sCurrentParams;
+            return { r: p.ring_r, g: p.ring_g, b: p.ring_b, levels: ledRingLevels(p) };
         },
 
         setStreamEffectPreview(mode: StreamEffectPreview): void {

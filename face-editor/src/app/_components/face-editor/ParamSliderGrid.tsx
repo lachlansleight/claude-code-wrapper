@@ -2,7 +2,11 @@
 
 import type { FaceParams, ParamField } from "../../_lib/face-engine/faceParams";
 import type { SliderRowDef, SliderSectionDef } from "../../_lib/face-editor/simulatorLayout";
-import { PARAM_LAYOUT } from "../../_lib/face-editor/simulatorLayout";
+import {
+    PARAM_LAYOUT,
+    sliderDisplayValue,
+    sliderStoredValue,
+} from "../../_lib/face-editor/simulatorLayout";
 import { FaTimes } from "react-icons/fa";
 
 export type ParamSliderGridMode = "value" | "strength";
@@ -15,6 +19,7 @@ export function ParamSliderGrid({
     highlightFields,
     removeColumn,
     disabled = false,
+    layout = PARAM_LAYOUT,
 }: {
     params: FaceParams;
     onFieldChange: (field: ParamField, value: number) => void;
@@ -28,6 +33,8 @@ export function ParamSliderGrid({
     };
     /** When true, sliders are read-only (e.g. follow playhead while timeline is playing). */
     disabled?: boolean;
+    /** Sections to show (default: every field). */
+    layout?: readonly SliderSectionDef[];
 }) {
     const gridCols = removeColumn
         ? "grid-cols-[9rem_1fr_4rem_1.5rem]"
@@ -65,7 +72,7 @@ export function ParamSliderGrid({
                     </button>
                 </div>
             </div>
-            {PARAM_LAYOUT.map((sec: SliderSectionDef, secIndex: number) => (
+            {layout.map((sec: SliderSectionDef, secIndex: number) => (
                 <div
                     key={sec.section}
                     className={
@@ -94,6 +101,10 @@ export function ParamSliderGrid({
                                 const max = strengthMode ? 100 : rowMax;
                                 const step = strengthMode ? 1 : rowStep;
                                 const displayLabel = strengthMode ? `${label} · strength` : label;
+                                const stored = params[fk] ?? 0;
+                                const shown = strengthMode ? stored : sliderDisplayValue(row, stored);
+                                const toStored = (v: number) =>
+                                    strengthMode ? v : sliderStoredValue(row, v);
                                 return (
                                     <div
                                         key={field}
@@ -114,14 +125,14 @@ export function ParamSliderGrid({
                                             min={min}
                                             max={max}
                                             step={step}
-                                            value={params[fk] ?? 0}
+                                            value={shown}
                                             disabled={disabled}
                                             onChange={e => {
                                                 const v =
                                                     step < 1
                                                         ? parseFloat(e.target.value)
                                                         : parseInt(e.target.value, 10);
-                                                onFieldChange(field as ParamField, v);
+                                                onFieldChange(field as ParamField, toStored(v));
                                             }}
                                         />
                                         <input
@@ -130,7 +141,7 @@ export function ParamSliderGrid({
                                             max={max}
                                             step={step}
                                             className="w-full rounded border border-face-border bg-face-panel px-1.5 py-0.5 text-right text-[0.85em] font-inherit text-face-text disabled:opacity-60"
-                                            value={params[fk] ?? 0}
+                                            value={shown}
                                             disabled={disabled}
                                             onChange={e => {
                                                 const v =
@@ -138,7 +149,7 @@ export function ParamSliderGrid({
                                                         ? parseFloat(e.target.value)
                                                         : parseInt(e.target.value, 10);
                                                 if (Number.isNaN(v)) return;
-                                                onFieldChange(field as ParamField, v);
+                                                onFieldChange(field as ParamField, toStored(v));
                                             }}
                                         />
                                         {removeColumn ? (

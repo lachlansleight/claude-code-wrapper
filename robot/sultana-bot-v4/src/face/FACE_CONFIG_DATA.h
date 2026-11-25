@@ -131,33 +131,39 @@ static constexpr Face::Expression
 #define FACE_PZ ::Face::ParamI16{ 0, 0 }
 #endif
 #ifndef FACE_ROW_EMPTY
-#define FACE_ROW_EMPTY                                                                         \
-  {                                                                                            \
+#define FACE_ROW_EMPTY \
+  { \
     FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, \
-        FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ,     \
-        FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ        \
+    FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, \
+    FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, \
+    FACE_PZ, FACE_PZ \
   }
 #endif
 static const Face::FaceParams kBaseTargets[(uint8_t)Face::Expression::Count] = {
     /* Neutral */          { FACE_P(3, 100), FACE_P(30, 100), FACE_P(26, 100), FACE_P(0, 100), FACE_P(3, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(3, 100), FACE_P(15, 100),
                               FACE_P(2, 100), FACE_P(15, 100), FACE_P(1, 100), FACE_P(0, 100), FACE_P(3, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100),
-                              FACE_P(0, 100), FACE_P(3, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(-15, 100), FACE_P(-13, 100), FACE_P(1650, 100), FACE_P(8700, 100) },
+                              FACE_P(0, 100), FACE_P(3, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(-15, 100), FACE_P(-13, 100), FACE_P(1650, 100), FACE_P(8700, 100),
+                              FACE_P(300, 50), FACE_P(1000, 50), FACE_P(200, 50), FACE_P(0, 50) },
 
     /* Happy */            { FACE_P(7, 100), FACE_P(30, 100), FACE_P(23, 100), FACE_P(0, 100), FACE_P(3, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(5, 100), FACE_P(16, 100),
                               FACE_P(2, 100), FACE_P(24, 100), FACE_P(2, 100), FACE_P(+20, 100), FACE_P(3, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100),
-                              FACE_P(0, 100), FACE_P(7, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(-23, 100), FACE_P(-7, 100), FACE_P(1500, 100), FACE_P(500, 100) },
+                              FACE_P(0, 100), FACE_P(7, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(-23, 100), FACE_P(-7, 100), FACE_P(1500, 100), FACE_P(500, 100),
+                              FACE_P(300, 50), FACE_P(1000, 50), FACE_P(200, 50), FACE_P(0, 50) },
 
     /* Excited */          { FACE_P(-1, 100), FACE_P(29, 100), FACE_P(28, 100), FACE_P(0, 100), FACE_P(3, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(17, 100),
                               FACE_P(3, 100), FACE_P(27, 100), FACE_P(2, 100), FACE_P(+48, 100), FACE_P(3, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100),
-                              FACE_P(0, 100), FACE_P(3, 100), FACE_P(40, 100), FACE_P(252, 100), FACE_P(79, 100), FACE_P(-15, 100), FACE_P(-5, 100), FACE_P(1000, 100), FACE_P(0, 100) },
+                              FACE_P(0, 100), FACE_P(3, 100), FACE_P(40, 100), FACE_P(252, 100), FACE_P(79, 100), FACE_P(-15, 100), FACE_P(-5, 100), FACE_P(1000, 100), FACE_P(0, 100),
+                              FACE_P(300, 50), FACE_P(1000, 50), FACE_P(200, 50), FACE_P(0, 50) },
 
     /* Joyful */           { FACE_P(-11, 100), FACE_P(20, 100), FACE_P(2, 100), FACE_P(-64, 100), FACE_P(4, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(14, 100),
                               FACE_P(2, 100), FACE_P(37, 100), FACE_P(14, 100), FACE_P(+69, 100), FACE_P(4, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100),
-                              FACE_P(0, 100), FACE_P(-13, 100), FACE_P(255, 100), FACE_P(228, 100), FACE_P(38, 100), FACE_P(10, 100), FACE_P(25, 100), FACE_P(900, 100), FACE_P(200, 100) },
+                              FACE_P(0, 100), FACE_P(-13, 100), FACE_P(255, 100), FACE_P(228, 100), FACE_P(38, 100), FACE_P(10, 100), FACE_P(25, 100), FACE_P(900, 100), FACE_P(200, 100),
+                              FACE_P(300, 50), FACE_P(1000, 50), FACE_P(200, 50), FACE_P(0, 50) },
 
     /* Sad */              { FACE_P(7, 100), FACE_P(28, 100), FACE_P(15, 100), FACE_P(0, 100), FACE_P(3, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(3, 100), FACE_P(11, 100),
                               FACE_P(-6, 100), FACE_P(20, 100), FACE_P(1, 100), FACE_P(-14, 100), FACE_P(3, 100), FACE_P(0, 100), FACE_P(1, 100), FACE_P(3, 100),
-                              FACE_P(0, 100), FACE_P(6, 100), FACE_P(4, 100), FACE_P(1, 100), FACE_P(3, 100), FACE_P(-25, 100), FACE_P(-15, 100), FACE_P(2000, 100), FACE_P(1000, 100) },
+                              FACE_P(0, 100), FACE_P(6, 100), FACE_P(4, 100), FACE_P(1, 100), FACE_P(3, 100), FACE_P(-25, 100), FACE_P(-15, 100), FACE_P(2000, 100), FACE_P(1000, 100),
+                              FACE_P(300, 50), FACE_P(1000, 50), FACE_P(200, 50), FACE_P(0, 50) },
 
     /* VerbThinking */ FACE_ROW_EMPTY,
     /* VerbReading */ FACE_ROW_EMPTY,
@@ -169,35 +175,43 @@ static const Face::FaceParams kBaseTargets[(uint8_t)Face::Expression::Count] = {
     /* VerbAttractingAttention */ FACE_ROW_EMPTY,
     /* Sleepy */           { FACE_P(15, 100), FACE_P(28, 100), FACE_P(17, 100), FACE_P(+24, 100), FACE_P(3, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(-13, 100), FACE_P(15, 100),
                               FACE_P(2, 100), FACE_P(13, 100), FACE_P(2, 100), FACE_P(+8, 100), FACE_P(3, 100), FACE_P(0, 100), FACE_P(17, 100), FACE_P(90, 100),
-                              FACE_P(0, 100), FACE_P(13, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(-25, 100), FACE_P(-20, 100), FACE_P(3000, 100), FACE_P(6000, 100) },
+                              FACE_P(0, 100), FACE_P(13, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(-25, 100), FACE_P(-20, 100), FACE_P(3000, 100), FACE_P(6000, 100),
+                              FACE_P(300, 50), FACE_P(1000, 50), FACE_P(200, 50), FACE_P(0, 50) },
 
     /* Distressed */       { FACE_P(5, 100), FACE_P(30, 100), FACE_P(30, 100), FACE_P(0, 100), FACE_P(3, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(7, 100), FACE_P(10, 100),
                               FACE_P(-5, 100), FACE_P(24, 100), FACE_P(5, 100), FACE_P(-46, 100), FACE_P(3, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100),
-                              FACE_P(0, 100), FACE_P(-17, 100), FACE_P(255, 100), FACE_P(48, 100), FACE_P(24, 100), FACE_P(-15, 100), FACE_P(-5, 100), FACE_P(1000, 100), FACE_P(0, 100) },
+                              FACE_P(0, 100), FACE_P(-17, 100), FACE_P(255, 100), FACE_P(48, 100), FACE_P(24, 100), FACE_P(-15, 100), FACE_P(-5, 100), FACE_P(1000, 100), FACE_P(0, 100),
+                              FACE_P(300, 50), FACE_P(1000, 50), FACE_P(200, 50), FACE_P(0, 50) },
 
     /* Blissed */          { FACE_P(4, 100), FACE_P(20, 100), FACE_P(0, 100), FACE_P(+24, 100), FACE_P(3, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(15, 100),
                               FACE_P(8, 100), FACE_P(26, 100), FACE_P(6, 100), FACE_P(+29, 100), FACE_P(3, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100),
-                              FACE_P(0, 100), FACE_P(7, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(-25, 100), FACE_P(-20, 100), FACE_P(3000, 100), FACE_P(6000, 100) },
+                              FACE_P(0, 100), FACE_P(7, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(-25, 100), FACE_P(-20, 100), FACE_P(3000, 100), FACE_P(6000, 100),
+                              FACE_P(300, 50), FACE_P(1000, 50), FACE_P(200, 50), FACE_P(0, 50) },
 
     /* Depressed */        { FACE_P(23, 100), FACE_P(30, 100), FACE_P(8, 100), FACE_P(+74, 100), FACE_P(3, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(-2, 100), FACE_P(6, 100),
                               FACE_P(4, 100), FACE_P(13, 100), FACE_P(0, 100), FACE_P(-11, 100), FACE_P(3, 100), FACE_P(0, 100), FACE_P(17, 100), FACE_P(90, 100),
-                              FACE_P(0, 100), FACE_P(9, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(-25, 100), FACE_P(-20, 100), FACE_P(3000, 100), FACE_P(6000, 100) },
+                              FACE_P(0, 100), FACE_P(9, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(-25, 100), FACE_P(-20, 100), FACE_P(3000, 100), FACE_P(6000, 100),
+                              FACE_P(300, 50), FACE_P(1000, 50), FACE_P(200, 50), FACE_P(0, 50) },
 
     /* Shocked */          { FACE_P(2, 100), FACE_P(30, 100), FACE_P(37, 100), FACE_P(0, 100), FACE_P(3, 100), FACE_P(1, 100), FACE_P(85, 100), FACE_P(720, 100), FACE_P(0, 100), FACE_P(3, 100), FACE_P(9, 100),
                               FACE_P(15, 100), FACE_P(17, 100), FACE_P(13, 100), FACE_P(0, 100), FACE_P(1, 100), FACE_P(2, 100), FACE_P(49, 100), FACE_P(720, 100),
-                              FACE_P(0, 100), FACE_P(0, 100), FACE_P(255, 100), FACE_P(255, 100), FACE_P(255, 100), FACE_P(21, 100), FACE_P(30, 100), FACE_P(600, 100), FACE_P(0, 100) },
+                              FACE_P(0, 100), FACE_P(0, 100), FACE_P(255, 100), FACE_P(255, 100), FACE_P(255, 100), FACE_P(21, 100), FACE_P(30, 100), FACE_P(600, 100), FACE_P(0, 100),
+                              FACE_P(300, 50), FACE_P(1000, 50), FACE_P(200, 50), FACE_P(0, 50) },
 
     /* Disappointed */     { FACE_P(5, 100), FACE_P(21, 100), FACE_P(0, 100), FACE_P(+27, 100), FACE_P(3, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(3, 100), FACE_P(8, 100),
                               FACE_P(-15, 100), FACE_P(25, 100), FACE_P(2, 100), FACE_P(-21, 100), FACE_P(3, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(2, 100),
-                              FACE_P(0, 100), FACE_P(0, 100), FACE_P(225, 100), FACE_P(53, 100), FACE_P(93, 100), FACE_P(-23, 100), FACE_P(-7, 100), FACE_P(1500, 100), FACE_P(500, 100) },
+                              FACE_P(0, 100), FACE_P(0, 100), FACE_P(225, 100), FACE_P(53, 100), FACE_P(93, 100), FACE_P(-23, 100), FACE_P(-7, 100), FACE_P(1500, 100), FACE_P(500, 100),
+                              FACE_P(300, 50), FACE_P(1000, 50), FACE_P(200, 50), FACE_P(0, 50) },
 
     /* Gleeful */          { FACE_P(-10, 100), FACE_P(27, 100), FACE_P(13, 100), FACE_P(-137, 100), FACE_P(3, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(1, 100), FACE_P(0, 100), FACE_P(1, 100), FACE_P(14, 100),
                               FACE_P(-17, 100), FACE_P(27, 100), FACE_P(7, 100), FACE_P(+61, 100), FACE_P(3, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(1, 100),
-                              FACE_P(0, 100), FACE_P(2, 100), FACE_P(39, 100), FACE_P(248, 100), FACE_P(78, 100), FACE_P(10, 100), FACE_P(25, 100), FACE_P(900, 100), FACE_P(200, 100) },
+                              FACE_P(0, 100), FACE_P(2, 100), FACE_P(39, 100), FACE_P(248, 100), FACE_P(78, 100), FACE_P(10, 100), FACE_P(25, 100), FACE_P(900, 100), FACE_P(200, 100),
+                              FACE_P(300, 50), FACE_P(1000, 50), FACE_P(200, 50), FACE_P(0, 50) },
 
     /* Frustrated */       { FACE_P(1, 100), FACE_P(30, 100), FACE_P(22, 100), FACE_P(0, 100), FACE_P(3, 100), FACE_P(0, 100), FACE_P(1, 100), FACE_P(5, 100), FACE_P(0, 100), FACE_P(-3, 100), FACE_P(10, 100),
                               FACE_P(0, 100), FACE_P(18, 100), FACE_P(0, 100), FACE_P(0, 100), FACE_P(3, 100), FACE_P(4, 100), FACE_P(96, 100), FACE_P(348, 100),
-                              FACE_P(0, 100), FACE_P(1, 100), FACE_P(212, 100), FACE_P(75, 100), FACE_P(212, 100), FACE_P(-19, 100), FACE_P(-12, 100), FACE_P(1100, 100), FACE_P(1750, 100) },
+                              FACE_P(0, 100), FACE_P(1, 100), FACE_P(212, 100), FACE_P(75, 100), FACE_P(212, 100), FACE_P(-19, 100), FACE_P(-12, 100), FACE_P(1100, 100), FACE_P(1750, 100),
+                              FACE_P(300, 50), FACE_P(1000, 50), FACE_P(200, 50), FACE_P(0, 50) },
 
     /* VerbCelebrating */ FACE_ROW_EMPTY,
 };
@@ -233,7 +247,7 @@ static constexpr VerbTimeline kVerbTimelines[] = {
      {
          {
              0u,
-             16u,
+             20u,
              {
              KO(Face::FieldIndex::EyeRx, 28, 75),
              KO(Face::FieldIndex::EyeOpenAmt, 26, 75),
@@ -251,6 +265,10 @@ static constexpr VerbTimeline kVerbTimelines[] = {
              KO(Face::FieldIndex::ArmMaxDeg, -11, 100),
              KO(Face::FieldIndex::ArmMinDeg, -22, 100),
              KO(Face::FieldIndex::ArmIntervalMs, 0, 100),
+             KO(Face::FieldIndex::LedBrightness, 300, 100),
+             KO(Face::FieldIndex::LedSpotBrightness, 1000, 100),
+             KO(Face::FieldIndex::LedSpotSize, 200, 100),
+             KO(Face::FieldIndex::LedSpotPos, 0, 100),
              },
          },
          {
@@ -292,7 +310,7 @@ static constexpr VerbTimeline kVerbTimelines[] = {
      {
          {
              0u,
-             17u,
+             21u,
              {
              KO(Face::FieldIndex::EyeRx, 27, 75),
              KO(Face::FieldIndex::EyeOpenAmt, 24, 74),
@@ -311,6 +329,10 @@ static constexpr VerbTimeline kVerbTimelines[] = {
              KO(Face::FieldIndex::ArmPeriodMs, 1800, 100),
              KO(Face::FieldIndex::ArmIntervalMs, 0, 100),
              KO(Face::FieldIndex::ArmMaxDeg, -20, 100),
+             KO(Face::FieldIndex::LedBrightness, 300, 100),
+             KO(Face::FieldIndex::LedSpotBrightness, 1000, 100),
+             KO(Face::FieldIndex::LedSpotSize, 200, 100),
+             KO(Face::FieldIndex::LedSpotPos, 0, 100),
              },
          },
          {
@@ -348,7 +370,7 @@ static constexpr VerbTimeline kVerbTimelines[] = {
      {
          {
              0u,
-             28u,
+             32u,
              {
              KO(Face::FieldIndex::EyeDy, 0, 100),
              KO(Face::FieldIndex::EyeRx, 28, 100),
@@ -378,6 +400,10 @@ static constexpr VerbTimeline kVerbTimelines[] = {
              KO(Face::FieldIndex::ArmMaxDeg, 2, 100),
              KO(Face::FieldIndex::ArmPeriodMs, 500, 100),
              KO(Face::FieldIndex::ArmIntervalMs, 0, 100),
+             KO(Face::FieldIndex::LedBrightness, 300, 100),
+             KO(Face::FieldIndex::LedSpotBrightness, 1000, 100),
+             KO(Face::FieldIndex::LedSpotSize, 200, 100),
+             KO(Face::FieldIndex::LedSpotPos, 0, 100),
              },
          },
      }},
@@ -387,7 +413,7 @@ static constexpr VerbTimeline kVerbTimelines[] = {
      {
          {
              0u,
-             28u,
+             32u,
              {
              KO(Face::FieldIndex::EyeDy, 0, 100),
              KO(Face::FieldIndex::EyeRx, 30, 100),
@@ -417,6 +443,10 @@ static constexpr VerbTimeline kVerbTimelines[] = {
              KO(Face::FieldIndex::ArmMaxDeg, -13, 100),
              KO(Face::FieldIndex::ArmPeriodMs, 1150, 100),
              KO(Face::FieldIndex::ArmIntervalMs, 0, 100),
+             KO(Face::FieldIndex::LedBrightness, 300, 100),
+             KO(Face::FieldIndex::LedSpotBrightness, 1000, 100),
+             KO(Face::FieldIndex::LedSpotSize, 200, 100),
+             KO(Face::FieldIndex::LedSpotPos, 0, 100),
              },
          },
      }},
@@ -426,7 +456,7 @@ static constexpr VerbTimeline kVerbTimelines[] = {
      {
          {
              0u,
-             28u,
+             32u,
              {
              KO(Face::FieldIndex::EyeDy, 1, 100),
              KO(Face::FieldIndex::EyeRx, 30, 100),
@@ -456,6 +486,10 @@ static constexpr VerbTimeline kVerbTimelines[] = {
              KO(Face::FieldIndex::ArmMaxDeg, -10, 100),
              KO(Face::FieldIndex::ArmPeriodMs, 850, 100),
              KO(Face::FieldIndex::ArmIntervalMs, 0, 100),
+             KO(Face::FieldIndex::LedBrightness, 300, 100),
+             KO(Face::FieldIndex::LedSpotBrightness, 1000, 100),
+             KO(Face::FieldIndex::LedSpotSize, 200, 100),
+             KO(Face::FieldIndex::LedSpotPos, 0, 100),
              },
          },
      }},
@@ -465,7 +499,7 @@ static constexpr VerbTimeline kVerbTimelines[] = {
      {
          {
              0u,
-             26u,
+             30u,
              {
              KO(Face::FieldIndex::EyeDy, 2, 100),
              KO(Face::FieldIndex::EyeRx, 30, 100),
@@ -493,6 +527,10 @@ static constexpr VerbTimeline kVerbTimelines[] = {
              KO(Face::FieldIndex::RingB, 0, 100),
              KO(Face::FieldIndex::ArmMinDeg, -27, 100),
              KO(Face::FieldIndex::ArmMaxDeg, -27, 100),
+             KO(Face::FieldIndex::LedBrightness, 300, 100),
+             KO(Face::FieldIndex::LedSpotBrightness, 1000, 100),
+             KO(Face::FieldIndex::LedSpotSize, 200, 100),
+             KO(Face::FieldIndex::LedSpotPos, 0, 100),
              },
          },
      }},
@@ -502,7 +540,7 @@ static constexpr VerbTimeline kVerbTimelines[] = {
      {
          {
              0u,
-             26u,
+             30u,
              {
              KO(Face::FieldIndex::EyeDy, 2, 100),
              KO(Face::FieldIndex::EyeRx, 31, 100),
@@ -530,6 +568,10 @@ static constexpr VerbTimeline kVerbTimelines[] = {
              KO(Face::FieldIndex::RingB, 240, 100),
              KO(Face::FieldIndex::ArmMaxDeg, 23, 100),
              KO(Face::FieldIndex::ArmMinDeg, 23, 100),
+             KO(Face::FieldIndex::LedBrightness, 300, 100),
+             KO(Face::FieldIndex::LedSpotBrightness, 1000, 100),
+             KO(Face::FieldIndex::LedSpotSize, 200, 100),
+             KO(Face::FieldIndex::LedSpotPos, 0, 100),
              },
          },
      }},
@@ -539,7 +581,7 @@ static constexpr VerbTimeline kVerbTimelines[] = {
      {
          {
              0u,
-             16u,
+             20u,
              {
              KO(Face::FieldIndex::EyeRx, 30, 100),
              KO(Face::FieldIndex::EyeOpenAmt, 31, 100),
@@ -557,6 +599,10 @@ static constexpr VerbTimeline kVerbTimelines[] = {
              KO(Face::FieldIndex::ArmMaxDeg, -5, 100),
              KO(Face::FieldIndex::ArmPeriodMs, 800, 100),
              KO(Face::FieldIndex::ArmIntervalMs, 0, 100),
+             KO(Face::FieldIndex::LedBrightness, 300, 100),
+             KO(Face::FieldIndex::LedSpotBrightness, 1000, 100),
+             KO(Face::FieldIndex::LedSpotSize, 200, 100),
+             KO(Face::FieldIndex::LedSpotPos, 0, 100),
              },
          },
      }},
@@ -566,7 +612,7 @@ static constexpr VerbTimeline kVerbTimelines[] = {
      {
          {
              0u,
-             16u,
+             20u,
              {
              KO(Face::FieldIndex::EyeRx, 20, 75),
              KO(Face::FieldIndex::EyeOpenAmt, 0, 77),
@@ -584,6 +630,10 @@ static constexpr VerbTimeline kVerbTimelines[] = {
              KO(Face::FieldIndex::ArmMaxDeg, 30, 100),
              KO(Face::FieldIndex::ArmPeriodMs, 400, 100),
              KO(Face::FieldIndex::ArmIntervalMs, 0, 100),
+             KO(Face::FieldIndex::LedBrightness, 300, 100),
+             KO(Face::FieldIndex::LedSpotBrightness, 1000, 100),
+             KO(Face::FieldIndex::LedSpotSize, 200, 100),
+             KO(Face::FieldIndex::LedSpotPos, 0, 100),
              },
          },
          {

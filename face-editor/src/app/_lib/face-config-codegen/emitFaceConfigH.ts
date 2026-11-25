@@ -110,6 +110,17 @@ function emitIdleAnim(config: FaceConfigState): string {
     return `static constexpr IdleAnimRow kIdleAnim[(uint8_t)Face::Expression::Count] = {\n${lines.join(",\n")},\n};`;
 }
 
+/** `FACE_ROW_EMPTY`: one `FACE_PZ` per field, ten to a line. */
+function emitEmptyRowMacro(): string {
+    const cells = Array.from({ length: FieldIndex.Count }, () => "FACE_PZ");
+    const lines: string[] = [];
+    for (let i = 0; i < cells.length; i += 10) {
+        const last = i + 10 >= cells.length;
+        lines.push(`    ${cells.slice(i, i + 10).join(", ")}${last ? "" : ","} \\`);
+    }
+    return ["#define FACE_ROW_EMPTY \\", "  { \\", ...lines, "  }"].join("\n");
+}
+
 function emitIdleAnimRowCpp(row: IdleAnimRow): string {
     const gaze = GazeStyle[row.gaze_style];
     return `{${row.blink_period_min_ms}, ${row.blink_period_max_ms}, ${row.blink_close_ms}, ${row.blink_open_ms}, ${bobAmpCppLiteral(row.bob_amplitude_px)}, GazeStyle::${gaze}, ${row.gaze_move_ms}, ${row.gaze_rand_span_x}, ${row.gaze_rand_span_y}, ${row.gaze_reroll_min_ms}, ${row.gaze_reroll_max_ms}, ${row.gaze_scan_period_ms}, ${row.gaze_amp_x}, ${row.gaze_amp_y}}`;
@@ -213,12 +224,7 @@ ${emitNamedEmotionToExpression(config)}
 #define FACE_PZ ::Face::ParamI16{ 0, 0 }
 #endif
 #ifndef FACE_ROW_EMPTY
-#define FACE_ROW_EMPTY                                                                         \\
-  {                                                                                            \\
-    FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, \\
-        FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ,     \\
-        FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ, FACE_PZ        \\
-  }
+${emitEmptyRowMacro()}
 #endif
 static const Face::FaceParams kBaseTargets[(uint8_t)Face::Expression::Count] = {
 ${baseTargetLines.join("\n")}

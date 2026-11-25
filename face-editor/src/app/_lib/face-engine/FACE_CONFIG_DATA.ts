@@ -170,6 +170,10 @@ export const kBaseTargets: readonly FaceParamsIndexed[] = [
     P(-13, 100),
     P(1650, 100),
     P(8700, 100),
+    P(300, 50),
+    P(1000, 50),
+    P(200, 50),
+    P(0, 50),
   ],
   // Happy
   [
@@ -201,6 +205,10 @@ export const kBaseTargets: readonly FaceParamsIndexed[] = [
     P(-7, 100),
     P(1500, 100),
     P(500, 100),
+    P(300, 50),
+    P(1000, 50),
+    P(200, 50),
+    P(0, 50),
   ],
   // Excited
   [
@@ -232,6 +240,10 @@ export const kBaseTargets: readonly FaceParamsIndexed[] = [
     P(-5, 100),
     P(1000, 100),
     P(0, 100),
+    P(300, 50),
+    P(1000, 50),
+    P(200, 50),
+    P(0, 50),
   ],
   // Joyful
   [
@@ -263,6 +275,10 @@ export const kBaseTargets: readonly FaceParamsIndexed[] = [
     P(25, 100),
     P(900, 100),
     P(200, 100),
+    P(300, 50),
+    P(1000, 50),
+    P(200, 50),
+    P(0, 50),
   ],
   // Sad
   [
@@ -294,6 +310,10 @@ export const kBaseTargets: readonly FaceParamsIndexed[] = [
     P(-15, 100),
     P(2000, 100),
     P(1000, 100),
+    P(300, 50),
+    P(1000, 50),
+    P(200, 50),
+    P(0, 50),
   ],
   // VerbThinking
   [
@@ -325,6 +345,10 @@ export const kBaseTargets: readonly FaceParamsIndexed[] = [
     P(-15, 100),
     P(2000, 100),
     P(1000, 100),
+    P(300, 50),
+    P(1000, 50),
+    P(200, 50),
+    P(0, 50),
   ],
   // VerbReading
   [
@@ -356,6 +380,10 @@ export const kBaseTargets: readonly FaceParamsIndexed[] = [
     P(-15, 100),
     P(2000, 100),
     P(1000, 100),
+    P(300, 50),
+    P(1000, 50),
+    P(200, 50),
+    P(0, 50),
   ],
   // VerbWriting
   [
@@ -387,6 +415,10 @@ export const kBaseTargets: readonly FaceParamsIndexed[] = [
     P(-15, 100),
     P(2000, 100),
     P(1000, 100),
+    P(300, 50),
+    P(1000, 50),
+    P(200, 50),
+    P(0, 50),
   ],
   // VerbExecuting
   [
@@ -418,6 +450,10 @@ export const kBaseTargets: readonly FaceParamsIndexed[] = [
     P(-15, 100),
     P(2000, 100),
     P(1000, 100),
+    P(300, 50),
+    P(1000, 50),
+    P(200, 50),
+    P(0, 50),
   ],
   // VerbStraining
   [
@@ -449,6 +485,10 @@ export const kBaseTargets: readonly FaceParamsIndexed[] = [
     P(-15, 100),
     P(2000, 100),
     P(1000, 100),
+    P(300, 50),
+    P(1000, 50),
+    P(200, 50),
+    P(0, 50),
   ],
   // VerbSleeping
   [
@@ -480,6 +520,10 @@ export const kBaseTargets: readonly FaceParamsIndexed[] = [
     P(-15, 100),
     P(2000, 100),
     P(1000, 100),
+    P(300, 50),
+    P(1000, 50),
+    P(200, 50),
+    P(0, 50),
   ],
   // VerbWaking
   [
@@ -511,6 +555,10 @@ export const kBaseTargets: readonly FaceParamsIndexed[] = [
     P(-15, 100),
     P(2000, 100),
     P(1000, 100),
+    P(300, 50),
+    P(1000, 50),
+    P(200, 50),
+    P(0, 50),
   ],
   // VerbAttractingAttention
   [
@@ -542,6 +590,10 @@ export const kBaseTargets: readonly FaceParamsIndexed[] = [
     P(-15, 100),
     P(2000, 100),
     P(1000, 100),
+    P(300, 50),
+    P(1000, 50),
+    P(200, 50),
+    P(0, 50),
   ],
   // Sleepy
   [
@@ -573,6 +625,10 @@ export const kBaseTargets: readonly FaceParamsIndexed[] = [
     P(-20, 100),
     P(3000, 100),
     P(6000, 100),
+    P(300, 50),
+    P(1000, 50),
+    P(200, 50),
+    P(0, 50),
   ],
   // Distressed
   [
@@ -604,6 +660,10 @@ export const kBaseTargets: readonly FaceParamsIndexed[] = [
     P(-5, 100),
     P(1000, 100),
     P(0, 100),
+    P(300, 50),
+    P(1000, 50),
+    P(200, 50),
+    P(0, 50),
   ],
   // Blissed
   [
@@ -635,6 +695,10 @@ export const kBaseTargets: readonly FaceParamsIndexed[] = [
     P(-20, 100),
     P(3000, 100),
     P(6000, 100),
+    P(300, 50),
+    P(1000, 50),
+    P(200, 50),
+    P(0, 50),
   ],
   // Depressed
   [
@@ -666,6 +730,10 @@ export const kBaseTargets: readonly FaceParamsIndexed[] = [
     P(-20, 100),
     P(3000, 100),
     P(6000, 100),
+    P(300, 50),
+    P(1000, 50),
+    P(200, 50),
+    P(0, 50),
   ],
   // Shocked
   [
@@ -697,6 +765,10 @@ export const kBaseTargets: readonly FaceParamsIndexed[] = [
     P(30, 100),
     P(600, 100),
     P(0, 100),
+    P(300, 50),
+    P(1000, 50),
+    P(200, 50),
+    P(0, 50),
   ],
   // Disappointed
   [
@@ -728,6 +800,10 @@ export const kBaseTargets: readonly FaceParamsIndexed[] = [
     P(-7, 100),
     P(1500, 100),
     P(500, 100),
+    P(300, 50),
+    P(1000, 50),
+    P(200, 50),
+    P(0, 50),
   ],
   // Gleeful
   [
@@ -759,6 +835,10 @@ export const kBaseTargets: readonly FaceParamsIndexed[] = [
     P(25, 100),
     P(900, 100),
     P(200, 100),
+    P(300, 50),
+    P(1000, 50),
+    P(200, 50),
+    P(0, 50),
   ],
   // Frustrated
   [
@@ -790,6 +870,10 @@ export const kBaseTargets: readonly FaceParamsIndexed[] = [
     P(-12, 100),
     P(1100, 100),
     P(1750, 100),
+    P(300, 50),
+    P(1000, 50),
+    P(200, 50),
+    P(0, 50),
   ],
   // VerbCelebrating
   [
@@ -821,6 +905,10 @@ export const kBaseTargets: readonly FaceParamsIndexed[] = [
     P(-15, 100),
     P(2000, 100),
     P(1000, 100),
+    P(300, 50),
+    P(1000, 50),
+    P(200, 50),
+    P(0, 50),
   ],
 ] as const;
 
@@ -835,7 +923,7 @@ export const kVerbTimelines: readonly VerbTimeline[] = [
     keyframes: [
       {
         time_ms: 0,
-        override_count: 16,
+        override_count: 20,
         overrides: [
           { field: FieldIndex.EyeRx, targetValue: 28, strength: 75 },
           { field: FieldIndex.EyeOpenAmt, targetValue: 26, strength: 75 },
@@ -853,6 +941,10 @@ export const kVerbTimelines: readonly VerbTimeline[] = [
           { field: FieldIndex.ArmMaxDeg, targetValue: -11, strength: 100 },
           { field: FieldIndex.ArmMinDeg, targetValue: -22, strength: 100 },
           { field: FieldIndex.ArmIntervalMs, targetValue: 0, strength: 100 },
+          { field: FieldIndex.LedBrightness, targetValue: 300, strength: 100 },
+          { field: FieldIndex.LedSpotBrightness, targetValue: 1000, strength: 100 },
+          { field: FieldIndex.LedSpotSize, targetValue: 200, strength: 100 },
+          { field: FieldIndex.LedSpotPos, targetValue: 0, strength: 100 },
         ],
       },
       {
@@ -896,7 +988,7 @@ export const kVerbTimelines: readonly VerbTimeline[] = [
     keyframes: [
       {
         time_ms: 0,
-        override_count: 17,
+        override_count: 21,
         overrides: [
           { field: FieldIndex.EyeRx, targetValue: 27, strength: 75 },
           { field: FieldIndex.EyeOpenAmt, targetValue: 24, strength: 74 },
@@ -915,6 +1007,10 @@ export const kVerbTimelines: readonly VerbTimeline[] = [
           { field: FieldIndex.ArmPeriodMs, targetValue: 1800, strength: 100 },
           { field: FieldIndex.ArmIntervalMs, targetValue: 0, strength: 100 },
           { field: FieldIndex.ArmMaxDeg, targetValue: -20, strength: 100 },
+          { field: FieldIndex.LedBrightness, targetValue: 300, strength: 100 },
+          { field: FieldIndex.LedSpotBrightness, targetValue: 1000, strength: 100 },
+          { field: FieldIndex.LedSpotSize, targetValue: 200, strength: 100 },
+          { field: FieldIndex.LedSpotPos, targetValue: 0, strength: 100 },
         ],
       },
       {
@@ -954,7 +1050,7 @@ export const kVerbTimelines: readonly VerbTimeline[] = [
     keyframes: [
       {
         time_ms: 0,
-        override_count: 28,
+        override_count: 32,
         overrides: [
           { field: FieldIndex.EyeDy, targetValue: 0, strength: 100 },
           { field: FieldIndex.EyeRx, targetValue: 28, strength: 100 },
@@ -984,6 +1080,10 @@ export const kVerbTimelines: readonly VerbTimeline[] = [
           { field: FieldIndex.ArmMaxDeg, targetValue: 2, strength: 100 },
           { field: FieldIndex.ArmPeriodMs, targetValue: 500, strength: 100 },
           { field: FieldIndex.ArmIntervalMs, targetValue: 0, strength: 100 },
+          { field: FieldIndex.LedBrightness, targetValue: 300, strength: 100 },
+          { field: FieldIndex.LedSpotBrightness, targetValue: 1000, strength: 100 },
+          { field: FieldIndex.LedSpotSize, targetValue: 200, strength: 100 },
+          { field: FieldIndex.LedSpotPos, targetValue: 0, strength: 100 },
         ],
       },
     ],
@@ -995,7 +1095,7 @@ export const kVerbTimelines: readonly VerbTimeline[] = [
     keyframes: [
       {
         time_ms: 0,
-        override_count: 28,
+        override_count: 32,
         overrides: [
           { field: FieldIndex.EyeDy, targetValue: 0, strength: 100 },
           { field: FieldIndex.EyeRx, targetValue: 30, strength: 100 },
@@ -1025,6 +1125,10 @@ export const kVerbTimelines: readonly VerbTimeline[] = [
           { field: FieldIndex.ArmMaxDeg, targetValue: -13, strength: 100 },
           { field: FieldIndex.ArmPeriodMs, targetValue: 1150, strength: 100 },
           { field: FieldIndex.ArmIntervalMs, targetValue: 0, strength: 100 },
+          { field: FieldIndex.LedBrightness, targetValue: 300, strength: 100 },
+          { field: FieldIndex.LedSpotBrightness, targetValue: 1000, strength: 100 },
+          { field: FieldIndex.LedSpotSize, targetValue: 200, strength: 100 },
+          { field: FieldIndex.LedSpotPos, targetValue: 0, strength: 100 },
         ],
       },
     ],
@@ -1036,7 +1140,7 @@ export const kVerbTimelines: readonly VerbTimeline[] = [
     keyframes: [
       {
         time_ms: 0,
-        override_count: 28,
+        override_count: 32,
         overrides: [
           { field: FieldIndex.EyeDy, targetValue: 1, strength: 100 },
           { field: FieldIndex.EyeRx, targetValue: 30, strength: 100 },
@@ -1066,6 +1170,10 @@ export const kVerbTimelines: readonly VerbTimeline[] = [
           { field: FieldIndex.ArmMaxDeg, targetValue: -10, strength: 100 },
           { field: FieldIndex.ArmPeriodMs, targetValue: 850, strength: 100 },
           { field: FieldIndex.ArmIntervalMs, targetValue: 0, strength: 100 },
+          { field: FieldIndex.LedBrightness, targetValue: 300, strength: 100 },
+          { field: FieldIndex.LedSpotBrightness, targetValue: 1000, strength: 100 },
+          { field: FieldIndex.LedSpotSize, targetValue: 200, strength: 100 },
+          { field: FieldIndex.LedSpotPos, targetValue: 0, strength: 100 },
         ],
       },
     ],
@@ -1077,7 +1185,7 @@ export const kVerbTimelines: readonly VerbTimeline[] = [
     keyframes: [
       {
         time_ms: 0,
-        override_count: 26,
+        override_count: 30,
         overrides: [
           { field: FieldIndex.EyeDy, targetValue: 2, strength: 100 },
           { field: FieldIndex.EyeRx, targetValue: 30, strength: 100 },
@@ -1105,6 +1213,10 @@ export const kVerbTimelines: readonly VerbTimeline[] = [
           { field: FieldIndex.RingB, targetValue: 0, strength: 100 },
           { field: FieldIndex.ArmMinDeg, targetValue: -27, strength: 100 },
           { field: FieldIndex.ArmMaxDeg, targetValue: -27, strength: 100 },
+          { field: FieldIndex.LedBrightness, targetValue: 300, strength: 100 },
+          { field: FieldIndex.LedSpotBrightness, targetValue: 1000, strength: 100 },
+          { field: FieldIndex.LedSpotSize, targetValue: 200, strength: 100 },
+          { field: FieldIndex.LedSpotPos, targetValue: 0, strength: 100 },
         ],
       },
     ],
@@ -1116,7 +1228,7 @@ export const kVerbTimelines: readonly VerbTimeline[] = [
     keyframes: [
       {
         time_ms: 0,
-        override_count: 26,
+        override_count: 30,
         overrides: [
           { field: FieldIndex.EyeDy, targetValue: 2, strength: 100 },
           { field: FieldIndex.EyeRx, targetValue: 31, strength: 100 },
@@ -1144,6 +1256,10 @@ export const kVerbTimelines: readonly VerbTimeline[] = [
           { field: FieldIndex.RingB, targetValue: 240, strength: 100 },
           { field: FieldIndex.ArmMaxDeg, targetValue: 23, strength: 100 },
           { field: FieldIndex.ArmMinDeg, targetValue: 23, strength: 100 },
+          { field: FieldIndex.LedBrightness, targetValue: 300, strength: 100 },
+          { field: FieldIndex.LedSpotBrightness, targetValue: 1000, strength: 100 },
+          { field: FieldIndex.LedSpotSize, targetValue: 200, strength: 100 },
+          { field: FieldIndex.LedSpotPos, targetValue: 0, strength: 100 },
         ],
       },
     ],
@@ -1155,7 +1271,7 @@ export const kVerbTimelines: readonly VerbTimeline[] = [
     keyframes: [
       {
         time_ms: 0,
-        override_count: 16,
+        override_count: 20,
         overrides: [
           { field: FieldIndex.EyeRx, targetValue: 30, strength: 100 },
           { field: FieldIndex.EyeOpenAmt, targetValue: 31, strength: 100 },
@@ -1173,6 +1289,10 @@ export const kVerbTimelines: readonly VerbTimeline[] = [
           { field: FieldIndex.ArmMaxDeg, targetValue: -5, strength: 100 },
           { field: FieldIndex.ArmPeriodMs, targetValue: 800, strength: 100 },
           { field: FieldIndex.ArmIntervalMs, targetValue: 0, strength: 100 },
+          { field: FieldIndex.LedBrightness, targetValue: 300, strength: 100 },
+          { field: FieldIndex.LedSpotBrightness, targetValue: 1000, strength: 100 },
+          { field: FieldIndex.LedSpotSize, targetValue: 200, strength: 100 },
+          { field: FieldIndex.LedSpotPos, targetValue: 0, strength: 100 },
         ],
       },
     ],
@@ -1184,7 +1304,7 @@ export const kVerbTimelines: readonly VerbTimeline[] = [
     keyframes: [
       {
         time_ms: 0,
-        override_count: 16,
+        override_count: 20,
         overrides: [
           { field: FieldIndex.EyeRx, targetValue: 20, strength: 75 },
           { field: FieldIndex.EyeOpenAmt, targetValue: 0, strength: 77 },
@@ -1202,6 +1322,10 @@ export const kVerbTimelines: readonly VerbTimeline[] = [
           { field: FieldIndex.ArmMaxDeg, targetValue: 30, strength: 100 },
           { field: FieldIndex.ArmPeriodMs, targetValue: 400, strength: 100 },
           { field: FieldIndex.ArmIntervalMs, targetValue: 0, strength: 100 },
+          { field: FieldIndex.LedBrightness, targetValue: 300, strength: 100 },
+          { field: FieldIndex.LedSpotBrightness, targetValue: 1000, strength: 100 },
+          { field: FieldIndex.LedSpotSize, targetValue: 200, strength: 100 },
+          { field: FieldIndex.LedSpotPos, targetValue: 0, strength: 100 },
         ],
       },
       {

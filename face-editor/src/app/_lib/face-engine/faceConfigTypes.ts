@@ -32,7 +32,11 @@ export enum FieldIndex {
     ArmMaxDeg,
     ArmPeriodMs,
     ArmIntervalMs,
-    Count = 28,
+    LedBrightness,
+    LedSpotBrightness,
+    LedSpotSize,
+    LedSpotPos,
+    Count = 32,
 }
 
 export interface ParamI16 {
