@@ -7,12 +7,15 @@ enum SettingsTab: String, CaseIterable {
 }
 
 /// Settings, in three tabs: General (start-up, the robot window, the Dock),
-/// Setup (Claude Code's plugin, pairing a robot) and Bridge.
+/// Setup (Claude Code's plugin, pairing a robot) and Bridge (this Mac's
+/// bridge, and signing in to a hosted one).
 struct SettingsView: View {
     @ObservedObject var preferences: AppPreferences
     @ObservedObject var status: AppStatus
     @ObservedObject var plugin: ClaudePlugin
     @ObservedObject var robots: RobotMonitor
+    @ObservedObject var cloud: CloudAccount
+    let onOpenDashboard: () -> Void
     let onConnect: () -> Void
 
     @State private var host = ""
@@ -96,8 +99,83 @@ struct SettingsView: View {
             } header: {
                 Text("Bridge")
             }
+            cloudSection
         }
         .formStyle(.grouped)
+        .onAppear { cloud.refreshBuses() }
+    }
+
+    // MARK: Bridge ▸ Sultana cloud
+
+    /// Signing this Mac in to a hosted bridge, then what it shares there and
+    /// what its Dock robot follows.
+    private var cloudSection: some View {
+        Section {
+            switch cloud.state {
+            case .signedOut:
+                Text("Sign in to share this Mac's agents with robots on other networks, or to have the Dock robot follow agents running somewhere else. Nothing leaves this Mac until you do.")
+                    .foregroundStyle(.secondary).font(.callout)
+                TextField("Server", text: $cloud.server, prompt: Text(CloudAccount.defaultServer))
+                    .disabled(ProcessInfo.processInfo.environment["SULTANA_CLOUD_URL"] != nil)
+                HStack {
+                    Button("Sign In…") { cloud.signIn() }
+                    Spacer()
+                }
+            case .pairing(let code):
+                LabeledContent("Code") {
+                    Text(code).font(.system(.title3, design: .monospaced)).textSelection(.enabled)
+                }
+                Text("Confirm this code in the page that opened in your browser. This window carries on by itself once you have.")
+                    .foregroundStyle(.secondary).font(.callout)
+                HStack {
+                    Button("Open the Page Again") { cloud.reopenPairingPage() }
+                    Spacer()
+                    Button("Cancel") { cloud.cancelSignIn() }
+                }
+            case .signedIn:
+                LabeledContent("This Mac") {
+                    Text(cloud.deviceName.map { "\($0) on \(cloud.serverName)" } ?? "Signed in to \(cloud.serverName)")
+                }
+                Picker("Share this Mac's agents to", selection: $cloud.shareBus) {
+                    Text("Nowhere").tag(String?.none)
+                    ForEach(busChoices(including: cloud.shareBus)) { Text($0.name).tag(String?.some($0.id)) }
+                }
+                .disabled(preferences.mode != .builtIn)
+                if preferences.mode != .builtIn {
+                    Text("Sharing is done by the built-in bridge. An external bridge can relay by itself: start it with --upstream.")
+                        .foregroundStyle(.secondary).font(.callout)
+                } else if let line = cloud.relayDescription {
+                    Text(line).foregroundStyle(cloud.relayIsHealthy ? Color.green : Color.orange).font(.callout)
+                }
+                Toggle("Include raw hook events", isOn: $cloud.shareRaw)
+                    .disabled(cloud.shareBus == nil || preferences.mode != .builtIn)
+                Text("Raw events are the agents' whole hook payloads: prompts, file contents, command output. Nothing uses them yet, so leave this off unless you have something that does.")
+                    .foregroundStyle(.secondary).font(.callout)
+                Picker("Dock robot follows", selection: $cloud.followBus) {
+                    Text("This Mac").tag(String?.none)
+                    ForEach(busChoices(including: cloud.followBus)) { Text($0.name).tag(String?.some($0.id)) }
+                }
+                HStack {
+                    Button("Open Cloud Dashboard") {
+                        if let url = cloud.dashboardURL() { NSWorkspace.shared.open(url) }
+                    }
+                    Spacer()
+                    Button("Sign Out") { cloud.signOut() }
+                }
+            }
+            if let error = cloud.lastError {
+                Text(error).foregroundStyle(.red).font(.callout)
+            }
+        } header: {
+            Text("Sultana cloud")
+        }
+    }
+
+    /// The account's buses, plus the one currently chosen if the list
+    /// doesn't have it (not loaded yet, or deleted), so the picker can show it.
+    private func busChoices(including selected: String?) -> [CloudBus] {
+        guard let selected, !cloud.buses.contains(where: { $0.id == selected }) else { return cloud.buses }
+        return cloud.buses + [CloudBus(id: selected, name: cloud.buses.isEmpty ? selected : "\(selected) (deleted)")]
     }
 
     /// The built-in bridge's address, where the plugin's hooks go.
@@ -263,9 +341,41 @@ struct SettingsView: View {
                 }
                 robotTokenRow
             }
+            DisclosureGroup("A robot on another network") {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(Array(cloudRobotSteps.enumerated()), id: \.offset) { index, step in
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Text("\(index + 1).").monospacedDigit()
+                            Text(step).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+                .font(.callout)
+                .padding(.vertical, 4)
+                HStack {
+                    Button("Open Devices in the Dashboard") {
+                        if let url = cloud.dashboardURL(path: "/devices") { NSWorkspace.shared.open(url) }
+                    }
+                    Spacer()
+                }
+            }
         } header: {
             Text("Robot")
         }
+    }
+
+    /// Setting up a robot that reaches agents through the hosted bridge: it
+    /// needs no address or token, only WiFi and a code typed into the dashboard.
+    private var cloudRobotSteps: [String] {
+        [
+            "Hold the robot's BOOT button while you plug it in, until its screen says CONFIG MODE.",
+            "Join the robot-… WiFi network it shows, then open the address under it in a browser.",
+            "Enter your WiFi network and password, choose Sultana cloud, and save. The robot restarts and shows a code.",
+            "In the dashboard, choose Add a robot, enter the code, and pick the bus it should follow.",
+            cloud.isSignedIn
+                ? "Under Bridge ▸ Sultana cloud here, share this Mac's agents to the same bus."
+                : "Sign in under Bridge ▸ Sultana cloud here, and share this Mac's agents to the same bus.",
+        ]
     }
 
     private var connectedRobots: [RobotMonitor.Robot] {
@@ -350,9 +460,12 @@ struct SettingsView: View {
 
     @ViewBuilder private var builtInBridgeSettings: some View {
         HStack {
+            Button("Open Dashboard", action: onOpenDashboard).disabled(!status.isConnected && cloud.followBus == nil)
             Button("Show Log") { NSWorkspace.shared.open(BuiltInBridge.logURL) }
             Spacer()
         }
+        Text("The dashboard shows this bridge's events and the settings of robots connected to it.")
+            .foregroundStyle(.secondary).font(.callout)
     }
 
     @ViewBuilder private var externalBridgeSettings: some View {

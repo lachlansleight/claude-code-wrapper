@@ -6,9 +6,10 @@
 #   Contents/Helpers/sultana-bridge        Node, stripped, signed with
 #                                          sultana-bridge.entitlements
 #   Contents/Resources/bridge/bridge.mjs   the bridge as one file (bridge-server/scripts/bundle.mjs)
+#   Contents/Resources/bridge/dashboard/   the bridge's web dashboard, which it serves from beside itself
 #   Contents/Resources/ClaudePlugin/       a marketplace holding only the sultana plugin (sultana-app/common/claude-plugin/)
 #   Contents/Resources/Licenses/           licence texts for all the third-party code:
-#                                          Node, ws, ArduinoJson, TFT_eSPI
+#                                          Node, ws, React, ArduinoJson, TFT_eSPI
 #
 # Node is SULTANA_NODE if set, else the release pinned in node.env if
 # fetch-node.sh has downloaded it (install.sh and release.sh do), else the

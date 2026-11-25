@@ -4,17 +4,23 @@ import Foundation
 struct BridgeEndpoint: Equatable {
     var host: String
     var port: Int
+    /// The bridge's token, or on a hosted bridge this Mac's device key.
     var token: String
+    /// Over TLS (a hosted bridge), rather than plain on this Mac or network.
+    var secure = false
+    /// The bus to follow. A local bridge has one bus and needs none named.
+    var bus: String?
 
     var isComplete: Bool { !host.isEmpty && (1...65535).contains(port) && !token.isEmpty && url != nil }
-    var displayName: String { "\(host):\(port)" }
+    var displayName: String { secure && port == 443 ? host : "\(host):\(port)" }
 
     var url: URL? {
         var components = URLComponents()
-        components.scheme = "ws"
+        components.scheme = secure ? "wss" : "ws"
         components.host = host
         components.port = port
         components.path = "/ws"
+        if let bus { components.queryItems = [URLQueryItem(name: "bus", value: bus)] }
         return components.url
     }
 }

@@ -7,7 +7,9 @@ import SwiftUI
 /// thread.
 ///
 ///   built-in bridge (child process, or an external bridge)
-///   bridge ──text frame──► BridgeSignal (bounce, any session)
+///        └──relay (optional)──► a bus on a hosted bridge (CloudAccount)
+///   bridge, or a hosted bus the Dock robot follows instead
+///          ──text frame──► BridgeSignal (bounce, any session)
 ///                     └──► SultanaEngine (firmware: latch, verbs, emotion, face)
 ///   display link ──► engine.tick ──pixels changed──► Dock tile (≤ fps cap)
 ///                                              └───► robot window (screen + arms)
@@ -18,6 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let engine = SultanaEngine()
     private let socket = BridgeSocket()
     private let builtInBridge = BuiltInBridge()
+    private let cloud = CloudAccount()
     private let claudePlugin = ClaudePlugin()
     private lazy var robotMonitor = RobotMonitor(preferences: preferences)
     private let attention = AttentionController()
@@ -73,10 +76,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // @Published sends before the value changes, hence the hop to the
         // next run loop pass before acting on the new settings.
-        Publishers.Merge(
-            preferences.$bridgeMode.dropFirst().map { _ in () },
-            preferences.$allowNetworkRobots.dropFirst().map { _ in () }
-        )
+        Publishers.MergeMany([
+            preferences.$bridgeMode.dropFirst().map { _ in () }.eraseToAnyPublisher(),
+            preferences.$allowNetworkRobots.dropFirst().map { _ in () }.eraseToAnyPublisher(),
+            // Signing in or out, and what this Mac shares and follows.
+            cloud.$state.dropFirst().removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
+            cloud.$shareBus.dropFirst().removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
+            cloud.$shareRaw.dropFirst().removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
+            cloud.$followBus.dropFirst().removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
+        ])
         .receive(on: RunLoop.main)
         .sink { [weak self] in
             guard let self, !self.replay.isPlaying else { return }
@@ -87,6 +95,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         engine.onSend = { [weak self] text in self?.socket.send(text) }
         socket.delegate = self
         builtInBridge.onStatusChange = { [weak self] status in self?.builtInBridgeChanged(status) }
+        builtInBridge.onRelayChange = { [weak self] state in self?.cloud.relayState = state }
+        cloud.refreshBuses()
         replay.onFrame = { [weak self] text in self?.handleFrame(text) }
         replay.onConnected = { [weak self] connected in self?.engine.setConnected(connected) }
         replay.onFinish = { [weak self] in self?.replayFinished() }
@@ -252,16 +262,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         engine.inject(text)
     }
 
+    /// What the Dock robot watches: a bus on the hosted bridge if it has been
+    /// told to follow one, else the bridge on this Mac (or the external one).
+    private var robotEndpoint: BridgeEndpoint { cloud.followEndpoint ?? preferences.endpoint }
+
     /// Starts or stops the built-in bridge to match the settings, and
-    /// (re)connects to whichever bridge they name.
+    /// connects the Dock robot to whatever it should be watching. Safe to
+    /// call whenever a setting changes: what is already right is left alone.
     private func connectLive() {
         if preferences.mode == .builtIn {
             preferences.ensureToken()
-            builtInBridge.start(preferences.builtInConfiguration)
+            // The bridge runs even when the Dock robot follows a cloud bus:
+            // it is what receives this Mac's hooks and relays them.
+            builtInBridge.start(preferences.builtInConfiguration(relay: cloud.relay))
         } else {
             builtInBridge.stopAndWait()
         }
-        socket.start(preferences.endpoint)
+        let endpoint = robotEndpoint
+        if socket.endpoint != endpoint || socket.status == .stopped || socket.status == .notConfigured {
+            cloud.followBusMissing = false
+            socket.start(endpoint)
+        } else {
+            socket.retryNow()
+        }
         updateStatus()
     }
 
@@ -273,7 +296,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Clicking the Dock icon opens Settings instead of showing the robot.
     private var connectionNeedsFixing: Bool {
-        if !preferences.endpoint.isComplete || socket.status == .unauthorized { return true }
+        if !robotEndpoint.isComplete || socket.status == .unauthorized { return true }
+        if cloud.followEndpoint != nil { return cloud.followBusMissing }
         guard preferences.mode == .builtIn, socket.status != .connected else { return false }
         return builtInBridge.status == .unavailable || builtInBridge.status == .portInUse
     }
@@ -282,6 +306,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// say, a sentence of detail.
     private func connectionDescription() -> (summary: String, detail: String?, connected: Bool) {
         if replay.isPlaying { return ("Replaying", "Playing \(replay.name).", false) }
+        if cloud.followEndpoint != nil, let bus = cloud.followBus {
+            let place = cloud.serverName
+            switch socket.status {
+            case .stopped: return ("Disconnected", nil, false)
+            case .notConfigured: return ("Not set up", "Sign in to Sultana cloud again.", false)
+            case .connecting: return ("Connecting…", "To \(place).", false)
+            case .connected:
+                if cloud.followBusMissing {
+                    return ("No bus", "The bus the Dock robot follows no longer exists. Choose another.", false)
+                }
+                return ("Connected", "Following \(cloud.name(ofBus: bus)) on \(place).", true)
+            case .unauthorized:
+                return ("Key rejected", "\(place) didn't accept this Mac's key. Sign out and in again.", false)
+            case .waitingToRetry(let reason): return ("Disconnected", "Can't reach \(place): \(reason)", false)
+            }
+        }
         let endpoint = preferences.endpoint
         if preferences.mode == .external {
             let place = endpoint.displayName
@@ -397,7 +437,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func showSettings(_ sender: Any?) {
         if settingsWindow == nil {
             let view = SettingsView(
-                preferences: preferences, status: status, plugin: claudePlugin, robots: robotMonitor
+                preferences: preferences, status: status, plugin: claudePlugin, robots: robotMonitor, cloud: cloud,
+                onOpenDashboard: { [weak self] in self?.openDashboard(nil) }
             ) { [weak self] in
                 guard let self else { return }
                 if self.replay.isPlaying { self.replay.stop() } else { self.connectLive() }
@@ -418,6 +459,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.unhide(nil)
         NSApp.activate()
         settingsWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    /// The bridge's own dashboard, in the browser: the event feed and the
+    /// settings of robots connected to this Mac. The token rides in the
+    /// address's fragment, which the browser keeps to itself.
+    @objc func openDashboard(_ sender: Any?) {
+        let endpoint = preferences.endpoint
+        var components = URLComponents()
+        components.scheme = "http"
+        components.host = endpoint.host
+        components.port = endpoint.port
+        components.path = "/"
+        components.fragment = "token=\(endpoint.token.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")"
+        if let url = components.url { NSWorkspace.shared.open(url) }
     }
 
     @objc func showAbout(_ sender: Any?) {
@@ -483,6 +538,8 @@ extension AppDelegate: BridgeSocketDelegate {
     }
 
     func bridgeSocketDidOpen(_ socket: BridgeSocket) {
+        // On a hosted bridge, say what this is, so the dashboard can show it.
+        if cloud.followEndpoint != nil { socket.send(cloud.deviceStateFrame) }
         engine.setConnected(true)
         DebugDump.shared?.event("connected to \(socket.endpoint?.displayName ?? "?")")
         updateStatus()
@@ -498,12 +555,43 @@ extension AppDelegate: BridgeSocketDelegate {
 
     func bridgeSocket(_ socket: BridgeSocket, didReceive text: String) {
         guard !replay.isPlaying else { return }
+        if cloud.followEndpoint != nil, handleCloudFrame(text) { return }
         if BridgeSignal.agent(ofFrame: text) == "claude",
             status.lastClaudeHook.map({ Date().timeIntervalSince($0) >= 1 }) ?? true
         {
             status.lastClaudeHook = Date()
         }
         handleFrame(text)
+    }
+}
+
+extension AppDelegate {
+    /// Frames only a hosted bridge sends, which the firmware core has no use
+    /// for. True if the frame was one of them.
+    private func handleCloudFrame(_ text: String) -> Bool {
+        // Cheap test first: nearly every frame is an agent event.
+        guard text.contains("\"device.set_bus\"") || text.contains("\"hello\"") || text.contains("\"subscribed\""),
+            let data = text.data(using: .utf8),
+            let frame = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+            let type = frame["type"] as? String
+        else { return false }
+        switch type {
+        case "device.set_bus":
+            // The dashboard moving this Mac's Dock robot to another bus.
+            // Setting it reconnects (the settings observer in
+            // applicationDidFinishLaunching).
+            if let bus = frame["bus"] as? String, !bus.isEmpty { cloud.followBus = bus }
+            return true
+        case "hello", "subscribed":
+            // A null bus means the one asked for isn't there any more.
+            if type == "hello" || frame.keys.contains("bus") {
+                cloud.followBusMissing = !(frame["bus"] is String)
+                updateStatus()
+            }
+            return type == "subscribed"
+        default:
+            return false
+        }
     }
 }
 
@@ -537,6 +625,8 @@ enum MainMenu {
             .target = target
         app.addItem(.separator())
         app.addItem(withTitle: "Settings…", action: #selector(AppDelegate.showSettings(_:)), keyEquivalent: ",")
+            .target = target
+        app.addItem(withTitle: "Open Dashboard", action: #selector(AppDelegate.openDashboard(_:)), keyEquivalent: "d")
             .target = target
         app.addItem(.separator())
         app.addItem(withTitle: "Replay Log…", action: #selector(AppDelegate.openReplay(_:)), keyEquivalent: "o")

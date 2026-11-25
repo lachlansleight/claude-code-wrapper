@@ -5,8 +5,9 @@ import Foundation
 /// sultana-app/macos/bridge/embed-bridge.sh) as a child process and keeps it
 /// running.
 ///
-/// The bridge runs with --managed: it prints one JSON line on stdout once
-/// it's listening, and exits when its stdin closes. The app holds the write
+/// The bridge runs with --managed: it prints a JSON line on stdout once it's
+/// listening (and one whenever its relay to a hosted bridge changes state),
+/// and exits when its stdin closes. The app holds the write
 /// end of that pipe, so however the app ends (quit, crash, force quit) the
 /// bridge follows and frees the port. Exit status 3 means the port was taken,
 /// which is retried every 10 s; any other exit restarts it after 1, 2, 4… up
@@ -19,6 +20,13 @@ final class BuiltInBridge {
         var port: Int
         var token: String
         var turnLogs: Bool
+        /// A hosted bridge to relay this bridge's events to, the bus there,
+        /// and this Mac's key for it. All three, or no relay.
+        var upstreamURL: String?
+        var upstreamBus: String?
+        var upstreamKey: String?
+        /// Relay raw hook payloads as well as agent events.
+        var upstreamRaw = false
     }
 
     enum Status: Equatable {
@@ -52,6 +60,10 @@ final class BuiltInBridge {
     static var scriptURL: URL? { Bundle.main.url(forResource: "bridge", withExtension: "mjs", subdirectory: "bridge") }
 
     var onStatusChange: ((Status) -> Void)?
+    /// The relay's state as the bridge reports it ("connected",
+    /// "unauthorized", "bus_not_found", "waiting", "connecting"), or nil when
+    /// the bridge isn't running or has no relay.
+    var onRelayChange: ((String?) -> Void)?
 
     private(set) var status: Status = .stopped {
         didSet {
@@ -107,6 +119,7 @@ final class BuiltInBridge {
                 kill(running.processIdentifier, SIGKILL)
             }
         }
+        onRelayChange?(nil)
         status = .stopped
     }
 
@@ -126,17 +139,25 @@ final class BuiltInBridge {
 
         let child = Process()
         child.executableURL = runtime
-        child.arguments =
+        var arguments =
             [script.path, "--managed", "--host", configuration.host, "--port", String(configuration.port)]
             + (configuration.turnLogs ? ["--turn-logs", "--data-dir", Self.dataDirectory.path] : [])
         // Nothing from the environment the app was started from (a shell's
         // BRIDGE_LOG_FILE or Firebase settings) reaches the bridge.
-        child.environment = [
+        var environment = [
             "BRIDGE_TOKEN": configuration.token,
             "HOME": NSHomeDirectory(),
             "PATH": "/usr/bin:/bin",
             "TMPDIR": NSTemporaryDirectory(),
         ]
+        if let url = configuration.upstreamURL, let bus = configuration.upstreamBus, let key = configuration.upstreamKey {
+            arguments += ["--upstream", url, "--upstream-bus", bus]
+            if configuration.upstreamRaw { arguments.append("--upstream-raw") }
+            // Like the token, the key goes in the environment so ps can't show it.
+            environment["BRIDGE_UPSTREAM_KEY"] = key
+        }
+        child.arguments = arguments
+        child.environment = environment
         child.currentDirectoryURL = Self.dataDirectory
         let stdinPipe = Pipe()
         let stdoutPipe = Pipe()
@@ -160,6 +181,7 @@ final class BuiltInBridge {
         }
 
         stdoutBuffer.removeAll()
+        onRelayChange?(nil)
         do {
             try child.run()
         } catch {
@@ -176,17 +198,19 @@ final class BuiltInBridge {
         status = .starting
     }
 
-    /// Watches stdout for the line the bridge prints once it's listening.
+    /// Watches stdout for the bridge's status lines: one once it's listening,
+    /// and one whenever its relay's state changes.
     private func received(_ data: Data, from child: Process) {
         guard child === process else { return }
         stdoutBuffer.append(data)
         while let newline = stdoutBuffer.firstIndex(of: UInt8(ascii: "\n")) {
             let line = stdoutBuffer[stdoutBuffer.startIndex..<newline]
             stdoutBuffer.removeSubrange(stdoutBuffer.startIndex...newline)
-            if let message = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
-                message["event"] as? String == "listening"
-            {
-                status = .running
+            guard let message = try? JSONSerialization.jsonObject(with: line) as? [String: Any] else { continue }
+            switch message["event"] as? String {
+            case "listening": status = .running
+            case "relay": onRelayChange?(message["state"] as? String)
+            default: break
             }
         }
     }

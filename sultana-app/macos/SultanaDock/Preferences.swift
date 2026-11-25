@@ -182,10 +182,13 @@ final class AppPreferences: ObservableObject {
         }
     }
 
-    var builtInConfiguration: BuiltInBridge.Configuration {
+    /// How to run the built-in bridge; `relay` is where it should pass this
+    /// Mac's events on to, if anywhere (CloudAccount.relay).
+    func builtInConfiguration(relay: (url: String, bus: String, key: String, raw: Bool)?) -> BuiltInBridge.Configuration {
         BuiltInBridge.Configuration(
             host: allowNetworkRobots ? "0.0.0.0" : "127.0.0.1", port: environmentPort ?? Self.builtInPort,
-            token: environmentToken ?? token, turnLogs: bridgeTurnLogs)
+            token: environmentToken ?? token, turnLogs: bridgeTurnLogs,
+            upstreamURL: relay?.url, upstreamBus: relay?.bus, upstreamKey: relay?.key, upstreamRaw: relay?.raw ?? false)
     }
 
     /// The built-in bridge needs a token for the clients that connect to it
@@ -228,19 +231,27 @@ enum LoginItem {
     }
 }
 
-/// The bridge token, stored as a generic password in the login Keychain.
+/// The app's secrets, stored as generic passwords in the login Keychain: the
+/// bridge token, and this Mac's key on a hosted bridge.
 enum Keychain {
     private static let service = "com.lachlansleight.sultana.dock"
-    private static let account = "bridge-token"
+    private static let tokenAccount = "bridge-token"
 
-    private static var baseQuery: [String: Any] {
+    private static func baseQuery(_ account: String) -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
          kSecAttrService as String: service,
          kSecAttrAccount as String: account]
     }
 
-    static func readToken() -> String? {
-        var query = baseQuery
+    static func readToken() -> String? { read(account: tokenAccount) }
+
+    @discardableResult
+    static func writeToken(_ token: String) -> Bool {
+        write(account: tokenAccount, value: token, label: "Sultana bridge token")
+    }
+
+    static func read(account: String) -> String? {
+        var query = baseQuery(account)
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
         var result: CFTypeRef?
@@ -253,16 +264,21 @@ enum Keychain {
     }
 
     @discardableResult
-    static func writeToken(_ token: String) -> Bool {
-        let data = Data(token.utf8)
-        let update = SecItemUpdate(baseQuery as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+    static func write(account: String, value: String, label: String) -> Bool {
+        let data = Data(value.utf8)
+        let update = SecItemUpdate(baseQuery(account) as CFDictionary, [kSecValueData as String: data] as CFDictionary)
         if update == errSecSuccess { return true }
-        var add = baseQuery
+        var add = baseQuery(account)
         add[kSecValueData as String] = data
-        add[kSecAttrLabel as String] = "Sultana bridge token"
+        add[kSecAttrLabel as String] = label
         let status = SecItemAdd(add as CFDictionary, nil)
         if status != errSecSuccess { Log.app.error("keychain write failed: \(status)") }
         return status == errSecSuccess
+    }
+
+    static func delete(account: String) {
+        let status = SecItemDelete(baseQuery(account) as CFDictionary)
+        if status != errSecSuccess && status != errSecItemNotFound { Log.app.error("keychain delete failed: \(status)") }
     }
 }
 
