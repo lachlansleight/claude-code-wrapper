@@ -266,7 +266,7 @@ sultana-replay fixtures/claude-turn.jsonl [--seed 1] [--trace] [--frames out/ --
   receive it, wrapped with a receive time:
   `{"t": <ms since recording start>, "frame": {…}}`. Also accepted:
   `{"t", "text": "<raw frame>"}` and `{"t", "connected": true|false}` for
-  socket drops. `scripts/record-ws.mjs` writes this from a live bridge. The
+  socket drops. `sultana-app/common/bridge/scripts/record-ws.mjs` writes this from a live bridge. The
   app's replay mode (§5.8) reads the same file, so one recording drives both.
 - **Clock:** the log's `t` drives `now_ms` in `--step` increments, default
   1 ms (16 ms, the original plan, made the 33 ms face throttle fire every
@@ -487,7 +487,7 @@ Delivered in `robot/sultana-bot-v3/host/` (see its `README.md`):
 2. TFT_eSPI's sprite primitives ported line for line, including the
    anti-aliased `fillSmoothCircle`; text calls are no-ops.
 3. `sultana-replay` with `--trace`, `--frames`, `--seed`, `--frame-hash`.
-4. `scripts/record-ws.mjs`, `fixtures/scenarios.mjs`, and two recorded
+4. `sultana-app/common/bridge/scripts/record-ws.mjs`, `fixtures/scenarios.mjs`, and two recorded
    fixtures (`claude-turn`, `two-sessions`) with golden traces.
 5. Seeded xorshift RNG, +10 000 ms clock offset, forced face mode.
 

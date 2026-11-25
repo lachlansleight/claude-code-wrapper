@@ -23,7 +23,7 @@ Node.js 20+ with the bridge's packages installed, because the build embeds
 the bridge:
 
 ```bash
-cd plugin && npm install
+cd sultana-app/common/bridge && npm install
 ```
 
 ```bash
@@ -362,7 +362,7 @@ display link ──► engine.tick ──pixels changed──► Dock tile (≤ 
 ## Replaying a recording
 
 Dock menu or app menu ▸ **Replay Log…** plays a bridge recording (JSONL from
-`scripts/record-ws.mjs`, such as `robot/sultana-bot-v3/host/fixtures/claude-turn.jsonl`)
+`sultana-app/common/bridge/scripts/record-ws.mjs`, such as `robot/sultana-bot-v3/host/fixtures/claude-turn.jsonl`)
 in real time instead of the live bridge, bounces included. When it ends, the
 app reconnects to the bridge.
 

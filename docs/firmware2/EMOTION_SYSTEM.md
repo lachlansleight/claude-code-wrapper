@@ -130,8 +130,8 @@ the input to the blend.
 
 ## Triangulation blend
 
-`EmotionTriangulation.h` is **generated** by
-`scripts/gen_emotion_triangulation.py` from `kEmotionPoints`. It contains:
+`EmotionTriangulation.h` is **generated** from `kEmotionPoints` by the face
+editor's Save (`face-editor/`). It contains:
 
 - The 13 anchors with their preset `Expression` slot.
 - 15 Delaunay triangles, each named by three anchor indices.

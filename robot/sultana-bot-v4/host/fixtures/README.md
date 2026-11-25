@@ -19,13 +19,13 @@ temporary directory: the bridge writes per-turn logs into `logs/` under its
 working directory.
 
 ```bash
-# from the repo root, with the bridge built (cd plugin && npm run build)
+# from the repo root, with the bridge built (cd sultana-app/common/bridge && npm run build)
 REPO=$PWD
 TOKEN=$(openssl rand -hex 16)
 cd "$(mktemp -d)"
 BRIDGE_TOKEN=$TOKEN BRIDGE_PORT=8797 BRIDGE_DATABASE_URL= BRIDGE_AGENT_ID= \
   node "$REPO/plugin/dist/index.js" &
-BRIDGE_TOKEN=$TOKEN node "$REPO/scripts/record-ws.mjs" \
+BRIDGE_TOKEN=$TOKEN node "$REPO/sultana-app/common/bridge/scripts/record-ws.mjs" \
   "$REPO/sultana-bot-v4/host/fixtures/claude-turn.jsonl" --url ws://127.0.0.1:8797/ws &
 BRIDGE_TOKEN=$TOKEN BRIDGE_URL=http://127.0.0.1:8797 \
   node "$REPO/sultana-bot-v4/host/fixtures/scenarios.mjs" claude-turn

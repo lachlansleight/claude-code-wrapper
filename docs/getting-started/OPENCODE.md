@@ -40,7 +40,7 @@ Copy (or symlink) the helper into the global directory:
 
 ```bash
 mkdir -p ~/.config/opencode/plugins
-cp helpers/opencode-bridge-plugin.js ~/.config/opencode/plugins/agent-bridge.js
+cp sultana-app/common/bridge/forwarders/opencode-bridge-plugin.js ~/.config/opencode/plugins/agent-bridge.js
 # or symlink so future updates auto-apply:
 # ln -s "$PWD/helpers/opencode-bridge-plugin.js" ~/.config/opencode/plugins/agent-bridge.js
 ```

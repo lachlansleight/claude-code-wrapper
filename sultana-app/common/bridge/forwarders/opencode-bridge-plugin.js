@@ -8,7 +8,8 @@
 //
 // Env vars (read at plugin init):
 //   BRIDGE_URL    default http://127.0.0.1:8787
-//   BRIDGE_TOKEN  required (plugin no-ops if unset)
+//   BRIDGE_TOKEN  only for a bridge on another machine; one on this machine
+//                 (such as the Sultana app's) takes local hooks without it
 //   BRIDGE_HOOK_TIMEOUT_MS  default 500
 //
 // All POSTs are fire-and-forget with a short timeout; the plugin never
@@ -19,7 +20,6 @@ const BRIDGE_TOKEN = process.env.BRIDGE_TOKEN
 const TIMEOUT_MS = Number.parseInt(process.env.BRIDGE_HOOK_TIMEOUT_MS || '500', 10)
 
 async function send(hook_type, payload) {
-  if (!BRIDGE_TOKEN) return
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS)
   try {
@@ -27,7 +27,7 @@ async function send(hook_type, payload) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${BRIDGE_TOKEN}`,
+        ...(BRIDGE_TOKEN ? { Authorization: `Bearer ${BRIDGE_TOKEN}` } : {}),
       },
       body: JSON.stringify({ hook_type, payload }),
       signal: ctrl.signal,
@@ -40,10 +40,6 @@ async function send(hook_type, payload) {
 }
 
 export const AgentBridgePlugin = async () => {
-  if (!BRIDGE_TOKEN) {
-    console.warn('[agent-bridge] BRIDGE_TOKEN not set; plugin disabled')
-    return {}
-  }
   console.log(`[agent-bridge] forwarding to ${BRIDGE_URL}`)
 
   const seenUserMessages = new Set()

@@ -25,7 +25,7 @@ Otherwise, in Claude Code:
 or from a terminal:
 
 ```bash
-claude plugin marketplace add lachlansleight/claude-code-wrapper --sparse .claude-plugin sultana-plugin
+claude plugin marketplace add lachlansleight/claude-code-wrapper --sparse .claude-plugin sultana-app/common/claude-plugin
 claude plugin install sultana@sultana
 ```
 

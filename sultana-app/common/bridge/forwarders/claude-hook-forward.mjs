@@ -1,13 +1,23 @@
 #!/usr/bin/env node
-// Claude Code -> agent-bridge hook forwarder.
+// Claude Code -> agent-bridge hook forwarder, for a bridge on another
+// machine. (With the bridge on this machine, use the sultana plugin in
+// sultana-app/common/claude-plugin/ instead: its HTTP hooks need no script.)
+// This script reads the session transcript on Claude's side, which a remote
+// bridge can't do, and sends the assistant text along with the hook.
 //
-// Usage (from Claude Code hooks.json):
-//   node ${CLAUDE_PLUGIN_ROOT}/helpers/claude-hook-forward.mjs <hook_type>
+// Usage, as a command hook per event in ~/.claude/settings.json:
+//   node /path/to/claude-hook-forward.mjs <hook_type>
 //
 // Reads hook payload JSON from stdin, wraps as:
 //   { hook_type, payload }
 // and POSTs to:
 //   $BRIDGE_URL/hooks/claude
+//
+// Env vars:
+//   BRIDGE_URL    default http://127.0.0.1:8787
+//   BRIDGE_TOKEN  the remote bridge's token (a bridge on this machine
+//                 takes local hooks without it)
+//   BRIDGE_HOOK_TIMEOUT_MS  default 500
 //
 // Always exits 0 so bridge issues never block the agent session.
 
@@ -29,7 +39,6 @@ function bail(msg) {
 }
 
 if (!HOOK_TYPE) bail('missing hook_type argument')
-if (!BRIDGE_TOKEN) bail('BRIDGE_TOKEN not set; event dropped')
 
 async function readStdin() {
   if (process.stdin.isTTY) return ''
@@ -54,7 +63,7 @@ function post(url, body, token) {
         headers: {
           'Content-Type': 'application/json; charset=utf-8',
           'Content-Length': Buffer.byteLength(body),
-          Authorization: `Bearer ${token}`,
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         timeout: TIMEOUT_MS,
       },

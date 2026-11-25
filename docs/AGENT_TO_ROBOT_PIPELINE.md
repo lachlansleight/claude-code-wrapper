@@ -59,17 +59,17 @@ that can fire a hook can drive the robot.
 
 | Agent       | Hook mechanism                          | Wiring                                   |
 |-------------|-----------------------------------------|------------------------------------------|
-| Claude Code | Plugin in `sultana-app/common/bridge/`, registered via `sultana-app/common/bridge/hooks/hooks.json` | installed via Claude Code's plugin marketplace |
+| Claude Code | HTTP hooks in the `sultana` plugin, `sultana-app/common/claude-plugin/hooks/hooks.json` | installed via Claude Code's plugin marketplace, or from the Sultana app |
 | Codex CLI   | `~/.codex/hooks.json` — `command` per event | manual setup, see `docs/getting-started/CODEX.md` |
 | Cursor 1.7+ | `~/.cursor/hooks.json` — `command` per event | manual setup, see `docs/getting-started/CURSOR.md` |
-| OpenCode    | JS plugin in `~/.config/opencode/plugins/` | `helpers/opencode-bridge-plugin.js` |
+| OpenCode    | JS plugin in `~/.config/opencode/plugins/` | `sultana-app/common/bridge/forwarders/opencode-bridge-plugin.js` |
 
 Each hook execution runs a small Node forwarder script that reads the
 hook's payload from stdin and POSTs it to the bridge.
 
 ## Stage 2 — Forwarder POSTs to the bridge
 
-Forwarders all live in `helpers/`:
+Forwarders all live in `sultana-app/common/bridge/forwarders/`:
 
 - `claude-hook-forward.mjs` — also tails the transcript JSONL to
   enrich `Stop` events with the assistant's final reply text (Claude

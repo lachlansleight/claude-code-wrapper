@@ -21,52 +21,54 @@ events (turn started, activity started/finished, permission requested),
 not derived states. Behaviour derivation lives in the firmware
 (`VerbSystem` + `EmotionSystem` + `EventRouter`).
 
-Source lives in `sultana-app/common/bridge/src/`. Compiled output is `sultana-app/common/bridge/dist/`. The
-Claude Code plugins only register hooks that POST to the bridge. On a Mac,
-The Sultana app runs a bundled copy of the bridge (built into the app by its
-"Embed Bridge and Plugin" build phase); otherwise start it separately
+Source lives in `sultana-app/common/bridge/src/`. Compiled output is
+`sultana-app/common/bridge/dist/`. The Claude Code plugin only registers
+hooks that POST to the bridge. On a Mac, the Sultana app runs a bundled copy
+of the bridge (built into the app by its "Embed Bridge and Plugin" build
+phase); otherwise start it separately
 (`node sultana-app/common/bridge/dist/index.js`).
 
 ## Repo layout
 
 ```
-sultana-app/common/bridge/                       # bridge service (Node)
-  src/
-    index.ts, http.ts, ws.ts, bus.ts, state.ts
-    agent-event.ts            # canonical event vocabulary (in code)
-    activity-classify.ts      # tool name → ActivityKind table
-    activity-summary.ts       # ActivityRef.summary builder
-    adapters/{claude,codex,cursor,opencode,index,types}.ts
-    transcript.ts             # mid-turn assistant text from Claude transcripts
-    hook-forward.ts           # Claude-side stdin→HTTP forwarder
-    auth.ts, logger.ts, firebase.ts, types.ts, mojibake.ts, dotenv.ts
-  scripts/bundle.mjs          # esbuild: the bridge as one file, for the Sultana app
-  hooks/hooks.json
-  .claude-plugin/plugin.json
-.claude-plugin/marketplace.json
-sultana-app/common/claude-plugin/               # the Claude Code plugin: hooks.json only (HTTP hooks)
-robot/sultana-bot-v3/                     # ESP32-S3 firmware for the robot that exists today (240 px GC9A01, servo)
-  host/                       # SultanaCore: the firmware built for a desktop, replay CLI, fixtures, make test
-robot/sultana-bot-v4/                     # firmware for the next body: Waveshare ESP32-S3-Touch-LCD-1.85 (robot/sultana-bot-v4/README.md)
-  host/                       # its own copy of the host build; also simulates the stepper
-sultana-app/macos/                 # the Sultana macOS app (Xcode project; links SultanaCore)
-  bridge/                     # Embed Bridge and Plugin build phase, the pinned Node (node.env, fetch-node.sh), its entitlements
-  install.sh, release.sh      # local install; signed + notarised DMG for others (docs/INSTALL.md)
+sultana-app/                  # the desktop app and what it bundles
+  common/                     # shared by every platform's app
+    bridge/                   # the bridge service (Node)
+      src/
+        index.ts, http.ts, ws.ts, bus.ts, state.ts
+        agent-event.ts        # canonical event vocabulary (in code)
+        activity-classify.ts  # tool name → ActivityKind table
+        activity-summary.ts   # ActivityRef.summary builder
+        adapters/{claude,codex,cursor,opencode,index,types}.ts
+        transcript.ts         # mid-turn assistant text from Claude transcripts
+        auth.ts, logger.ts, firebase.ts, types.ts, mojibake.ts, dotenv.ts
+      forwarders/             # hook forwarders: Codex, Cursor, OpenCode; Claude Code with a remote bridge
+      scripts/bundle.mjs      # esbuild: the bridge as one file, for the app
+      scripts/record-ws.mjs   # record a bridge session as JSONL (fixtures, replay)
+    claude-plugin/            # the Claude Code plugin: hooks.json only (HTTP hooks)
+  macos/                      # the Sultana macOS app (Xcode project; links SultanaCore)
+    bridge/                   # Embed Bridge and Plugin build phase, the pinned Node (node.env, fetch-node.sh), its entitlements
+    install.sh, release.sh    # local install; signed + notarised DMG for others (docs/INSTALL.md)
+robot/                        # the physical robot
+  sultana-bot-v3/             # ESP32-S3 firmware for the robot that exists today (240 px GC9A01, servo)
+    host/                     # SultanaCore: the firmware built for a desktop, replay CLI, fixtures, make test
+  sultana-bot-v4/             # firmware for the next body: Waveshare ESP32-S3-Touch-LCD-1.85 (its README.md)
+    host/                     # its own copy of the host build; also simulates the stepper
+  cad/                        # parametric build123d model of the body (robot/cad/README.md)
 face-editor/                  # Next.js face editor (TS port of the face engine)
-robot/cad/                          # parametric build123d model of the body (robot/cad/README.md)
-scripts/record-ws.mjs         # record a bridge session as JSONL (fixtures, replay)
-helpers/                      # forwarder scripts for Codex / Cursor / OpenCode
-examples/                     # browser WS client + sample hooks-settings.json
+control/                      # old browser simulator and bridge console (being folded into face-editor)
+.claude-plugin/marketplace.json
 docs/                         # all documentation (start at docs/README.md)
 ```
 
-`robot_experiment/` no longer exists. `robot/sultana-bot-v3/` is the firmware on the
-built robot and the one the Sultana app links. `robot/sultana-bot-v4/` started as a copy
-of it for new hardware (360 px ST77916 over QSPI, X27.168 stepper, LED ring,
-touch, speaker, mic, IMU) and is free to diverge; it will replace
-`robot/sultana-bot-v3/` once the new body works. Behaviour fixes that apply to both need
-making in both. The firmware quick-map below describes `robot/sultana-bot-v3/`; where
-`robot/sultana-bot-v4/` differs, `robot/sultana-bot-v4/README.md` says how.
+`robot/sultana-bot-v3/` is the firmware on the built robot and the one the
+Sultana app links. `robot/sultana-bot-v4/` started as a copy of it for new
+hardware (360 px ST77916 over QSPI, X27.168 stepper, LED ring, touch,
+speaker, mic, IMU) and is free to diverge; it will replace
+`robot/sultana-bot-v3/` once the new body works. Behaviour fixes that apply
+to both need making in both. The firmware quick-map below describes
+`robot/sultana-bot-v3/`; where `robot/sultana-bot-v4/` differs,
+`robot/sultana-bot-v4/README.md` says how.
 
 ## Bridge architecture
 
@@ -123,25 +125,26 @@ adapter keeps one pending request per session and infers the resolution
 
 ## Working on this repo
 
-- After editing the bridge: `cd plugin && npm run build`, then restart it.
+- After editing the bridge: `cd sultana-app/common/bridge && npm run build`,
+  then restart it.
   The Sultana app picks up bridge changes when it's rebuilt.
 - Test bridges belong on a spare port (8797, 8798) with a clean
   environment (`env -i PATH=/usr/bin:/bin BRIDGE_TOKEN=test node …`): a
   shell may export `BRIDGE_*` settings (log file, Firebase), and a bridge
   usually already runs on 8787.
-- The Claude Code plugin is `sultana-app/common/claude-plugin/` (HTTP hooks to the bridge on
-  127.0.0.1:8787; no Node, no token). The marketplace (`sultana`, in
-  `.claude-plugin/marketplace.json`) also lists the legacy
-  `claude-code-bridge` forwarder plugin; never enable both. Plugins are
-  pinned by commit, so to pick up plugin changes inside Claude Code:
+- The Claude Code plugin is `sultana-app/common/claude-plugin/` (HTTP hooks
+  to the bridge on 127.0.0.1:8787; no Node, no token), listed in the
+  `sultana` marketplace at `.claude-plugin/marketplace.json`. The older
+  `claude-code-bridge` forwarder plugin has been removed; the app still
+  warns if someone has it enabled. Plugins are pinned by commit, so to pick
+  up plugin changes inside Claude Code:
   ```
   /plugin marketplace remove sultana
-  /plugin marketplace add C:/path/to/claude-code-wrapper
+  /plugin marketplace add /path/to/claude-code-wrapper
   /reload-plugins
   ```
-  Use a Windows-style absolute path with forward slashes — Git-Bash
-  paths (`/c/...`) get treated as git remotes and fail. Test a plugin
-  change without installing: `claude --plugin-dir sultana-plugin`.
+  Test a plugin change without installing:
+  `claude --plugin-dir sultana-app/common/claude-plugin`.
   The Sultana app carries its own copy of the plugin and installs it from
   Settings ▸ Claude Code; after changing `sultana-app/common/claude-plugin/`, rebuild the app
   and use Update Plugin there. Test that code against a throwaway

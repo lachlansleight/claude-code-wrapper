@@ -428,7 +428,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.unhide(nil)
         NSApp.activate()
         let panel = NSOpenPanel()
-        panel.message = "Choose a bridge recording (.jsonl, from scripts/record-ws.mjs)."
+        panel.message = "Choose a bridge recording (.jsonl, from sultana-app/common/bridge/scripts/record-ws.mjs)."
         panel.canChooseDirectories = false
         guard panel.runModal() == .OK, let url = panel.url else { return }
         startReplay(url)

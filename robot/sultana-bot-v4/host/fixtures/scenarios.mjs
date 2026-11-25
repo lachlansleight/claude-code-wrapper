@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Deterministic Claude Code hook sequences for recording fixtures. Posts to
-// a bridge's /hooks/claude exactly like sultana-app/common/bridge/helpers/claude-hook-forward.mjs
+// a bridge's /hooks/claude exactly like sultana-app/common/bridge/forwarders/claude-hook-forward.mjs
 // does, so the recorded WebSocket frames are what the bridge really emits.
 //
 // Usage:

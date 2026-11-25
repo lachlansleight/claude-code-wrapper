@@ -54,7 +54,7 @@ Without it, in Claude Code:
 or from a terminal:
 
 ```bash
-claude plugin marketplace add lachlansleight/claude-code-wrapper --sparse .claude-plugin sultana-plugin
+claude plugin marketplace add lachlansleight/claude-code-wrapper --sparse .claude-plugin sultana-app/common/claude-plugin
 claude plugin install sultana@sultana
 ```
 
@@ -63,10 +63,10 @@ Windows use a Windows-style absolute path with forward slashes
 (`C:/Users/...`); Git-Bash paths (`/c/...`) are treated as git remotes and
 fail.
 
-Don't also enable the legacy `claude-code-bridge` plugin: every hook would
-arrive twice. If you had it installed, uninstall it
+If you installed the older `claude-code-bridge` plugin, uninstall it
 (`/plugin uninstall claude-code-bridge@claude-code-bridge-local`) and remove
-its marketplace.
+its marketplace: with both on, every hook arrives twice. It has been removed
+from this repo.
 
 ## 3. Verify
 
@@ -93,17 +93,25 @@ Marketplaces Anthropic doesn't run don't auto-update by default. Update with
 `/plugin marketplace update sultana` (or turn on auto-update for it in
 `/plugin` ▸ Marketplaces), then `/reload-plugins`.
 
-## Legacy: the forwarder plugin
+## A bridge on another machine
 
-The older `claude-code-bridge` plugin forwards each hook through
-`sultana-app/common/bridge/helpers/claude-hook-forward.mjs`, a Node script, and needs
-`BRIDGE_TOKEN` (and optionally `BRIDGE_URL`) in Claude Code's environment,
-e.g. in `~/.claude/settings.json`:
+The plugin only reaches a bridge on `127.0.0.1`, and the bridge reads
+Claude's session transcript itself, which it can't do from another machine.
+For a remote bridge, skip the plugin and run
+[`sultana-app/common/bridge/forwarders/claude-hook-forward.mjs`](../../sultana-app/common/bridge/forwarders/claude-hook-forward.mjs)
+as a command hook instead. It reads the transcript on Claude's side and posts
+each hook to `BRIDGE_URL` with `BRIDGE_TOKEN`. In `~/.claude/settings.json`,
+add one entry per event, each passing the event name:
 
 ```json
-{ "env": { "BRIDGE_TOKEN": "paste-the-same-token-here", "BRIDGE_URL": "http://127.0.0.1:8787" } }
+{
+  "env": { "BRIDGE_URL": "http://192.168.1.20:8787", "BRIDGE_TOKEN": "the-bridge-token" },
+  "hooks": {
+    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "node /path/to/claude-hook-forward.mjs UserPromptSubmit" }] }],
+    "PreToolUse": [{ "matcher": "*", "hooks": [{ "type": "command", "command": "node /path/to/claude-hook-forward.mjs PreToolUse" }] }]
+  }
+}
 ```
 
-Use it only if the bridge runs on a different machine from Claude Code: the
-forwarder reads the transcript on Claude's side, which the bridge can't do
-remotely. Install with `/plugin install claude-code-bridge@sultana`.
+The events the Claude adapter handles are the ones the plugin registers, in
+[`sultana-app/common/claude-plugin/hooks/hooks.json`](../../sultana-app/common/claude-plugin/hooks/hooks.json).

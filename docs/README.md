@@ -56,7 +56,7 @@ quickstart; the rest lives here.
 - [sultana/PLAN.md](sultana/PLAN.md) — the plan for shipping Sultana as a
   Claude Code plugin plus app, with the bridge running inside the app and no
   shell setup. Linux and Windows later.
-- [../sultana-plugin/README.md](../sultana-app/common/claude-plugin/README.md) — the plugin:
+- [../sultana-app/common/claude-plugin/README.md](../sultana-app/common/claude-plugin/README.md) — the plugin:
   Claude Code HTTP hooks to the bridge on this machine.
 
 ## The Sultana app (Mac) and the host build

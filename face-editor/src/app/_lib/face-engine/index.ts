@@ -3,7 +3,7 @@
  * mirror `sultana-bot-v3` (`FaceRenderer`, `FrameController`, `EmotionBlend`).
  *
  * Dependency direction: `presets` → `emotionBlend` → `frameController`; triangulation is
- * computed at load from `kEmotionPoints` (Delaunay). Firmware mesh: `python scripts/gen_emotion_triangulation.py`.
+ * computed at load from `kEmotionPoints` (Delaunay). Firmware mesh: written by Save (`face-config-codegen`).
  */
 
 export {

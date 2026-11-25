@@ -8,7 +8,8 @@
 //
 // Env vars:
 //   BRIDGE_URL    default http://127.0.0.1:8787
-//   BRIDGE_TOKEN  required
+//   BRIDGE_TOKEN  only for a bridge on another machine; one on this machine
+//                 (such as the Sultana app's) takes local hooks without it
 //   BRIDGE_HOOK_TIMEOUT_MS  default 500
 //
 // Always exits 0 — never block the agent on bridge failures.
@@ -20,14 +21,6 @@ import { URL } from 'node:url'
 const BRIDGE_URL = process.env.BRIDGE_URL || 'http://127.0.0.1:8787'
 const BRIDGE_TOKEN = process.env.BRIDGE_TOKEN
 const TIMEOUT_MS = Number.parseInt(process.env.BRIDGE_HOOK_TIMEOUT_MS || '500', 10)
-
-function bail(msg) {
-  process.stderr.write(`[bridge:cursor] ${msg}\n`)
-  process.stdout.write('{}')
-  process.exit(0)
-}
-
-if (!BRIDGE_TOKEN) bail('BRIDGE_TOKEN not set; event dropped')
 
 async function readStdin() {
   if (process.stdin.isTTY) return ''
@@ -52,7 +45,7 @@ function post(url, body, token) {
         headers: {
           'Content-Type': 'application/json; charset=utf-8',
           'Content-Length': Buffer.byteLength(body),
-          Authorization: `Bearer ${token}`,
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         timeout: TIMEOUT_MS,
       },

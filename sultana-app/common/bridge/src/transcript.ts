@@ -8,8 +8,8 @@ import fs from 'node:fs'
 // final `message.assistant`). The first hook seen for a session, or a
 // SessionStart / UserPromptSubmit, only records where the transcript ends.
 //
-// This is what sultana-app/common/bridge/helpers/claude-hook-forward.mjs did for the legacy
-// plugin, moved into the bridge so the sultana plugin's HTTP hooks need no
+// This is what forwarders/claude-hook-forward.mjs does for a bridge on another
+// machine, done in the bridge so the sultana plugin's HTTP hooks need no
 // script. It only works when the bridge runs on the same machine as Claude
 // Code; payloads the forwarder already enriched are left alone.
 

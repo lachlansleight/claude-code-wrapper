@@ -12,11 +12,6 @@
       "name": "sultana",
       "source": "./sultana-app/common/claude-plugin",
       "description": "Sends Claude Code's hooks to the Sultana bridge on this machine. No Node, no shell setup."
-    },
-    {
-      "name": "claude-code-bridge",
-      "source": "./sultana-app/common/bridge",
-      "description": "Legacy: forwards hooks through a Node script that needs BRIDGE_TOKEN in your shell. Superseded by the sultana plugin; don't enable both."
     }
   ]
 }

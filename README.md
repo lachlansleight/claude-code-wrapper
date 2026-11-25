@@ -44,32 +44,35 @@ Mac, or on its own (`node sultana-app/common/bridge/dist/index.js`).
 ## Repo layout
 
 ```
-sultana-app/common/bridge/
-  src/
-    index.ts                 # entry — HTTP + WS + Firebase
-    http.ts                  # /hooks/:agent + /api/* surface
-    ws.ts                    # WebSocket hub
-    bus.ts                   # in-process event bus
-    state.ts                 # in-memory chat / permission / session store
-    agent-event.ts           # canonical AgentEvent type vocabulary
-    activity-classify.ts     # tool name → ActivityKind table
-    activity-summary.ts      # ActivityRef.summary builder
-    adapters/                # per-agent parsers (claude/codex/cursor/opencode)
-    hook-forward.ts          # Claude-side stdin→HTTP forwarder
-    auth.ts, logger.ts, firebase.ts, types.ts
-  hooks/hooks.json           # Claude Code hook wiring
-  .claude-plugin/plugin.json # Claude Code plugin manifest
+sultana-app/
+  common/
+    bridge/                    # this service
+      src/
+        index.ts               # entry — HTTP + WS + Firebase
+        http.ts                # /hooks/:agent + /api/* surface
+        ws.ts                  # WebSocket hub
+        bus.ts                 # in-process event bus
+        state.ts               # in-memory chat / permission / session store
+        agent-event.ts         # canonical AgentEvent type vocabulary
+        activity-classify.ts   # tool name → ActivityKind table
+        activity-summary.ts    # ActivityRef.summary builder
+        adapters/              # per-agent parsers (claude/codex/cursor/opencode)
+        transcript.ts          # assistant text from Claude's session transcript
+        auth.ts, logger.ts, firebase.ts, types.ts
+      forwarders/              # hook forwarders for Codex / Cursor / OpenCode (and Claude Code with a remote bridge)
+      scripts/                 # bundle.mjs (for the app), record-ws.mjs (record a session)
+    claude-plugin/             # the Claude Code plugin (HTTP hooks)
+  macos/                       # the Sultana Mac app
+robot/                         # firmware (sultana-bot-v3, sultana-bot-v4) and the body's CAD
+face-editor/                   # face editor; its Save generates the firmware's face data
 .claude-plugin/marketplace.json
-robot/sultana-bot-v3/                    # ESP32-S3 firmware (face + servo)
-helpers/                     # forwarder scripts for Codex / Cursor / OpenCode
-examples/                    # browser WS client + sample hooks-settings.json
-docs/                        # everything else (start at docs/README.md)
+docs/                          # everything else (start at docs/README.md)
 ```
 
 ## Run the bridge
 
 ```bash
-cd plugin
+cd sultana-app/common/bridge
 npm install
 npm run build
 BRIDGE_TOKEN="$(openssl rand -hex 32)" \
@@ -83,7 +86,7 @@ For local development, copy `sultana-app/common/bridge/src/.env.example` to
 
 ```bash
 cp sultana-app/common/bridge/src/.env.example sultana-app/common/bridge/src/.env
-cd plugin && npm run dev
+cd sultana-app/common/bridge && npm run dev
 ```
 
 Both `npm run dev` and `npm start` auto-load that file. Real shell
