@@ -22,9 +22,16 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:3999 (it goes to /emotions).
+Then open http://localhost:3999.
 
 ## Pages
+
+The home page (`/`, or click **Sultana** in the header) is a demo with no
+controls: Sultana drawn as the Mac app draws her, acting out a looping agent
+turn while her mood drifts, with what she's doing and feeling shown below.
+It runs its own copy of the face engine from the saved face config (the
+editor's face pauses meanwhile, since the two would share verb cross-fade
+state), and isn't connected to the bridge.
 
 Every page has the same header: the page links, and on the right the bridge's
 address (editable, remembered for every page), whether it's up, and who's
@@ -92,13 +99,13 @@ under Setup ▸ Robot.
 
 ```
 src/app/
-  page.tsx                    # redirects to /emotions
   (editor)/layout.tsx         # every page: EditorShell (header + one FaceSimulator)
-  (editor)/*/page.tsx         # emotions, verbs, logs, control: empty; the URL picks the mode
+  (editor)/page.tsx, */page.tsx  # home, emotions, verbs, logs, control: empty; the URL picks the view
   api/                        # loadFaceConfig, saveData, bridgeLogs (server-side, Node)
   _components/EditorShell.tsx, EditorHeader.tsx
   _components/face-editor/    # the editor's UI (FaceSimulator and its panels)
   _components/control/        # the Control page's UI
+  _components/home/           # the home page: RobotFigure (the Mac app's drawing) and the demo
   _lib/face-engine/           # TS port of the firmware face stack; no React (see its README)
   _lib/face-config-codegen/   # load, validate and emit the face config (.ts, .h, snapshot)
   _lib/face-editor/           # UI helpers: pages, bridge client, blend diagram maths, log replay

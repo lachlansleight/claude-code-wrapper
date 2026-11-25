@@ -12,7 +12,9 @@ export function EditorHeader(): JSX.Element {
     return (
         <header className="border-b border-face-border text-face-text">
             <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2">
-                <span className="text-base font-semibold">Sultana</span>
+                <Link href="/" className="text-base font-semibold hover:text-face-accent">
+                    Sultana
+                </Link>
                 <nav className="flex gap-1">
                     {EDITOR_PAGES.map(page => {
                         const active = pathname?.startsWith(page.href);

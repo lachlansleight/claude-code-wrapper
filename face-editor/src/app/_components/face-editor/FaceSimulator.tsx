@@ -232,12 +232,20 @@ function FaceSimulatorInner({ fc }: { fc: FrameController }) {
     }, [simulatorMode, setModeBlend, setModeVerbTimeline, setModeLogReplay, setModeControl]);
 
     useEffect(() => {
-        const canvas = faceCanvasRef.current;
-        if (!canvas) return;
-        fc.start(canvas);
         fc.setBlendVA(0, 0.5);
-        return () => fc.stop();
     }, [fc]);
+
+    /**
+     * Paused on the home page, which runs its own face: the verb timeline's
+     * cross-fade state is shared by every FrameController.
+     */
+    const paused = simulatorMode === "home";
+    useEffect(() => {
+        const canvas = faceCanvasRef.current;
+        if (!canvas || paused) return;
+        fc.start(canvas);
+        return () => fc.stop();
+    }, [fc, paused]);
 
     useEffect(() => {
         fc.onExpressionChange((n: string) => setCurrentExpr(n));
@@ -517,7 +525,7 @@ function FaceSimulatorInner({ fc }: { fc: FrameController }) {
         <div className="mx-auto max-w-[1600px] px-4 py-0 text-face-text">
             <div className="grid grid-cols-1 items-start gap-0 min-[881px]:grid-cols-12">
                 <div className="col-span-3">
-                    {logReplayMode || controlMode ? null : <SaveFaceConfigButton fc={fc} />}
+                    {logReplayMode || controlMode ? <div className="h-[70px]" /> : <SaveFaceConfigButton fc={fc} />}
 
                     <FaceStage
                         canvasRef={faceCanvasRef}
