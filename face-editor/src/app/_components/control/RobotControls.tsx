@@ -7,17 +7,6 @@ import { Btn, INPUT_CLASS, Row, Section, describe } from "./ui";
 /** A held-valence driver id the firmware doesn't use (it uses 1 for permission, 2 for straining). */
 const MANUAL_DRIVER_ID = 9;
 
-/** `Settings::NamedColor` indices; the face only draws with these two now. */
-const FACE_COLOURS = [
-    { index: 0, label: "Background", initial: "#000000" },
-    { index: 1, label: "Foreground", initial: "#ffffff" },
-] as const;
-
-function hexToRgb(hex: string): { r: number; g: number; b: number } {
-    const n = parseInt(hex.slice(1), 16);
-    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
-}
-
 function ArmSection(): JSX.Element {
     const [angle, setAngle] = useState(0);
     const [holdMs, setHoldMs] = useState(3000);
@@ -79,37 +68,6 @@ function ArmSection(): JSX.Element {
                 >
                     Centre
                 </Btn>
-            </Row>
-        </Section>
-    );
-}
-
-function ColourSection(): JSX.Element {
-    const [colours, setColours] = useState<string[]>(FACE_COLOURS.map(c => c.initial));
-    const [status, setStatus] = useState<string | null>(null);
-
-    const send = async (i: number) => {
-        const { index, label } = FACE_COLOURS[i]!;
-        const res = await postRaw("/api/raw/config/set-color", { color: index, ...hexToRgb(colours[i]!) });
-        setStatus(await describe(res, `${label} ${colours[i]}`));
-    };
-
-    return (
-        <Section title="Face colours" hint="The face's background and line colour." status={status}>
-            <Row>
-                {FACE_COLOURS.map((c, i) => (
-                    <div key={c.index} className="flex items-center gap-1.5 text-[0.75rem] text-face-muted">
-                        {c.label}
-                        <input
-                            type="color"
-                            aria-label={c.label}
-                            value={colours[i]}
-                            onChange={e => setColours(cur => cur.map((v, j) => (j === i ? e.target.value : v)))}
-                            className="h-6 w-8 cursor-pointer border border-face-border bg-face-panel"
-                        />
-                        <Btn onClick={() => void send(i)}>Send</Btn>
-                    </div>
-                ))}
             </Row>
         </Section>
     );
@@ -223,7 +181,6 @@ export function RobotControls(): JSX.Element {
         <>
             <ArmSection />
             <EmotionSection />
-            <ColourSection />
             <BroadcastSection />
         </>
     );

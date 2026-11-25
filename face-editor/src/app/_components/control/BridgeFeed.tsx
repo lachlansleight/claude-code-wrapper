@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BRIDGE_BASE_CHANGE_EVENT, bridgeWsUrl, getBridgeJson } from "../../_lib/face-editor/bridge";
+import { BRIDGE_BASE_CHANGE_EVENT, bridgeSocketUrl, getBridgeJson } from "../../_lib/face-editor/bridge";
 import Panel from "../face-editor/atoms/Panel";
 import { Btn } from "./ui";
 
@@ -138,8 +138,13 @@ export function BridgeFeed(): JSX.Element {
             void getBridgeJson<Pending[]>("/api/permissions").then(list => {
                 if (!closed && list) setPending(list);
             });
+            void bridgeSocketUrl().then(open, () => setStatus("bad bridge address"));
+        };
+
+        const open = (url: string) => {
+            if (closed) return;
             try {
-                ws = new WebSocket(bridgeWsUrl());
+                ws = new WebSocket(url);
             } catch {
                 setStatus("bad bridge address");
                 return;

@@ -8,7 +8,7 @@ import {
     createFrameController,
     type FrameController,
 } from "../../_lib/face-engine/frameController";
-import { bridgeWsUrl } from "../../_lib/face-editor/bridge";
+import { bridgeSocketUrl } from "../../_lib/face-editor/bridge";
 import { LiveBehaviour } from "../../_lib/face-editor/liveBehaviour";
 import { RobotFigure, setArmAngle } from "./RobotFigure";
 
@@ -159,8 +159,12 @@ function LiveRobot({ fc }: { fc: FrameController }): JSX.Element {
         let retry = 0;
         let closed = false;
         const connect = () => {
+            void bridgeSocketUrl().then(open, () => undefined);
+        };
+        const open = (url: string) => {
+            if (closed) return;
             try {
-                ws = new WebSocket(bridgeWsUrl());
+                ws = new WebSocket(url);
             } catch {
                 return;
             }
