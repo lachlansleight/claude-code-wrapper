@@ -1,24 +1,28 @@
 {
-  "name": "agent-bridge",
-  "version": "0.2.0",
-  "description": "Agent-agnostic HTTP/WebSocket bridge that normalizes lifecycle hooks from Claude Code, Codex, Cursor, and OpenCode into a shared personality-state stream.",
+  "name": "sultana-bridge-server",
+  "version": "0.4.0",
+  "description": "Agent-agnostic HTTP/WebSocket bridge: takes lifecycle hooks from Claude Code, Codex, Cursor and OpenCode, and broadcasts them as a shared event stream. Runs for one person, or hosted with accounts and many buses.",
   "private": true,
   "type": "module",
   "main": "dist/index.js",
   "bin": {
-    "agent-bridge": "dist/index.js"
+    "sultana-bridge": "dist/index.js"
   },
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && node scripts/build-dashboard.mjs",
+    "build:server": "tsc",
+    "build:dashboard": "node scripts/build-dashboard.mjs",
     "bundle": "node scripts/bundle.mjs",
     "start": "node dist/index.js",
     "dev": "tsx watch --clear-screen=false src/index.ts",
-    "build:watch": "tsc --watch"
+    "build:watch": "tsc --watch",
+    "test": "tsc && node --test test/*.test.mjs"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
+    "firebase-admin": "^13.10.0",
     "ws": "^8.18.0"
   },
   "devDependencies": {

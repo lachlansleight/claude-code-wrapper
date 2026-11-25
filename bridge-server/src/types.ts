@@ -23,22 +23,99 @@ export interface InboundMessagePayload {
   meta?: Record<string, string>
 }
 
-export interface OutboundReplyPayload {
-  chat_id: string
-  text: string
-}
-
 export interface PermissionVerdictPayload {
   request_id: string
   behavior: 'allow' | 'deny'
   client_id: string
 }
 
+/**
+ * `local`: one person's bridge, as the Mac app runs it. One bus, no accounts,
+ * BRIDGE_TOKEN. `hosted`: a shared server with accounts and many buses.
+ */
+export type BridgeMode = 'local' | 'hosted'
+
+/** Where accounts, buses and device keys come from. */
+export type AuthKind = 'local' | 'file' | 'firebase'
+
+export interface Limits {
+  /** Buses one account may own. */
+  maxBuses: number
+  /** Devices one account may register. */
+  maxDevices: number
+  /** WebSocket connections one account may hold open at once. */
+  maxConnections: number
+  /** Messages a WebSocket client may send per second, averaged. */
+  messagesPerSecond: number
+  /** Largest hook POST body, in bytes. */
+  maxHookBytes: number
+  /** Largest raw hook payload passed on to subscribers, in bytes of JSON. */
+  maxRawBytes: number
+}
+
+export interface UpstreamConfig {
+  /** The hosted bridge, as http(s):// or ws(s)://. */
+  url: string
+  /** The bus there to publish to. */
+  bus: string
+  /** This device's key on the hosted bridge. */
+  key: string
+  /** Forward raw hook payloads as well as agent events. */
+  raw: boolean
+}
+
 export interface BridgeConfig {
+  mode: BridgeMode
+  auth: AuthKind
+  /** Local mode's shared secret. Empty in hosted mode. */
   token: string
   host: string
   port: number
   logFile?: string
   /** Directory for per-turn hook logs, or undefined to not write them. */
   turnLogDir?: string
+  /** Requests arrive through a reverse proxy: take client addresses from X-Forwarded-For. */
+  behindProxy: boolean
+  /** The `file` auth provider's accounts file. */
+  accountsFile?: string
+  /** Relay everything published on the local bus to a bus on a hosted bridge. */
+  upstream?: UpstreamConfig
+  limits: Limits
+  /** Running as an app's child process: report status as JSON lines on stdout. */
+  managed: boolean
 }
+
+/** Who a request or connection is acting as. */
+export interface Principal {
+  /** Account ID. Always `local` in local mode. */
+  account: string
+  /**
+   * `local`: holder of BRIDGE_TOKEN. `device`: a device key. `user`: a person
+   * signed in to the dashboard.
+   */
+  kind: 'local' | 'device' | 'user'
+  device_id?: string
+  /** May create, rename and delete buses and devices. */
+  manage: boolean
+}
+
+export type DeviceKind = 'robot' | 'app' | 'agent' | 'tool'
+
+export interface BusRecord {
+  id: string
+  name: string
+  created_at: number
+}
+
+export interface DeviceRecord {
+  id: string
+  name: string
+  kind: DeviceKind
+  model?: string
+  created_at: number
+  last_seen_at?: number
+  /** The bus it most recently subscribed or published to. */
+  last_bus?: string
+}
+
+export const VERSION = '0.4.0'

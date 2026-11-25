@@ -25,8 +25,10 @@ await build({
   platform: 'node',
   target: 'node20',
   format: 'esm',
-  // ws require()s these optional native speed-ups inside try/catch.
-  external: ['bufferutil', 'utf-8-validate'],
+  // ws require()s the first two, optional native speed-ups, inside try/catch.
+  // firebase-admin is only loaded by a hosted bridge, which runs from a normal
+  // install; leaving it out keeps the app's bundle small.
+  external: ['bufferutil', 'utf-8-validate', 'firebase-admin', 'firebase-admin/*'],
   // ws is CommonJS and require()s Node built-ins, which an ES module bundle
   // can't do without a real require.
   banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },

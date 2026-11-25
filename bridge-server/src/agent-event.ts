@@ -176,6 +176,8 @@ export interface AgentEventEnvelope {
   session_id?: string
   turn_id?: string
   event: AgentEvent
+  /** Hosted mode: the device that published the event. */
+  device_id?: string
 }
 
 export interface ParserInput {
