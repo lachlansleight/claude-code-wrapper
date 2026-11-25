@@ -64,7 +64,7 @@ const PARAM_SLIDER_RANGE: Record<
     arm_period_ms: [50, 30000, 50],
     arm_interval_ms: [0, 30000, 50],
     led_brightness: [0, 1, 0.01],
-    led_spot_brightness: [0, 4, 0.01],
+    led_spot_brightness: [-1, 1, 0.01],
     led_spot_size: [0, 1, 0.005],
     led_spot_pos: [-4, 4, 0.005],
 };

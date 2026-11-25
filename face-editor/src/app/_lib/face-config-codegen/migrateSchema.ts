@@ -5,8 +5,11 @@ import {
     LED_FIELD_DEFAULTS,
 } from "../face-engine/ledRing";
 
-/** Schema version this editor writes. 3 = arm fields in FaceParams; 4 = LED fields. */
-export const FACE_CONFIG_SCHEMA_VERSION = 4;
+/**
+ * Schema version this editor writes. 3 = arm fields in FaceParams; 4 = LED
+ * fields; 5 = the spotlight brightness adds instead of multiplying.
+ */
+export const FACE_CONFIG_SCHEMA_VERSION = 5;
 
 /** Legacy v2 arm table row (removed from schema v3). */
 interface LegacyArmPreset {
@@ -92,7 +95,36 @@ function migrateToV4(config: FaceConfigState): FaceConfigState {
     return { ...config, verbTimelines, schemaVersion: 4 };
 }
 
+/**
+ * v4 → v5: `led_spot_brightness` was a multiplier (1000 = no change) and is
+ * now added to each channel (0 = no change), so a stored m becomes m - 1000,
+ * clamped to the new -1000..1000 range. Only for configs that were v4: the
+ * steps before this one already write the v5 default.
+ */
+function migrateToV5(config: FaceConfigState, wasV4: boolean): FaceConfigState {
+    if (!wasV4) return { ...config, schemaVersion: Math.max(5, config.schemaVersion ?? 2) };
+    const convert = (v: number) => Math.min(1000, Math.max(-1000, v - 1000));
+    const baseTargets = config.baseTargets.map(row =>
+        row.map((c, i) =>
+            i === FieldIndex.LedSpotBrightness ? { ...c, value: convert(c.value) } : { ...c }
+        )
+    );
+    const verbTimelines = config.verbTimelines.map(tab => ({
+        ...tab,
+        keyframes: tab.keyframes.map(kf => ({
+            ...kf,
+            overrides: kf.overrides.map(o =>
+                o.field === FieldIndex.LedSpotBrightness
+                    ? { ...o, targetValue: convert(o.targetValue) }
+                    : { ...o }
+            ),
+        })),
+    }));
+    return { ...config, baseTargets, verbTimelines, schemaVersion: 5 };
+}
+
 /** Bring a config of any older schema up to `FACE_CONFIG_SCHEMA_VERSION`. */
 export function migrateFaceConfig(config: FaceConfigState): FaceConfigState {
-    return migrateToV4(migrateToV3(config));
+    const wasV4 = config.schemaVersion === 4;
+    return migrateToV5(migrateToV4(migrateToV3(config)), wasV4);
 }

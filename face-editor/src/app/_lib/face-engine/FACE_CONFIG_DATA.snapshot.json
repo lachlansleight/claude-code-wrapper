@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "expressions": [
     "Neutral",
     "Happy",
@@ -266,7 +266,7 @@
         "strength": 50
       },
       {
-        "value": 1000,
+        "value": 0,
         "strength": 50
       },
       {
@@ -396,7 +396,7 @@
         "strength": 50
       },
       {
-        "value": 1000,
+        "value": 0,
         "strength": 50
       },
       {
@@ -526,7 +526,7 @@
         "strength": 50
       },
       {
-        "value": 1000,
+        "value": 0,
         "strength": 50
       },
       {
@@ -656,7 +656,7 @@
         "strength": 50
       },
       {
-        "value": 1000,
+        "value": 0,
         "strength": 50
       },
       {
@@ -786,7 +786,7 @@
         "strength": 50
       },
       {
-        "value": 1000,
+        "value": 0,
         "strength": 50
       },
       {
@@ -916,7 +916,7 @@
         "strength": 50
       },
       {
-        "value": 1000,
+        "value": 0,
         "strength": 50
       },
       {
@@ -1046,7 +1046,7 @@
         "strength": 50
       },
       {
-        "value": 1000,
+        "value": 0,
         "strength": 50
       },
       {
@@ -1176,7 +1176,7 @@
         "strength": 50
       },
       {
-        "value": 1000,
+        "value": 0,
         "strength": 50
       },
       {
@@ -1306,7 +1306,7 @@
         "strength": 50
       },
       {
-        "value": 1000,
+        "value": 0,
         "strength": 50
       },
       {
@@ -1436,7 +1436,7 @@
         "strength": 50
       },
       {
-        "value": 1000,
+        "value": 0,
         "strength": 50
       },
       {
@@ -1566,7 +1566,7 @@
         "strength": 50
       },
       {
-        "value": 1000,
+        "value": 0,
         "strength": 50
       },
       {
@@ -1696,7 +1696,7 @@
         "strength": 50
       },
       {
-        "value": 1000,
+        "value": 0,
         "strength": 50
       },
       {
@@ -1826,7 +1826,7 @@
         "strength": 50
       },
       {
-        "value": 1000,
+        "value": 0,
         "strength": 50
       },
       {
@@ -1956,7 +1956,7 @@
         "strength": 50
       },
       {
-        "value": 1000,
+        "value": 0,
         "strength": 50
       },
       {
@@ -2086,7 +2086,7 @@
         "strength": 50
       },
       {
-        "value": 1000,
+        "value": 0,
         "strength": 50
       },
       {
@@ -2216,7 +2216,7 @@
         "strength": 50
       },
       {
-        "value": 1000,
+        "value": 0,
         "strength": 50
       },
       {
@@ -2346,7 +2346,7 @@
         "strength": 50
       },
       {
-        "value": 1000,
+        "value": 0,
         "strength": 50
       },
       {
@@ -2476,7 +2476,7 @@
         "strength": 50
       },
       {
-        "value": 1000,
+        "value": 0,
         "strength": 50
       },
       {
@@ -2606,7 +2606,7 @@
         "strength": 50
       },
       {
-        "value": 1000,
+        "value": 0,
         "strength": 50
       },
       {
@@ -2736,7 +2736,7 @@
         "strength": 50
       },
       {
-        "value": 1000,
+        "value": 0,
         "strength": 50
       },
       {
@@ -2866,7 +2866,7 @@
         "strength": 50
       },
       {
-        "value": 1000,
+        "value": 0,
         "strength": 50
       },
       {
@@ -2996,7 +2996,7 @@
         "strength": 50
       },
       {
-        "value": 1000,
+        "value": 0,
         "strength": 50
       },
       {
@@ -3108,7 +3108,7 @@
             },
             {
               "field": 29,
-              "targetValue": 1000,
+              "targetValue": 0,
               "strength": 100
             },
             {
@@ -3290,7 +3290,7 @@
             },
             {
               "field": 29,
-              "targetValue": 1000,
+              "targetValue": 0,
               "strength": 100
             },
             {
@@ -3507,7 +3507,7 @@
             },
             {
               "field": 29,
-              "targetValue": 1000,
+              "targetValue": 0,
               "strength": 100
             },
             {
@@ -3680,7 +3680,7 @@
             },
             {
               "field": 29,
-              "targetValue": 1000,
+              "targetValue": 0,
               "strength": 100
             },
             {
@@ -3853,7 +3853,7 @@
             },
             {
               "field": 29,
-              "targetValue": 1000,
+              "targetValue": 0,
               "strength": 100
             },
             {
@@ -4016,7 +4016,7 @@
             },
             {
               "field": 29,
-              "targetValue": 1000,
+              "targetValue": 0,
               "strength": 100
             },
             {
@@ -4179,7 +4179,7 @@
             },
             {
               "field": 29,
-              "targetValue": 1000,
+              "targetValue": 0,
               "strength": 100
             },
             {
@@ -4292,7 +4292,7 @@
             },
             {
               "field": 29,
-              "targetValue": 1000,
+              "targetValue": 0,
               "strength": 100
             },
             {
@@ -4405,7 +4405,7 @@
             },
             {
               "field": 29,
-              "targetValue": 1000,
+              "targetValue": 0,
               "strength": 100
             },
             {

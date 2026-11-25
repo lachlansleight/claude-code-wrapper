@@ -3,6 +3,8 @@
 
 #include "hal/LedRing.h"
 
+#include <math.h>
+
 #include "hal/Board.h"
 
 namespace LedRing {
@@ -10,8 +12,13 @@ namespace LedRing {
 namespace {
 struct Pixel {
   uint8_t r, g, b;
-  float level;
+  float scale, add;
 };
+
+float channel(uint8_t v, const Pixel& p) {
+  const float x = powf((float)v / 255.0f, 2.2f) * p.scale + p.add;
+  return x < 0.0f ? 0.0f : (x > 1.0f ? 1.0f : x);
+}
 Pixel gPixels[Board::kLedRingCount] = {};
 uint8_t gBrightness = 100;
 }  // namespace
@@ -25,12 +32,12 @@ bool ready() { return true; }
 void setBrightness(uint8_t pct) { gBrightness = pct > 100 ? 100 : pct; }
 uint8_t brightness() { return gBrightness; }
 
-void setPixel(uint8_t index, uint8_t r, uint8_t g, uint8_t b, float level) {
-  if (index < Board::kLedRingCount) gPixels[index] = {r, g, b, level};
+void setPixel(uint8_t index, uint8_t r, uint8_t g, uint8_t b, float scale, float add) {
+  if (index < Board::kLedRingCount) gPixels[index] = {r, g, b, scale, add};
 }
 
-void setAll(uint8_t r, uint8_t g, uint8_t b, float level) {
-  for (uint8_t i = 0; i < Board::kLedRingCount; ++i) setPixel(i, r, g, b, level);
+void setAll(uint8_t r, uint8_t g, uint8_t b, float scale, float add) {
+  for (uint8_t i = 0; i < Board::kLedRingCount; ++i) setPixel(i, r, g, b, scale, add);
 }
 
 void clear() { setAll(0, 0, 0); }
@@ -47,6 +54,13 @@ void color(uint8_t& r, uint8_t& g, uint8_t& b) {
   b = gPixels[0].b;
 }
 
-float level(uint8_t index) { return index < Board::kLedRingCount ? gPixels[index].level : 0.0f; }
+void light(uint8_t index, float& r, float& g, float& b) {
+  r = g = b = 0.0f;
+  if (index >= Board::kLedRingCount) return;
+  const Pixel& p = gPixels[index];
+  r = channel(p.r, p);
+  g = channel(p.g, p);
+  b = channel(p.b, p);
+}
 
 }  // namespace LedRing

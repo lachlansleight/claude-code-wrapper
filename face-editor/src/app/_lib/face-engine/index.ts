@@ -12,7 +12,7 @@ export {
     type LedRingState,
     type StaticOverrideState,
 } from "./frameController";
-export { LED_RING_COUNT, ledRingLevels } from "./ledRing";
+export { LED_RING_COUNT, ledLinearRgb, ledRingLights } from "./ledRing";
 export { createFaceRenderer, type FaceRendererApi } from "./faceRenderer";
 export { createEmotionBlend, type EmotionBlendApi } from "./emotionBlend";
 export { createRobotSettings, type RobotSettings } from "./robotSettings";

@@ -51,7 +51,7 @@ import {
 import { TFTSprite, tft } from "./tftSprite";
 import type { BlendTriangle, EmotionTriangulationTable } from "./types";
 import { kVerbTransitionDurMs } from "./FACE_CONFIG_DATA";
-import { ledRingLevels } from "./ledRing";
+import { ledLinearRgb, ledRingLights } from "./ledRing";
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from "./screenGeometry";
 import {
     expressionUsesVerbTimeline,
@@ -123,13 +123,10 @@ function bodyBobAmpFor(idle: IdleAnimRow, followSentinel: number, followPx: numb
 /** Simulator-only backdrop for `EffectsRenderer` (not tied to verb state). */
 export type StreamEffectPreview = "none" | "reading" | "writing";
 
-/** One frame of the LED ring: every LED is (r, g, b) at its own level. */
+/** One frame of the LED ring. */
 export interface LedRingState {
-    r: number;
-    g: number;
-    b: number;
-    /** Per LED, 0..1 in linear light; LED i is i/8 of a turn clockwise from the front. */
-    levels: number[];
+    /** What each LED emits, [r, g, b] in 0..1 linear light; LED i is i/8 of a turn clockwise from the front. */
+    leds: [number, number, number][];
 }
 
 export interface StaticOverrideState {
@@ -217,9 +214,8 @@ export interface FrameController {
     liveRenderMod(): { blinkAmt: number; gdx: number; gdy: number };
     armOffsetDeg(): number;
     /**
-     * LED ring on the base for the last rendered frame: the face's ring colour
-     * and each LED's level (0..1, linear light), as sultana-bot-v4 lights it
-     * with its front offset at 0.
+     * LED ring on the base for the last rendered frame, as sultana-bot-v4
+     * lights it with its front offset at 0.
      */
     ledRing(): LedRingState;
     /** Preview read/write code streams behind the face (simulation only). */
@@ -1245,7 +1241,9 @@ export function createFrameController(opts: CreateFrameControllerOptions): Frame
         },
         ledRing(): LedRingState {
             const p = sCurrentParams;
-            return { r: p.ring_r, g: p.ring_g, b: p.ring_b, levels: ledRingLevels(p) };
+            return {
+                leds: ledRingLights(p).map(light => ledLinearRgb(p.ring_r, p.ring_g, p.ring_b, light)),
+            };
         },
 
         setStreamEffectPreview(mode: StreamEffectPreview): void {

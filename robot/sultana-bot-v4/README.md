@@ -113,19 +113,20 @@ reports them.
 ## The LED ring
 
 All eight LEDs show the mood-ring colour that is drawn around the face,
-gamma-corrected so dim colours stay dim, each at its own level. Four face
-fields set the levels, keyframed per verb in the face editor
+gamma-corrected so dim colours stay dim. Four face fields, keyframed per verb
+in the face editor, set how bright each LED is
 ([`src/face/LedSpotlight.h`](src/face/LedSpotlight.h)):
 
 | Field | Default | Meaning |
 |---|---|---|
 | LED Brightness | 0.3 | Every LED is the ring colour times this. |
-| Spotlight Brightness | 1.0 | Extra factor for the LEDs in the spotlight (1 = no spotlight). |
+| Spotlight Brightness | 0.0 | Added to each channel in the spotlight, after LED Brightness, clamped to 0..1 (0 = no spotlight, negative darkens). Adding 0.5 to (0.9, 0.3, 0.6) gives (1.0, 0.8, 1.0). |
 | Spotlight Size | 0.2 | Spotlight width as a fraction of the ring: 0.125 is one LED, 1 the whole ring, 0 none. |
 | Spotlight Position | 0.0 | Spotlight centre in turns clockwise from the front, seen from above; wraps, so 1.25 is 0.25. |
 
-An LED the spotlight only partly covers gets that fraction of it, so the
-spotlight grows and moves smoothly. Every verb sets the defaults on its first
+The arithmetic is in the LED's own (linear) values, after gamma correction.
+An LED the spotlight only partly covers gets that fraction of the addition,
+so the spotlight grows and moves smoothly. Every verb sets the defaults on its first
 keyframe, and every emotion holds them, so the ring has values with or
 without a verb. `loop()` sets the ring after each `Face::tick`
 (`updateLedRing` in `sultana-bot-v4.ino`).

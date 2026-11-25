@@ -40,14 +40,16 @@ void onBridgeScanProgress(uint16_t scanned, uint16_t total) {
 }
 
 // The LED ring on the base shows the same colour as the ring on the face,
-// each LED at the level the face data's led_* fields give it.
+// scaled and spotlit as the face data's led_* fields say.
 void updateLedRing() {
   uint8_t r, g, b;
   Face::moodRingColor(r, g, b);
-  float levels[Board::kLedRingCount];
-  Face::ledRingLevels(Face::effectiveFaceParams(), Board::kLedRingFrontTurns,
-                      Board::kLedRingClockwise, levels, Board::kLedRingCount);
-  for (uint8_t i = 0; i < Board::kLedRingCount; ++i) LedRing::setPixel(i, r, g, b, levels[i]);
+  Face::LedLight lights[Board::kLedRingCount];
+  Face::ledRingLights(Face::effectiveFaceParams(), Board::kLedRingFrontTurns,
+                      Board::kLedRingClockwise, lights, Board::kLedRingCount);
+  for (uint8_t i = 0; i < Board::kLedRingCount; ++i) {
+    LedRing::setPixel(i, r, g, b, lights[i].scale, lights[i].add);
+  }
   LedRing::show();
 }
 }

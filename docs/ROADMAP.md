@@ -15,8 +15,6 @@ board yet.
 
 - The face editor gains speaker data. It already writes the same headers to
   both robots; v3 ignores anything for hardware it lacks.
-- The Mac app draws the LED ring (`sultana_core_led_ring_rgb` and
-  `sultana_core_led_ring_levels` already give its colour and levels).
 - Once the v4 body works, retire `robot/sultana-bot-v3/`. Until then, behaviour
   fixes go into both (their `agents/`, `app/`, `behaviour/` and `bridge/`
   folders are identical, a candidate for a shared library).

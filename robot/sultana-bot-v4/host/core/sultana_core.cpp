@@ -189,10 +189,12 @@ bool sultana_core_tick(uint32_t now_ms) {
   {
     uint8_t r, g, b;
     Face::moodRingColor(r, g, b);
-    float levels[Board::kLedRingCount];
-    Face::ledRingLevels(Face::effectiveFaceParams(), Board::kLedRingFrontTurns,
-                        Board::kLedRingClockwise, levels, Board::kLedRingCount);
-    for (uint8_t i = 0; i < Board::kLedRingCount; ++i) LedRing::setPixel(i, r, g, b, levels[i]);
+    Face::LedLight lights[Board::kLedRingCount];
+    Face::ledRingLights(Face::effectiveFaceParams(), Board::kLedRingFrontTurns,
+                        Board::kLedRingClockwise, lights, Board::kLedRingCount);
+    for (uint8_t i = 0; i < Board::kLedRingCount; ++i) {
+      LedRing::setPixel(i, r, g, b, lights[i].scale, lights[i].add);
+    }
     LedRing::show();
   }
 
@@ -228,9 +230,11 @@ void sultana_core_led_ring_rgb(uint8_t* out) {
 
 static_assert(SULTANA_LED_RING_COUNT == Board::kLedRingCount, "LED count out of step with Board.h");
 
-void sultana_core_led_ring_levels(float* out) {
+void sultana_core_led_ring_light(float* out) {
   if (!out) return;
-  for (uint8_t i = 0; i < SULTANA_LED_RING_COUNT; ++i) out[i] = LedRing::level(i);
+  for (uint8_t i = 0; i < SULTANA_LED_RING_COUNT; ++i) {
+    LedRing::light(i, out[i * 3], out[i * 3 + 1], out[i * 3 + 2]);
+  }
 }
 
 size_t sultana_core_state_json(char* out, size_t cap) {

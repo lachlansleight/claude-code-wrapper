@@ -32,27 +32,34 @@ function segmentPath(i: number): string {
 
 const SEGMENTS = Array.from({ length: LED_RING_COUNT }, (_, i) => segmentPath(i));
 
+/** Linear 0..1 → sRGB 0..1 (gamma 2.2, the firmware's). */
+function linearToSrgb(x: number): number {
+    return Math.pow(Math.min(Math.max(x, 0), 1), 1 / 2.2);
+}
+
+const UNLIT_RGB = [0x2a, 0x31, 0x40] as const;
+
 /**
  * The eight LEDs on sultana-bot-v4's base, drawn around the face preview.
- * Each frame it reads the ring from `read` and sets each lit segment's
- * colour and opacity directly (no React render per frame). An LED's level
- * is linear light, so it shows at level^(1/2.2), roughly how bright it looks.
+ * Each frame it reads the ring from `read` and sets each segment's colour
+ * directly (no React render per frame): the unlit grey plus the LED's light,
+ * converted back from linear so it looks about as bright as the LED.
  */
 export function LedRingOverlay({ read }: { read: () => LedRingState | null }) {
-    const litRefs = useRef<(SVGPathElement | null)[]>([]);
+    const segRefs = useRef<(SVGPathElement | null)[]>([]);
 
     useEffect(() => {
         let raf = 0;
         const loop = () => {
             const st = read();
             if (st) {
-                const fill = `rgb(${st.r | 0}, ${st.g | 0}, ${st.b | 0})`;
                 for (let i = 0; i < LED_RING_COUNT; ++i) {
-                    const el = litRefs.current[i];
-                    if (!el) continue;
-                    const level = st.levels[i] ?? 0;
-                    el.setAttribute("stroke", fill);
-                    el.setAttribute("stroke-opacity", Math.pow(level, 1 / 2.2).toFixed(3));
+                    const el = segRefs.current[i];
+                    const led = st.leds[i];
+                    if (!el || !led) continue;
+                    const ch = (c: number) =>
+                        Math.min(255, Math.round(UNLIT_RGB[c]! + 255 * linearToSrgb(led[c]!)));
+                    el.setAttribute("stroke", `rgb(${ch(0)}, ${ch(1)}, ${ch(2)})`);
                 }
             }
             raf = requestAnimationFrame(loop);
@@ -68,18 +75,14 @@ export function LedRingOverlay({ read }: { read: () => LedRingState | null }) {
             aria-hidden
         >
             {SEGMENTS.map((d, i) => (
-                <path key={`u${i}`} d={d} fill="none" stroke={UNLIT} strokeWidth={RING_WIDTH} />
-            ))}
-            {SEGMENTS.map((d, i) => (
                 <path
-                    key={`l${i}`}
+                    key={i}
                     ref={el => {
-                        litRefs.current[i] = el;
+                        segRefs.current[i] = el;
                     }}
                     d={d}
                     fill="none"
                     stroke={UNLIT}
-                    strokeOpacity={0}
                     strokeWidth={RING_WIDTH}
                 />
             ))}

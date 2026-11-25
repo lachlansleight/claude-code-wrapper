@@ -78,7 +78,7 @@ struct FaceParams {
   // LED ring on the base, in thousandths (300 = 0.3); see LedSpotlight.h in
   // sultana-bot-v4. sultana-bot-v3 has no LED ring and ignores them.
   ParamI16 led_brightness;       ///< Every LED: mood-ring colour times this.
-  ParamI16 led_spot_brightness;  ///< Extra factor inside the spotlight (1000 = none).
+  ParamI16 led_spot_brightness;  ///< Added to each channel inside the spotlight (0 = none).
   ParamI16 led_spot_size;        ///< Spotlight width as a fraction of the ring.
   ParamI16 led_spot_pos;         ///< Spotlight centre in turns clockwise from the front; wraps.
 };

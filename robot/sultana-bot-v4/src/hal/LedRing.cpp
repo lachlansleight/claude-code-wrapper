@@ -29,8 +29,8 @@ constexpr uint32_t kBootWhiteMs = 300;
 
 constexpr float kGamma = 2.2f;
 
-// Levels are kept in thousandths so an unchanged level compares equal.
-constexpr uint16_t kLevelScale = 1000;
+// Scale and add are kept in thousandths so an unchanged LED compares equal.
+constexpr int32_t kUnit = 1000;
 
 struct Rgb {
   uint8_t r, g, b;
@@ -38,7 +38,8 @@ struct Rgb {
 
 struct Pixel {
   uint8_t r, g, b;
-  uint16_t level;  ///< 0..kLevelScale
+  int16_t scale;  ///< 0..kUnit
+  int16_t add;    ///< -kUnit..kUnit
 };
 
 bool started = false;
@@ -51,15 +52,19 @@ uint32_t lastShowUs = 0;
 uint32_t framesSent = 0;
 uint32_t framesFailed = 0;
 
-uint16_t toLevel(float level) {
-  if (!(level > 0.0f)) return 0;  // also catches NaN
-  if (level >= 1.0f) return kLevelScale;
-  return (uint16_t)lroundf(level * (float)kLevelScale);
+int16_t toUnits(float x, float lo) {
+  if (!(x > lo)) return (int16_t)lroundf(lo * kUnit);  // also catches NaN
+  if (x >= 1.0f) return (int16_t)kUnit;
+  return (int16_t)lroundf(x * (float)kUnit);
 }
 
-uint8_t toLed(uint8_t value, uint16_t level) {
-  const uint32_t scale = (uint32_t)kLevelScale * 100;
-  return (uint8_t)(((uint32_t)gammaTable[value] * level * brightnessPct + scale / 2) / scale);
+// One channel as the LED gets it: gamma, then scale and add (clamped), then
+// the master brightness.
+uint8_t toLed(uint8_t value, const Pixel& p) {
+  int32_t lin = ((int32_t)gammaTable[value] * p.scale + (int32_t)p.add * 255 + kUnit / 2) / kUnit;
+  if (lin < 0) lin = 0;
+  if (lin > 255) lin = 255;
+  return (uint8_t)((lin * brightnessPct + 50) / 100);
 }
 
 void encodeByte(rmt_data_t* out, uint8_t value) {
@@ -109,17 +114,18 @@ void setBrightness(uint8_t pct) {
 
 uint8_t brightness() { return brightnessPct; }
 
-void setPixel(uint8_t index, uint8_t r, uint8_t g, uint8_t b, float level) {
+void setPixel(uint8_t index, uint8_t r, uint8_t g, uint8_t b, float scale, float add) {
   if (index >= kCount) return;
-  const uint16_t lv = toLevel(level);
+  const int16_t sc = toUnits(scale, 0.0f);
+  const int16_t ad = toUnits(add, -1.0f);
   Pixel& p = pixels[index];
-  if (p.r == r && p.g == g && p.b == b && p.level == lv) return;
-  p = {r, g, b, lv};
+  if (p.r == r && p.g == g && p.b == b && p.scale == sc && p.add == ad) return;
+  p = {r, g, b, sc, ad};
   dirty = true;
 }
 
-void setAll(uint8_t r, uint8_t g, uint8_t b, float level) {
-  for (uint8_t i = 0; i < kCount; ++i) setPixel(i, r, g, b, level);
+void setAll(uint8_t r, uint8_t g, uint8_t b, float scale, float add) {
+  for (uint8_t i = 0; i < kCount; ++i) setPixel(i, r, g, b, scale, add);
 }
 
 void clear() { setAll(0, 0, 0); }
@@ -134,9 +140,9 @@ void show() {
   for (uint8_t i = 0; i < kCount; ++i) {
     // WS2812B takes green first.
     const Pixel& p = pixels[i];
-    encodeByte(out, toLed(p.g, p.level));
-    encodeByte(out + 8, toLed(p.r, p.level));
-    encodeByte(out + 16, toLed(p.b, p.level));
+    encodeByte(out, toLed(p.g, p));
+    encodeByte(out + 8, toLed(p.r, p));
+    encodeByte(out + 16, toLed(p.b, p));
     out += kBitsPerLed;
   }
   if (rmtWrite(Board::kLedRingData, symbols, kCount * kBitsPerLed, 20)) {
@@ -191,8 +197,17 @@ void color(uint8_t& r, uint8_t& g, uint8_t& b) {
   b = pixels[0].b;
 }
 
-float level(uint8_t index) {
-  return index < kCount ? (float)pixels[index].level / (float)kLevelScale : 0.0f;
+void light(uint8_t index, float& r, float& g, float& b) {
+  r = g = b = 0.0f;
+  if (index >= kCount) return;
+  const Pixel& p = pixels[index];
+  auto ch = [&](uint8_t v) {
+    const float x = ((float)gammaTable[v] / 255.0f) * p.scale / kUnit + (float)p.add / kUnit;
+    return x < 0.0f ? 0.0f : (x > 1.0f ? 1.0f : x);
+  };
+  r = ch(p.r);
+  g = ch(p.g);
+  b = ch(p.b);
 }
 
 }  // namespace LedRing

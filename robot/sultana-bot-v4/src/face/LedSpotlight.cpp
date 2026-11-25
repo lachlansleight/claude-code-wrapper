@@ -31,11 +31,12 @@ float spotCoverage(float ledCentre, float spotCentre, float spotSize, uint8_t co
 
 }  // namespace
 
-void ledRingLevels(const FaceParams& p, float frontTurns, bool clockwise, float* out,
+void ledRingLights(const FaceParams& p, float frontTurns, bool clockwise, LedLight* out,
                    uint8_t count) {
   if (!out || count == 0) return;
-  const float brightness = (float)p.led_brightness.value / kLedFieldScale;
-  const float spotBrightness = (float)p.led_spot_brightness.value / kLedFieldScale;
+  const float brightness = clampf((float)p.led_brightness.value / kLedFieldScale, 0.0f, 1.0f);
+  const float spotBrightness =
+      clampf((float)p.led_spot_brightness.value / kLedFieldScale, -1.0f, 1.0f);
   const float spotSize = (float)p.led_spot_size.value / kLedFieldScale;
   const float spotPos = (float)p.led_spot_pos.value / kLedFieldScale;
   const float dir = clockwise ? 1.0f : -1.0f;
@@ -43,7 +44,7 @@ void ledRingLevels(const FaceParams& p, float frontTurns, bool clockwise, float*
     // This LED's position in turns clockwise from the front.
     const float pos = dir * ((float)i / (float)count - frontTurns);
     const float w = spotCoverage(pos, spotPos, spotSize, count);
-    out[i] = clampf(brightness * (1.0f + (spotBrightness - 1.0f) * w), 0.0f, 1.0f);
+    out[i] = LedLight{brightness, spotBrightness * w};
   }
 }
 

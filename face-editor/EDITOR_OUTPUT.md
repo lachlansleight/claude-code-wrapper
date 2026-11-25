@@ -16,7 +16,7 @@ what the UI can change today, and what is save-only / hand-edited.
 and `VerbEnum.generated.h`. `npm run emit-config` does the same from the
 snapshot, without the UI.
 
-**Schema v4:** each `kBaseTargets` row is **32** `ParamI16` cells — face geometry,
+**Schema v5:** each `kBaseTargets` row is **32** `ParamI16` cells — face geometry,
 mood ring, four **arm** fields (`arm_min_deg`, `arm_max_deg`,
 `arm_period_ms`, `arm_interval_ms`) and four **LED** fields (`led_brightness`,
 `led_spot_brightness`, `led_spot_size`, `led_spot_pos`). Legacy `kArmPresets`,
@@ -28,7 +28,9 @@ The LED fields drive sultana-bot-v4's base ring (meanings and defaults in
 stored in thousandths (300 = 0.3) and shown as decimals. They are keyframed in
 verbs only: the emotion inspector hides them, every emotion row holds the
 defaults at strength 50, and every verb sets them on its first keyframe.
-Loading an older snapshot adds both (`migrateSchema.ts`). The preview draws
+Loading an older snapshot adds both (`migrateSchema.ts`). Schema v5 made the
+spotlight brightness an addition (0 = none) instead of a multiplier
+(1 = none); v4 values convert as m − 1. The preview draws
 the ring's eight LEDs around the face, seen from above with the robot's front
 at the bottom.
 
