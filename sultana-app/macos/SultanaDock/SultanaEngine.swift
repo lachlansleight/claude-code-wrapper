@@ -1,8 +1,8 @@
 import CoreGraphics
 import Foundation
 
-/// The sultana-bot-v3 firmware's behaviour, face and motion code, running
-/// in-process through SultanaCore (robot/sultana-bot-v3/host/core/sultana_core.h).
+/// The sultana-bot-v4 firmware's behaviour, face and motion code, running
+/// in-process through SultanaCore (robot/sultana-bot-v4/host/core/sultana_core.h).
 ///
 /// Feed it the bridge's WebSocket text frames with `inject`, call `tick`
 /// often, and read back the screen with `makeImage` and the arm angle with
@@ -10,8 +10,8 @@ import Foundation
 /// used from the main thread, so this class is too.
 @MainActor
 final class SultanaEngine {
-    static let screenWidth = 240
-    static let screenHeight = 240
+    static let screenWidth = Int(SULTANA_SCREEN_WIDTH)
+    static let screenHeight = Int(SULTANA_SCREEN_HEIGHT)
     private static let pixelCount = screenWidth * screenHeight
 
     /// Frames the firmware sends back to the bridge (`request_sessions`).
@@ -103,16 +103,16 @@ final class SultanaEngine {
         return changed
     }
 
-    /// The current screen as a 240x240 image (square; the panel is round).
+    /// The current screen as a square image (360x360 on sultana-bot-v4; the panel is round).
     func makeImage() -> CGImage? {
         guard let data = bitmap.data else { return nil }
         sultana_core_frame_rgba(data.assumingMemoryBound(to: UInt8.self))
         return bitmap.makeImage()
     }
 
-    /// The arm offset the firmware last commanded, in degrees (±45). The
-    /// robot's gear mirrors it: one arm at +θ, the other at −θ.
-    var armOffsetDegrees: Int { Int(sultana_core_arm_offset_deg()) }
+    /// The arm offset the firmware last commanded, in degrees (±45,
+    /// fractional). The robot's gear mirrors it: one arm at +θ, the other at −θ.
+    var armOffsetDegrees: Double { Double(sultana_core_arm_offset_deg()) }
 
     /// Debug snapshot: verb, expression, valence/activation, latch, …
     func stateJSON() -> String {

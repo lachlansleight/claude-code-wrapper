@@ -2,9 +2,9 @@
 
 Sultana's face, live in the macOS Dock. The app runs the agent bridge
 itself (or connects to one you run), listens to it exactly as the robot
-does, runs the sultana-bot-v3 firmware's own behaviour and face code in-process
-(SultanaCore, from [`robot/sultana-bot-v3/host/`](../../robot/sultana-bot-v3/host/README.md)), and draws
-the screen the firmware renders into its Dock tile. It bounces the icon when
+does, runs the sultana-bot-v4 firmware's own behaviour and face code in-process
+(SultanaCore, from [`robot/sultana-bot-v4/host/`](../../robot/sultana-bot-v4/host/README.md)), and draws
+the 360×360 screen the firmware renders into its Dock tile. It bounces the icon when
 a turn ends, and can put the whole robot, arms and all, on your desktop.
 
 Status: the plans it was built from ([`mac-app/PLAN.md`](../../docs/archive/mac-app/PLAN.md)
@@ -36,9 +36,6 @@ or from the command line:
 ```bash
 xcodebuild -project sultana-app/macos/SultanaDock.xcodeproj -scheme Sultana -configuration Release build
 ```
-
-The firmware's per-machine `robot/sultana-bot-v3/src/config.h` must exist, as for the
-host build.
 
 The "Embed Bridge and Plugin" build phase (`bridge/embed-bridge.sh`) bundles
 the bridge from `sultana-app/common/bridge/src/` and copies in a Node runtime to run it. That
@@ -299,10 +296,10 @@ buttons. It follows the Figma design. Back to front:
   border sits in front of the arms' roots, so the arms look like they come
   out of a thin body.
 
-The arms follow the servo angle the firmware commands. The real robot has
-one servo and a gear that mirrors it to both arms, so they move as a
-mirrored pair, lagging the commanded angle at about 500°/s as the SG92R
-servo does. They hinge where they emerge from the face border; the design
+The arms follow the angle the firmware commands (a float, in degrees). The
+robot has one motor and a gear that mirrors it to both arms, so they move as
+a mirrored pair, lagging the commanded angle at 360°/s, sultana-bot-v4's
+stepper speed cap. They hinge where they emerge from the face border; the design
 only shows the rest pose, so that hinge point is a choice (`armPivot`).
 A soft shadow, not in the design, keeps the white body visible on light
 desktops.
@@ -328,7 +325,7 @@ All of it lives in `RobotLayout` in `SultanaDock/RobotWindow.swift`, in
 the Figma frame's own units, so values copy straight from the design: body
 and face diameters, the gradient stops, the border, the arm outline (from
 the design's SVG), its position, hinge and rest angle, which way a positive
-offset moves the arms, the servo rate and the shadow. In the design the left
+offset moves the arms, the motor rate and the shadow. In the design the left
 arm sits 2 points further out than the right; the app draws them mirrored.
 
 ## Sleep and wake
@@ -366,7 +363,7 @@ display link ──► engine.tick ──pixels changed──► Dock tile (≤ 
 ## Replaying a recording
 
 Dock menu or app menu ▸ **Replay Log…** plays a bridge recording (JSONL from
-`sultana-app/common/bridge/scripts/record-ws.mjs`, such as `robot/sultana-bot-v3/host/fixtures/claude-turn.jsonl`)
+`sultana-app/common/bridge/scripts/record-ws.mjs`, such as `robot/sultana-bot-v4/host/fixtures/claude-turn.jsonl`)
 in real time instead of the live bridge, bounces included. When it ends, the
 app reconnects to the bridge.
 
@@ -376,8 +373,8 @@ hashes every frame the firmware pushes. The hash lands in `events.log` and
 the system log when the replay ends, and must equal the CLI's:
 
 ```bash
-robot/sultana-bot-v3/host/build/sultana-replay robot/sultana-bot-v3/host/fixtures/claude-turn.jsonl --seed 1 --frame-hash
-# frame-hash de9628a6b59d2e17 (1107 frames)
+robot/sultana-bot-v4/host/build/sultana-replay robot/sultana-bot-v4/host/fixtures/claude-turn.jsonl --seed 1 --frame-hash
+# frame-hash da1f46b81ca3d969 (1107 frames)
 ```
 
 That proves the app runs the same firmware, fed the same way, to the
@@ -428,7 +425,7 @@ noisy. The code streams are the worst case: the firmware renders them at
 ## Project notes
 
 - Two targets: **SultanaCore** (static library: the firmware files listed in
-  `FIRMWARE_SRCS` in `robot/sultana-bot-v3/host/Makefile`, plus the host HAL and C API)
+  `FIRMWARE_SRCS` in `robot/sultana-bot-v4/host/Makefile`, plus the host HAL and C API)
   and **Sultana** (the app). The Makefile is the canonical file list;
   if a firmware source file is added, add it to both.
 - The app's Swift sources live in `SultanaDock/`, a synchronized folder:
@@ -443,7 +440,7 @@ noisy. The code streams are the worst case: the firmware renders them at
   the thinking face, 3.5 s into the `claude-turn` fixture:
 
   ```bash
-  robot/sultana-bot-v3/host/build/sultana-replay robot/sultana-bot-v3/host/fixtures/claude-turn.jsonl --frames /tmp/f --frame-every 100
+  robot/sultana-bot-v4/host/build/sultana-replay robot/sultana-bot-v4/host/fixtures/claude-turn.jsonl --frames /tmp/f --frame-every 100
   swiftc -O -parse-as-library -o /tmp/make_app_icon sultana-app/macos/tools/make_app_icon.swift sultana-app/macos/SultanaDock/IconArt.swift
   /tmp/make_app_icon /tmp/f/frame_0003500.png sultana-app/macos/SultanaDock/Assets.xcassets/AppIcon.appiconset
   ```

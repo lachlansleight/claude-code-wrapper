@@ -6,7 +6,7 @@
 //       sultana-app/macos/tools/make_app_icon.swift sultana-app/macos/SultanaDock/IconArt.swift
 //   /tmp/make_app_icon FRAME.png sultana-app/macos/SultanaDock/Assets.xcassets/AppIcon.appiconset
 //
-// FRAME.png is a 240x240 screen, e.g. from `sultana-replay --frames`.
+// FRAME.png is a square screen (360x360 from sultana-bot-v4), e.g. from `sultana-replay --frames`.
 
 import CoreGraphics
 import Foundation

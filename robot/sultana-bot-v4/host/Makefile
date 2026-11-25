@@ -9,10 +9,9 @@
 #
 # FIRMWARE_SRCS is the list of firmware files compiled for the host. The
 # hardware drivers (display, stepper, LED ring, ...) are not in it: the
-# host supplies its own versions from host/hal/.
-#
-# The Sultana app (sultana-app/macos/) still builds sultana-bot-v3's copy of this
-# folder, not this one.
+# host supplies its own versions from host/hal/. The Sultana app Xcode
+# project (sultana-app/macos/) compiles the same list plus HOST_SRCS; keep
+# them in sync.
 
 HOST_DIR := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 FW_DIR   := $(abspath $(HOST_DIR)/../src)

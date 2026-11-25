@@ -98,9 +98,10 @@ struct RobotLayout {
     var restAngleDegrees: CGFloat = 0
     /// +1 if a positive firmware offset raises the arms.
     var upSign: CGFloat = 1
-    /// The physical servo lags the angle the firmware commands; the drawn
-    /// arms follow at this rate. The SG92R is rated at about 0.1 s per 60°.
-    var armDegreesPerSecond: CGFloat = 500
+    /// The physical motor lags the angle the firmware commands; the drawn
+    /// arms follow at this rate. sultana-bot-v4's stepper is capped at 360°/s
+    /// (`kMaxSpeed` in its hal/Stepper.cpp), geared 1:1 to the arms.
+    var armDegreesPerSecond: CGFloat = 360
 
     /// The contact shadow ("Ellipse 25", frame 3190:15): an ellipse, black at
     /// its centre fading to clear at its edge, with a Gaussian blur. It's
@@ -368,8 +369,8 @@ final class RobotView: NSView {
     }
 
     /// Move the drawn arms toward the firmware's commanded offset, no faster
-    /// than the servo would.
-    func updateArms(commandedDegrees: Int, nowMs: UInt32) {
+    /// than `armDegreesPerSecond`.
+    func updateArms(commandedDegrees: Double, nowMs: UInt32) {
         let target = CGFloat(commandedDegrees)
         if let last = lastArmUpdate {
             let maxStep = geometry.armDegreesPerSecond * CGFloat(nowMs &- last) / 1000

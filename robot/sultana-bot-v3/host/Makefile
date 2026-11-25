@@ -6,9 +6,8 @@
 #   make golden     regenerate the golden traces (after an intended change)
 #   make clean
 #
-# FIRMWARE_SRCS is the canonical list of firmware files compiled for the
-# host. The Sultana app Xcode project (sultana-app/macos/) compiles the same
-# list; keep them in sync.
+# FIRMWARE_SRCS is the list of firmware files compiled for the host. The
+# Sultana app builds sultana-bot-v4's copy of this folder, not this one.
 
 HOST_DIR := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 FW_DIR   := $(abspath $(HOST_DIR)/../src)

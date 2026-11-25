@@ -22,6 +22,8 @@
 		73646747FB031E2A93D454E6 /* SceneTypes.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7F2A85B02D133CCA6150A6D2 /* SceneTypes.cpp */; };
 		81ACC1710A2A358E81CA4161 /* VerbTimeline.cpp in Sources */ = {isa = PBXBuildFile; fileRef = BD37B6B5635D2C58910CE3D8 /* VerbTimeline.cpp */; };
 		857A70FA82A27584900C4203 /* FaceRenderer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 2CA1D476D20D20D2478AFB5F /* FaceRenderer.cpp */; };
+		B2D4F6081A3C5E7092B4D6F1 /* LedRing_host.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A1C3E5F7092B4D6F8A1C3E50 /* LedRing_host.cpp */; };
+		B2D4F6081A3C5E7092B4D6F3 /* Stepper_host.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A1C3E5F7092B4D6F8A1C3E52 /* Stepper_host.cpp */; };
 		918AA9FEDF898CB713AB270B /* Display_host.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8F927A45BA17C4260E9F9F11 /* Display_host.cpp */; };
 		9E68493BFE390CB0117F7F78 /* libSultanaCore.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5C6E2A9EE29FD52546FF51BB /* libSultanaCore.a */; };
 		A19F3FFEF96750EEDE128BB9 /* EffectsRenderer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 32F5D392ED2E3C314EABD5D5 /* EffectsRenderer.cpp */; };
@@ -62,6 +64,8 @@
 		5FDA7B39ED1614C82AE0DBF8 /* AsciiCopy.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = AsciiCopy.cpp; sourceTree = "<group>"; };
 		7F2A85B02D133CCA6150A6D2 /* SceneTypes.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SceneTypes.cpp; sourceTree = "<group>"; };
 		8C73E5391B34A3E3220B2EB8 /* TextScene.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = TextScene.cpp; sourceTree = "<group>"; };
+		A1C3E5F7092B4D6F8A1C3E50 /* LedRing_host.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LedRing_host.cpp; sourceTree = "<group>"; };
+		A1C3E5F7092B4D6F8A1C3E52 /* Stepper_host.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Stepper_host.cpp; sourceTree = "<group>"; };
 		8F927A45BA17C4260E9F9F11 /* Display_host.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Display_host.cpp; sourceTree = "<group>"; };
 		A6B7B186852EE76D45B78D47 /* host_internal.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = host_internal.h; sourceTree = "<group>"; };
 		ABBC0DF780142B66A03CC1AF /* EventRouter.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = EventRouter.cpp; sourceTree = "<group>"; };
@@ -129,19 +133,21 @@
 			children = (
 				50F9E8BF2F35F9352192B5F4 /* Bridge_host.cpp */,
 				8F927A45BA17C4260E9F9F11 /* Display_host.cpp */,
+				A1C3E5F7092B4D6F8A1C3E50 /* LedRing_host.cpp */,
+				A1C3E5F7092B4D6F8A1C3E52 /* Stepper_host.cpp */,
 				A6B7B186852EE76D45B78D47 /* host_internal.h */,
 			);
 			path = hal;
 			sourceTree = "<group>";
 		};
-		2745367E0B50BAF400E643DE /* Host (sultana-bot-v3/host) */ = {
+		2745367E0B50BAF400E643DE /* Host (sultana-bot-v4/host) */ = {
 			isa = PBXGroup;
 			children = (
 				6BEDB6C967C11157172E24E1 /* core */,
 				2545EBC9A7954405B3E875C2 /* hal */,
 			);
-			name = "Host (sultana-bot-v3/host)";
-			path = ../../robot/sultana-bot-v3/host;
+			name = "Host (sultana-bot-v4/host)";
+			path = ../../robot/sultana-bot-v4/host;
 			sourceTree = "<group>";
 		};
 		2B2AD026ADE32DC74EBE5E1B /* core */ = {
@@ -211,13 +217,13 @@
 			isa = PBXGroup;
 			children = (
 				79E2A7A7BFBF6FB3A08FDC09 /* SultanaDock */,
-				E850E67438E2C797E24E30E9 /* Firmware (sultana-bot-v3/src) */,
-				2745367E0B50BAF400E643DE /* Host (sultana-bot-v3/host) */,
+				E850E67438E2C797E24E30E9 /* Firmware (sultana-bot-v4/src) */,
+				2745367E0B50BAF400E643DE /* Host (sultana-bot-v4/host) */,
 				00C45FD35CB0F9C5F764F070 /* Products */,
 			);
 			sourceTree = "<group>";
 		};
-		E850E67438E2C797E24E30E9 /* Firmware (sultana-bot-v3/src) */ = {
+		E850E67438E2C797E24E30E9 /* Firmware (sultana-bot-v4/src) */ = {
 			isa = PBXGroup;
 			children = (
 				7E931F454ECBFCC3B8304C2B /* agents */,
@@ -227,8 +233,8 @@
 				5404A0FE567A1223B1ECC875 /* face */,
 				2D6BF8B595D53DB79CAEC4CE /* hal */,
 			);
-			name = "Firmware (sultana-bot-v3/src)";
-			path = ../../robot/sultana-bot-v3/src;
+			name = "Firmware (sultana-bot-v4/src)";
+			path = ../../robot/sultana-bot-v4/src;
 			sourceTree = "<group>";
 		};
 		EB6F45655E64118EC9C97420 /* app */ = {
@@ -390,6 +396,8 @@
 				DF6692326D5F2F78C84F00EE /* MotionBehaviors.cpp in Sources */,
 				F2C299DBB576405877E7AF81 /* Settings.cpp in Sources */,
 				918AA9FEDF898CB713AB270B /* Display_host.cpp in Sources */,
+				B2D4F6081A3C5E7092B4D6F1 /* LedRing_host.cpp in Sources */,
+				B2D4F6081A3C5E7092B4D6F3 /* Stepper_host.cpp in Sources */,
 				360DA1442228222C3D77B21E /* Bridge_host.cpp in Sources */,
 				E5D82BFD9307E512B5733207 /* sultana_core.cpp in Sources */,
 			);
@@ -440,11 +448,11 @@
 				);
 				GCC_WARN_INHIBIT_ALL_WARNINGS = YES;
 				HEADER_SEARCH_PATHS = (
-					"$(SRCROOT)/../../robot/sultana-bot-v3/host/stubs",
-					"$(SRCROOT)/../../robot/sultana-bot-v3/host/hal",
-					"$(SRCROOT)/../../robot/sultana-bot-v3/host/core",
-					"$(SRCROOT)/../../robot/sultana-bot-v3/host/third_party/ArduinoJson",
-					"$(SRCROOT)/../../robot/sultana-bot-v3/src",
+					"$(SRCROOT)/../../robot/sultana-bot-v4/host/stubs",
+					"$(SRCROOT)/../../robot/sultana-bot-v4/host/hal",
+					"$(SRCROOT)/../../robot/sultana-bot-v4/host/core",
+					"$(SRCROOT)/../../robot/sultana-bot-v4/host/third_party/ArduinoJson",
+					"$(SRCROOT)/../../robot/sultana-bot-v4/src",
 				);
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -463,11 +471,11 @@
 				);
 				GCC_WARN_INHIBIT_ALL_WARNINGS = YES;
 				HEADER_SEARCH_PATHS = (
-					"$(SRCROOT)/../../robot/sultana-bot-v3/host/stubs",
-					"$(SRCROOT)/../../robot/sultana-bot-v3/host/hal",
-					"$(SRCROOT)/../../robot/sultana-bot-v3/host/core",
-					"$(SRCROOT)/../../robot/sultana-bot-v3/host/third_party/ArduinoJson",
-					"$(SRCROOT)/../../robot/sultana-bot-v3/src",
+					"$(SRCROOT)/../../robot/sultana-bot-v4/host/stubs",
+					"$(SRCROOT)/../../robot/sultana-bot-v4/host/hal",
+					"$(SRCROOT)/../../robot/sultana-bot-v4/host/core",
+					"$(SRCROOT)/../../robot/sultana-bot-v4/host/third_party/ArduinoJson",
+					"$(SRCROOT)/../../robot/sultana-bot-v4/src",
 				);
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -519,7 +527,7 @@
 				ENABLE_PREVIEWS = NO;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = NO;
-				HEADER_SEARCH_PATHS = "$(SRCROOT)/../../robot/sultana-bot-v3/host/core";
+				HEADER_SEARCH_PATHS = "$(SRCROOT)/../../robot/sultana-bot-v4/host/core";
 				INFOPLIST_FILE = SultanaDock/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -549,7 +557,7 @@
 				ENABLE_PREVIEWS = NO;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = NO;
-				HEADER_SEARCH_PATHS = "$(SRCROOT)/../../robot/sultana-bot-v3/host/core";
+				HEADER_SEARCH_PATHS = "$(SRCROOT)/../../robot/sultana-bot-v4/host/core";
 				INFOPLIST_FILE = SultanaDock/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

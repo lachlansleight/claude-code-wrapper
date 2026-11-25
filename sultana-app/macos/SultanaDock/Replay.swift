@@ -1,7 +1,7 @@
 import Foundation
 
 /// Plays a recorded bridge session (JSONL, as written by
-/// sultana-app/common/bridge/scripts/record-ws.mjs and read by robot/sultana-bot-v3/host's sultana-replay) into
+/// sultana-app/common/bridge/scripts/record-ws.mjs and read by robot/sultana-bot-v4/host's sultana-replay) into
 /// the app in real time, instead of the live bridge.
 ///
 /// Two clocks:
