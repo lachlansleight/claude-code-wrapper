@@ -1,14 +1,16 @@
 # Bridge client, agent events, and event routing
 
 The firmware is the consumer of an agent-agnostic WebSocket protocol
-served by the Node bridge in [`sultana-app/common/bridge/`](../../sultana-app/common/bridge/). This doc
+served by the Node bridge in
+[`sultana-app/common/bridge/`](../../sultana-app/common/bridge/). This doc
 describes the firmware-side pipeline: how frames arrive, get parsed
 into structured state, and drive the verb and emotion systems. The
 bridge end of the protocol is documented in
 [`docs/bridge/OBJECT_INTERFACE.md`](../bridge/OBJECT_INTERFACE.md) and
 [`docs/bridge/HOOK_MAPPING.md`](../bridge/HOOK_MAPPING.md). Read those
 for the full event vocabulary and per-agent hook mappings — this doc
-focuses on what the firmware does with them.
+focuses on what the firmware does with them. The exact rules from event to
+verb and emotion are in [`EVENT_RULES.md`](EVENT_RULES.md).
 
 ## Pipeline
 
@@ -21,14 +23,14 @@ focuses on what the firmware does with them.
    └─────────┬──────────────┘
              │ JsonDocument
              ▼
-   ┌────────────────────────┐  inspect "type" field
-   │  EventRouter::         │
+   ┌────────────────────────┐  raw commands first,
+   │  EventRouter::         │  then the two parsers
    │     onBridgeMessage()  │
    └─┬────────────────────┬─┘
      │                    │
      ▼                    ▼
    AgentEvents          BridgeControl
-   (semantic)           (palette, mode, servo)
+   (semantic)           (palette, mode, motors, servo)
      │                    │
      │                    ▼
      │            Settings / Motion / FaceMode
@@ -68,14 +70,15 @@ runs offline in idle until reboot.
 
 ## BridgeClient
 
-`src/bridge/BridgeClient.{h,cpp}`. Thin WebSocket client wrapping
-ArduinoWebsockets:
+`src/bridge/BridgeClient.{h,cpp}`. Thin wrapper over `WebSocketsClient`
+(`WebSocketsClient.h`, from Markus Sattler's WebSockets library,
+links2004/arduinoWebSockets):
 
 - Connects to `ws://<host>:<port>/ws?token=<token>` — host from
   `BridgeDiscovery`, port and token from the provisioning config.
 - Heartbeat: 15 s interval, 3 s ping timeout, 2 consecutive failures
   treated as dead → reconnect.
-- Auto-reconnect with backoff.
+- Reconnects every 2 s while the connection is down.
 
 Public surface:
 
@@ -116,11 +119,14 @@ The envelope shape is fixed:
 }
 ```
 
-The full enumeration of `event.kind` values (18 kinds) and the
-`ActivityRef` / permission shapes are documented in
-[`docs/bridge/OBJECT_INTERFACE.md`](../bridge/OBJECT_INTERFACE.md). The
-firmware has callbacks for the ones it cares about; the rest go through
-the generic `onEvent` path.
+The full enumeration of `event.kind` values and the `ActivityRef` /
+permission shapes are documented in
+[`docs/bridge/OBJECT_INTERFACE.md`](../bridge/OBJECT_INTERFACE.md).
+`dispatch()` also handles `active_sessions` (for the latch), `pong` and
+`error` frames. Every agent event that passes the latch reaches the
+router through the single `onEvent` callback; there are separate
+callbacks for permission requests and resolutions, which nothing
+registers today.
 
 ### AgentState (singleton snapshot)
 
@@ -147,12 +153,13 @@ right now". Major fields:
 
 ### Session latching
 
-The bridge can multiplex multiple agent sessions, but the robot has a
-single face. `latchFilter()` keeps the first `session_id` it sees as
-sticky and ignores frames from other sessions, *unless* the bridge's
-`active_sessions` list says the latched session has gone away (the
-router polls this every 5 s via `Bridge::requestSessions()`). When
-the latched session ends, the next session seen takes the latch.
+The bridge can multiplex several agent sessions, but the robot has one
+face. `latchFilter()` latches one session and drops events from others,
+except that a `turn.started` or `session.started` from another session
+takes the latch, so the most recent turn start wins. `session.ended`, an
+`active_sessions` list without the latched session, or a disconnect
+unlatches it. The full rules are in
+[`EVENT_RULES.md`](EVENT_RULES.md#session-latch).
 
 ### Text-tool linger
 
@@ -179,20 +186,24 @@ unify them — they answer different questions.
 
 ```cpp
 namespace AgentEvents {
-    AgentState& state();
+    const AgentState& state();
     void begin();
     void tick();                              // drive linger countdown
-    void dispatch(const JsonDocument&);       // entry point
+    void dispatch(JsonDocument&);             // entry point
+    void notifyConnection(bool connected);    // clears per-turn state on disconnect
 
     void setWifiConnected(bool);
     void setWsConnected(bool);
+    RenderMode renderMode();
     void setRenderMode(RenderMode);
+    ActivityAccess classifyActivity(kind, tool, summary);
 
     // Callback registration (single slot each)
     void onPermissionRequest(PermissionRequestHandler);
     void onPermissionResolved(PermissionResolvedHandler);
-    void onEvent(EventHandler);               // every classified event
-    void onRawEvent(RawEventHandler);         // every JSON frame
+    void onEvent(EventHandler);               // every agent_event that passes the latch
+    void onRaw(RawHandler);                   // every frame, any type
+    void onConnectionChange(ConnectionHandler);
 }
 ```
 
@@ -201,11 +212,17 @@ namespace AgentEvents {
 `src/agents/BridgeControl.{h,cpp}` handles control frames that aren't
 agent activity:
 
-| Frame `type`           | Payload                              | Handler                        |
-|------------------------|--------------------------------------|--------------------------------|
-| `setColor`             | `{ key, r, g, b }` (0–255)           | Palette mutation               |
-| `config_change`        | `{ display_mode?, motors_disabled? }`| Display mode + motor enable    |
-| `set_servo_position`   | `{ position, duration_ms }`          | Servo test override            |
+| Frame `type` | Payload | Effect |
+|---|---|---|
+| `setColor` | `{ key or name, r, g, b }`, or `{ color: <index>, r, g, b }` | Palette slot (`Settings::NamedColor`) |
+| `config_change` | `{ display_mode?, motors_disabled?, face_mode_enabled? }`, at the top level or under `config` | Display mode (`face`, `text`, `debug`); motors on/off |
+| `set_servo_position` | `{ angle, duration_ms }` (defaults 0 and 1000 ms) | Hold the arm at an angle |
+
+`setColor` keys are `background`, `foreground`, the verb names and the
+emotion names (with a few aliases such as `executing_long`, `blocked`,
+`wants_at`), or a slot index in `color`. Only the Background and
+Foreground slots are used for drawing; see
+[`CONFIG_AND_HAL.md`](CONFIG_AND_HAL.md#settings).
 
 `EventRouter` registers handlers that:
 
@@ -216,57 +233,86 @@ agent activity:
   `Motion::setEnabled()`.
 - Apply servo override via `Motion::holdPosition()`.
 
-These changes also bump `Settings::settingsVersion()`. `FrameController`
-invalidates its tween when the version changes so a palette swap takes
-effect in one frame instead of bleeding through the smoothing window.
+Each of these that changes a stored setting bumps
+`Settings::settingsVersion()`. When the version moves, `FrameController`
+re-seeds the mood ring and resets the emotion-smoothing clock; foreground
+and background are read fresh every frame anyway.
+
+## Raw commands
+
+Besides agent events, the firmware takes raw behaviour commands, so
+behaviour can be tested without an agent. They are ordinary WebSocket
+frames that the bridge broadcasts (how to send them is in
+[`docs/bridge/CONTROL.md`](../bridge/CONTROL.md)), handled by
+`EventRouter::dispatchRawCommand()`.
+
+A command can be the frame's top-level `type`, with its parameters
+alongside, or wrapped as
+`{ "type": "emotion.command", "action": "<command>", "params": { … } }`.
+The router unwraps the wrapper for every command, verb ones included.
+
+| Command | Parameters | Calls |
+|---|---|---|
+| `startVerb` | `verb` | `VerbSystem::setVerb` |
+| `stopVerb`, `clearVerb` | — | `VerbSystem::clearVerb` |
+| `setOverlay` | `verb`, `duration_ms` (default 1500), optional `after_verb` or `post_verb` | `fireOverlay(verb, ms[, after])`; without an after verb it returns to the current one |
+| `modifyValence` | `delta_v` or `delta` | `EmotionSystem::modifyValence` |
+| `modifyArousal` | `delta_a` or `delta` | `EmotionSystem::modifyArousal` |
+| `setValence` | `v` or `value` | `EmotionSystem::setValence` |
+| `setArousal` | `a` or `value` | `EmotionSystem::setArousal` |
+| `setHeldValenceTarget` | `driver_id`, `target_v` | `EmotionSystem::setHeldTarget` |
+| `releaseHeldValenceTarget` | `driver_id` | `EmotionSystem::releaseHeldTarget` |
+
+```json
+{ "type": "startVerb", "verb": "reading" }
+{ "type": "setOverlay", "verb": "celebrating", "duration_ms": 3000, "after_verb": "none" }
+{ "type": "emotion.command", "action": "setHeldValenceTarget", "params": { "driver_id": 5, "target_v": -0.6 } }
+```
+
+Verb names are the slugs from `VerbEnum.generated.h` (`none`,
+`thinking`, `reading`, `writing`, `executing`, `straining`, `sleeping`,
+`waking`, `attracting_attention`, `celebrating`), matched
+case-insensitively; `attractingattention` also works. Unknown names are
+ignored. `startVerb` with `waking` or `celebrating` makes it the current
+verb, which stays until something changes it; `setOverlay` plays it as an
+overlay.
+
+Raw commands skip the session latch and leave `AgentState` alone. Driver
+ids 1 and 2 belong to the router's polled drivers, which can overwrite or
+release them; use another id for tests.
+
+### Ordering
+
+`EventRouter::onBridgeMessage()` applies each frame in a fixed order: the
+raw command, then `AgentEvents::dispatch` (agent events), then
+`BridgeControl::dispatch` (palette, display mode, motors, servo). Frames
+are applied in arrival order, and later writes win.
 
 ## EventRouter — composition root
 
 `src/app/EventRouter.{h,cpp}` is where every callback is wired and
 where verbs and emotion drivers are derived. Two responsibilities:
 
-1. **Register everything in `begin()`** — the verb system, the emotion
-   system, the agent-event callbacks, the bridge-control callbacks,
-   and the bridge connection callback.
+1. **Set everything up in `begin()`** — start `AgentEvents`, the emotion
+   system and the verb system, register the agent-event and
+   bridge-control callbacks, and apply the stored render mode and motors
+   setting. (`setup()` points the bridge client's message and connection
+   handlers at `onBridgeMessage` and `onBridgeConnection`.)
 2. **Run `tick()` every loop iteration** in deterministic order:
 
 ```
 1. AgentEvents::tick()        // text-tool linger countdown
-2. Periodically request bridge sessions list (every 5 s)
+2. Request the bridge's session list (every 5 s, only while connected with nothing latched)
 3. VerbSystem::tick()         // overlays / linger / strain promotion
-4. Apply derived emotion drivers based on AgentState + verb state
+4. Hold or release the PendingPermission and Straining drivers
 5. EmotionSystem::tick()      // goal / raw / snap update
 ```
 
-### Event → verb/emotion mapping
+### Event → verb/emotion mapping and held drivers
 
-| `event.kind`               | Verb action                                               | Emotion action                          |
-|----------------------------|-----------------------------------------------------------|------------------------------------------|
-| `session.started`          | Fire `Waking` overlay (1.5 s, post→`None`)                | Set `V = +0.6`, `A = +0.6` (absolute)   |
-| `session.ended`            | `setVerb(Sleeping)`                                       | —                                       |
-| `turn.started`             | If `Sleeping`, fire `Waking` first; then `Thinking`       | —                                       |
-| `turn.ended` (`completed` or no cause) | Fire `Celebrating` overlay (3 s, post→`None`) | Impulse `+0.7 V, +0.9 A`                |
-| `turn.ended` (`error`)     | `clearVerb()`                                             | Impulse `-0.3 V`                        |
-| `turn.ended` (`aborted`)   | `clearVerb()`                                             | —                                       |
-| `activity.started` (`shell.exec`) | `setVerb(Executing)`                               | —                                       |
-| `activity.started` (write kinds) | `setVerb(Writing)`                                  | —                                       |
-| `activity.started` (anything else, incl. `shell.background`) | `setVerb(Reading)`      | —                                       |
-| `activity.finished/failed` | `armLinger(1000)`                                         | —                                       |
-| `notification` ("Claude needs…") | Fire `AttractingAttention` overlay (1.5 s)          | —                                       |
-| `permission.requested` / `.resolved` | — (sets / clears `AgentState.pending_permission`; the driver below is polled) | —  |
-| bridge disconnect          | `clearVerb()` unless `Sleeping`                           | — (pending permission cleared)          |
-
-### Derived held drivers
-
-In step 4 every tick, the router decides whether each held driver
-should be active and updates the emotion system:
-
-- **`PendingPermission`** active iff `AgentState.pending_permission`
-  is non-empty. Held at `v = -0.6`.
-- **`Straining`** active iff `VerbSystem::current() == Straining` and
-  `timeInCurrentMs() ≥ 30000`. Held at `v = -0.4`.
-
-When the condition clears, the driver is released. See
+The event table, the two polled held drivers (PendingPermission and
+Straining) and what a disconnect clears are in
+[`EVENT_RULES.md`](EVENT_RULES.md). See
 [`EMOTION_SYSTEM.md`](EMOTION_SYSTEM.md) for how drivers pull on the
 goal value.
 
@@ -275,8 +321,9 @@ goal value.
 ```cpp
 namespace EventRouter {
     void begin();
+    void startIdle();                         // no bridge at boot: clear the boot Sleeping
     void tick();
-    void onBridgeMessage(const JsonDocument&);
+    void onBridgeMessage(JsonDocument&);
     void onBridgeConnection(bool connected);
 }
 ```
@@ -292,20 +339,25 @@ Responsibilities:
 
 1. **Compose the effective expression** from `VerbSystem::effective()`
    and `EmotionSystem::snapped()`:
-   - If a verb overlay is active → overlay expression.
-   - Else if a base verb is active → that verb's expression.
-   - Else → emotion's expression (from the snapped `NamedEmotion`).
+   - If the effective verb (the overlay, else the current verb) isn't
+     None → that verb's expression (`kVerbToExpression`).
+   - Else → the snapped emotion's expression, which is always `Neutral`
+     today (see [`EMOTION_SYSTEM.md`](EMOTION_SYSTEM.md#snap-layer)).
 2. **Snapshot the emotion blend** output:
    `EmotionBlend::blendedFaceParams()` at the current raw point (28 fields,
    including arm min/max/period/interval).
-3. **Resolve the accent palette colour** from the active expression's
-   `NamedColor` and write the RGB888 + RGB565 forms.
-4. **Sanitize all display strings** through `AsciiCopy::copy()` (or
+3. **Copy the palette and accent colours** as RGB888: foreground and
+   background from `Settings`; the accent from the verb's `kBaseTargets`
+   row's `ring_*` (always (0, 0, 0), since those rows are empty) or, with
+   no verb, from the blended emotion ring. Only the debug screen uses the
+   accent.
+4. **Sanitise all display strings** through `AsciiCopy::copy()` (or
    `copyPreserveNewlines()` for body text).
-5. **Copy diagnostic state** — verb chain, snapped emotion name,
-   pending snap state, held drivers — into the context for debug-mode
-   rendering.
+5. **Copy diagnostic state** — verb chain, the verb timeline playhead
+   (`verb_time_in_current_ms`), snapped emotion name, pending snap state,
+   held drivers — into the context.
 
-The output `SceneContext` is the only thing `FrameController` reads.
-Everything that wants to influence the face must do so by changing
-state that `SceneContextFill` reads.
+The face reads this `SceneContext`, the effective row
+`tickEffectiveParams` derives from it, and the arm's position (for body
+bob), and nothing else. Anything that wants to influence the face must
+change state that `SceneContextFill` reads.

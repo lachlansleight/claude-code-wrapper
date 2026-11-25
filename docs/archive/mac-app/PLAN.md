@@ -1,5 +1,7 @@
 # Mac app: finalised plan
 
+> **Archived 2026-11-25.** The Mac app's plan. Phases 1–4 are built; since then the app makes its own bridge token and runs the bridge by default.
+
 **Status:** Phases 1–4 done (`robot/sultana-bot-v3/host/`, `sultana-app/macos/`, bridge and
 firmware fixes). Phase 5 (design) is largely covered by Lachlan's Figma
 work; see `sultana-app/macos/README.md`.

@@ -1,175 +1,231 @@
-# Firmware Overview (`robot/sultana-bot-v3/`)
+# Firmware overview
 
-ESP32-S3 firmware that connects to the agent bridge over WebSocket and
-expresses behaviour via a procedural face on a 240×240 GC9A01 round TFT
-plus a single hobby servo for arm motion. WiFi + bridge credentials are
-provisioned on-device via a captive-AP portal.
+The firmware is a layered C++ Arduino application. It joins WiFi, finds the
+bridge, consumes agent lifecycle events over WebSocket, and turns them into
+a face on a round display and motion on an arm. This page describes
+`sultana-bot-v3`; `sultana-bot-v4` has the same structure on different
+hardware (see its [README](../../robot/sultana-bot-v4/README.md)).
 
-Unlike `robot_v2`, `sultana-bot-v3` does **not** derive behaviour via a single
-monolithic `Personality` state machine. Behaviour is composed from:
+## Hardware (v3)
 
-- `VerbSystem` (discrete “what it’s doing”)
-- `EmotionSystem` (continuous “how it feels”)
+| Component | Pin / bus | Notes |
+|---|---|---|
+| Seeed Studio XIAO ESP32-S3 | — | the 115 200-byte framebuffer lives in internal SRAM |
+| GC9A01 240×240 round TFT | SPI, pins in [`User_Setup.h`](../../robot/sultana-bot-v3/User_Setup.h) | 16 bpp, DMA; no backlight pin on this breakout |
+| Hobby servo (SG92R class) | `SERVO_PIN` in `src/config.h` | clamped to ±45° by `MotionBehaviors` |
+| BOOT button | GPIO 0 | hold 800 ms at power-up for the provisioning portal |
 
-Face + motion consume a single effective `Face::Expression` derived from
-those systems (see [`BEHAVIOUR.md`](BEHAVIOUR.md)).
-
-For the cross-system tour, read
-[`AGENT_TO_ROBOT_PIPELINE.md`](../AGENT_TO_ROBOT_PIPELINE.md) first.
-
-## Hardware
-
-| Component             | Pin / bus                       | Notes                                            |
-|-----------------------|---------------------------------|--------------------------------------------------|
-| ESP32-S3 dev board    | —                               | needs internal SRAM ≥ 256 KB for the framebuffer |
-| GC9A01 240×240 TFT    | SPI2 (`User_Setup.h`)           | 16 bpp, DMA, target 60 fps                       |
-| SG92R servo           | configured in `config.h`        | clamped to ±45° in `MotionBehaviors`             |
-| BOOT button           | GPIO 0                          | hold 800 ms at boot for the provisioning portal  |
-
-Pin numbers, WiFi defaults, and bridge credentials live in
-`robot/sultana-bot-v3/src/hal/config.h` (copy `config.example.h` first; gitignored).
-
-## Runtime flow
+## Source layout
 
 ```
-boot
-  │
-  Provisioning::load(cfg)               ← NVS, falls back to config.h
-  │
-  hold BOOT?  no nets known?
-        └─────────────────► Provisioning::runPortal(cfg)   (blocks until save)
-  │
-  WifiMgr::tryConnect on each known network in turn
-  │
-  BridgeDiscovery::find(last known host, port)
-        ├─ found ─────► (save host if it moved)
-        └─ not found ─► "Bridge Server Not Found" for 3 s
-  │
-  EventRouter::begin()
-  found?      Bridge::begin(host, port, token)
-  not found?  EventRouter::startIdle()     (offline until reboot)
-  │
-  ┌───────────────── loop() ─────────────────┐
-  │  tickSerialCommands                       │
-  │  WifiMgr::tick           auto-reconnect   │
-  │  Bridge::tick            ws.loop + poll   │
-  │  EventRouter::tick       dispatch + behaviour ticks
-  │  MotionBehaviors::tick   expression-driven motion
-  │  Motion::tick            slew the PWM     │
-  │  SceneContextFill::fill  build SceneContext
-  │  Face::tick(ctx)         render + push
-  └───────────────────────────────────────────┘
+robot/sultana-bot-v3/
+  sultana-bot-v3.ino      setup() / loop()
+  User_Setup.h            TFT_eSPI pins and driver (installed into the library)
+  src/
+    config.h              per-board defaults, from config.example.h
+    core/       AsciiCopy, DebugLog
+    hal/        Display, Motion, MotionBehaviors, Settings,
+                Provisioning, ProvisioningUI, WiFiManager, SerialDebugging
+    bridge/     BridgeClient, BridgeDiscovery
+    agents/     AgentEvents, BridgeControl
+    behaviour/  EmotionSystem, EmotionBlend, VerbSystem,
+                EmotionTriangulation.h (generated)
+    app/        EventRouter, SceneContextFill
+    face/       FrameController, FrameEffective,
+                Scene, SceneTypes, FaceRenderer, EffectsRenderer,
+                MoodRingRenderer, ActivityDots, TextScene, VerbTimeline,
+                FaceEnums, FacePrimitives, FACE_CONFIG.h,
+                FACE_CONFIG_DATA.h, VerbEnum.generated.h (generated)
+  host/                   the same code built for a desktop, replay tests
 ```
 
-The architecture is **polled, not pushed**. Every renderer reads
-state, nothing is shoved into them. That keeps modules independent —
-adding an LED ring, a dashboard, or a second display means writing one
-more `tick()` that observes the same state.
+`FACE_CONFIG_DATA.h`, `EmotionTriangulation.h` and `VerbEnum.generated.h`
+are written into both firmwares by the face editor's Save (`npm run
+emit-config` does the same without the UI). Don't edit them by hand.
 
-## Module map
+## Layering
 
-| Module           | Files                              | Responsibility |
-|------------------|------------------------------------|----------------|
-| Entry / composition | `robot/sultana-bot-v3/sultana-bot-v3.ino` | setup/loop, wires modules together |
-| Config | `robot/sultana-bot-v3/src/hal/config.h`, `config.example.h` | compile-time defaults (WiFi, bridge) |
-| Provisioning | `robot/sultana-bot-v3/src/hal/Provisioning.*` + `ProvisioningUI.*` | NVS-backed creds store + captive portal, plus optional display glue |
-| WiFi | `robot/sultana-bot-v3/src/hal/WiFiManager.*` | connect-with-timeout + auto-reconnect |
-| Display | `robot/sultana-bot-v3/src/hal/Display.*` | TFT init, sprite framebuffer, DMA push |
-| Motion (HAL) | `robot/sultana-bot-v3/src/hal/Motion.*` | servo primitive + slew + hold override |
-| Settings | `robot/sultana-bot-v3/src/hal/Settings.*` | NVS-backed palette + face/text mode, version counter |
-| Bridge discovery | `robot/sultana-bot-v3/src/bridge/BridgeDiscovery.*` | boot-time search for the bridge (last known host, then /24 sweep) |
-| Bridge transport | `robot/sultana-bot-v3/src/bridge/BridgeClient.*` | WS client + JSON parse → callbacks |
-| AgentEvents | `robot/sultana-bot-v3/src/agents/AgentEvents.*` | semantic `agent_event` parsing into `AgentState` (side-effect free) |
-| BridgeControl | `robot/sultana-bot-v3/src/agents/BridgeControl.*` | parses non-semantic WS controls (palette/mode/servo) |
-| Behaviour | `robot/sultana-bot-v3/src/behaviour/{VerbSystem,EmotionSystem}.*` | verb + emotion state machines |
-| Router | `robot/sultana-bot-v3/src/app/EventRouter.*` | firmware-owned mapping + deterministic dispatch ordering |
-| SceneContextFill | `robot/sultana-bot-v3/src/app/SceneContextFill.*` | builds `Face::SceneContext` from behaviour + agent state |
-| Face stack | `robot/sultana-bot-v3/src/face/*` | `SceneTypes`, renderers, `FrameController::tick(ctx)` |
-| MotionBehaviors | `robot/sultana-bot-v3/src/hal/MotionBehaviors.*` | expression-indexed motor behaviour table |
-| Core utils | `robot/sultana-bot-v3/src/core/*` | logging + string sanitization |
+```
+                 ┌─────────────────────────────┐
+   wifi  ──►     │  BridgeClient (ws)          │
+                 └──────────────┬──────────────┘
+                                ▼
+                 ┌─────────────────────────────┐
+                 │  AgentEvents + BridgeControl│   parse JSON frames
+                 └──────────────┬──────────────┘
+                                ▼
+                 ┌─────────────────────────────┐
+                 │  EventRouter                │   agent state →
+                 │     ↳ VerbSystem            │   verbs / emotion drivers
+                 │     ↳ EmotionSystem         │
+                 └──────────────┬──────────────┘
+                                ▼
+                 ┌─────────────────────────────┐
+                 │  SceneContextFill           │   snapshot world →
+                 └──────────────┬──────────────┘   Face::SceneContext
+                                ▼
+                 ┌─────────────────────────────┐
+                 │  FrameEffective             │   effective FaceParams
+                 │  MotionBehaviors → Motion   │   drive the servo
+                 │  FrameController            │   render one frame
+                 └─────────────────────────────┘
+```
 
-The face / display layer is described in [`DISPLAY_AND_FACE.md`](DISPLAY_AND_FACE.md).
-The behaviour model is described in [`BEHAVIOUR.md`](BEHAVIOUR.md).
+There are no cyclic dependencies. The face never reads agent state
+directly: it sees only the `SceneContext` snapshot assembled each loop.
+The architecture is polled, not pushed, so adding an output (an LED ring,
+a second display) means one more `tick()` that reads the same state.
+
+## Boot (`setup()`)
+
+1. **Serial** at 115200, then `SerialDebugging::displayStartMessage()`
+   lists the serial commands.
+2. **HAL**: `Settings::begin()` (palette, face mode, motors flag from NVS),
+   `Display::begin()` (panel, DMA, sprite in internal SRAM, boot splash),
+   `Motion::begin()` (servo at 50 Hz, 500–2400 µs, centred),
+   `MotionBehaviors::begin()` (±45° safe range), `Face::begin()` (face
+   state, RNG seed), `ProvisioningUI::begin()`.
+3. **Provisioning.** The portal opens if nothing complete is stored, a
+   one-shot portal request is queued, or the BOOT button is held for
+   800 ms. Otherwise each remembered network is tried in turn (15 s
+   each); if none connects, the robot shows "failed to connect" and opens
+   the portal.
+4. **Bridge discovery.** `BridgeDiscovery::find()` probes the last known
+   bridge host, then sweeps the local /24 (see
+   [`BRIDGE_AND_EVENTS.md`](BRIDGE_AND_EVENTS.md#bridgediscovery)). A host
+   that moved is saved back to NVS. If nothing is found, "Bridge Server Not
+   Found" shows for 3 s.
+5. **Behaviour.** `EventRouter::begin()` starts `AgentEvents`, the emotion
+   and verb systems, and registers the callbacks; the bridge client's
+   message and connection handlers point at the router.
+6. **Bridge.** If discovery succeeded, `Bridge::begin(host, port, token)`
+   opens the WebSocket. Otherwise `EventRouter::startIdle()` swaps the boot
+   Sleeping verb for the idle face, and the robot stays offline until
+   reboot.
 
 ## Provisioning portal
 
-`Provisioning::runPortal(cfg)` puts the chip in `WIFI_AP` mode with SSID
-`robot-XXXX` (MAC-derived), serves a one-page HTML form on `/`, and
-redirects everything else to `/` as a crude captive portal. `/save`
-writes credentials back to NVS and reboots; `/forget` clears.
-Multi-network support: up to `kMaxKnownNetworks` (currently 4) entries
-are kept; `tryConnect` walks them in order at boot. The OLED shows the
-AP SSID + IP via `Display::drawPortalScreen()` while the portal blocks.
-The Sultana app's Settings ▸ Setup ▸ Robot walks through this and shows the
-bridge host, port and token to enter.
+`Provisioning::runPortal()` switches the radio to an open soft-AP named
+`robot-XXXX` (derived from the MAC) and serves a one-page form at the AP's
+address (192.168.4.1 by default) for the WiFi network and password and the
+bridge's host, port and token. `/save` stores them and reboots; `/forget`
+and `/forget_all` wipe every stored network and reboot; any other path
+redirects to the form. The display shows the SSID and IP while the portal
+runs. It blocks until a reboot.
 
-## Bridge discovery
+The portal opens when nothing is stored yet, when no remembered network can
+be joined, when the BOOT button is held at power-up, or after the
+`/provision` serial command. Up to eight networks are remembered, most
+recent first, each with its own bridge endpoint. The Sultana app's
+Settings ▸ Setup ▸ Robot walks through this and shows the host, port and
+token to enter. Storage details are in
+[`CONFIG_AND_HAL.md`](CONFIG_AND_HAL.md#provisioning).
 
-The bridge host stored in NVS is only the **last known good** address —
-the bridge machine's IP is expected to move. After WiFi connects,
-`BridgeDiscovery::find()` (blocking, `setup()` only):
+## Main loop (`loop()`)
 
-1. Shows "Searching for Bridge Server" and probes the last known host.
-2. If that fails, sweeps `.1`–`.254` of the robot's own /24 on the same
-   port (8787 unless overridden), showing `scanned/254` progress. Eight
-   connects are kept in flight at once, so a full sweep of dead
-   addresses takes ~16 s.
-3. A host only counts if it accepts the TCP connection **and** answers
-   the unauthenticated `GET /api/health` with `"ok": true`.
+```
+SerialDebugging::tick()              # serial commands
+WifiMgr::tick(ssid, password)        # reconnect on drop
+Bridge::tick()                       # pump the WebSocket; frames dispatch synchronously
+EventRouter::tick()                  # verbs, held drivers, emotion
+SceneContextFill::fill(ctx)          # snapshot for the face
+Face::tickEffectiveParams(ctx, now)  # smooth emotion, sample verb timeline, combine
+MotionBehaviors::tick(ctx)           # arm target from the effective arm_* fields
+Motion::tick()                       # servo layers
+Face::tick(ctx)                      # render at most one frame (throttled)
+delay(10)
+```
 
-On success a changed address is written back with
-`Provisioning::setBridgeAddress()` so it becomes the next boot's last
-known good. On failure the robot shows "Bridge Server Not Found" for
-3 s, then runs the normal face **awake in idle** (`Verb::None`) instead
-of asleep, and makes no further bridge attempts until reboot —
-`Bridge::begin()` is never called, because the WebSocket client blocks
-the loop for up to 5 s per attempt against an unreachable host.
+`tickEffectiveParams` must run before `MotionBehaviors::tick`, which reads
+its output, and before `Face::tick`, which draws it.
 
-The bridge must be bound to a LAN-reachable address
-(`BRIDGE_HOST=0.0.0.0`) to be discoverable.
+## Frame timing
 
-## Serial commands
+| Subsystem | Rate | Source |
+|---|---|---|
+| Main loop | ≤ 100 Hz | `delay(10)` in `loop()` |
+| Servo PWM | 50 Hz | `Motion::begin()` |
+| Face render | 30 Hz (33 ms) | `kFrameAnim.tick_interval_ms` |
+| Face render while reading/writing | 60 Hz (16 ms) | `kFrameAnim.tick_interval_stream_ms` |
+| Emotion raw follow | τ = 50 ms | `kEmotionSim.tau_ms_raw_follow` |
+| Emotion geometry smoothing | τ = 250 ms | `kFrameAnim.emotion_geometry_smooth_tau_ms` |
+| Mood ring smoothing | τ = 200 ms | `kFrameAnim.mood_ring_tau_ms` |
+| Stream effect alpha | τ = 100 ms | `kFrameAnim.effects_fade_ms` |
+| Verb cross-fade | 500 ms | `kVerbTransitionDurMs` |
 
-Available on the USB serial console at 115200 baud:
+## Module index
 
-- `reboot` — `ESP.restart()`
-- `provision-once` (aliases: `provision_once`, `provision`) — set a
-  one-shot flag in NVS and reboot into the portal once
-- `clear-provisioning` (alias: `forget-all`) — clear all saved networks
-  and the legacy single-net entry
+| Module | Purpose |
+|---|---|
+| `BridgeDiscovery` | Boot-time search for the bridge: last known host, then a /24 sweep |
+| `BridgeClient` | WebSocket transport, JSON parse, heartbeat, reconnect |
+| `AgentEvents` | Parse `agent_event` envelopes into `AgentState`; session latch |
+| `BridgeControl` | Parse control frames (palette, display mode, motors, servo override) |
+| `EventRouter` | Composition root: wires bridge → behaviour, runs raw commands, holds derived drivers |
+| `VerbSystem` | Discrete verb state machine (Sleeping, Thinking, Reading, …) |
+| `EmotionSystem` | Continuous (valence, activation) point with held drivers and a snap |
+| `EmotionBlend` | Blend `FaceParams` over the emotion triangulation |
+| `EmotionTriangulation.h` | Generated: 13 anchors, 15 triangles |
+| `SceneContextFill` | Snapshot live state into a flat `Face::SceneContext` |
+| `FrameEffective` | Smooth the emotion blend, sample the verb timeline, combine into the effective `FaceParams` |
+| `FrameController` | Per-frame face animation state (breath, bob, blink, gaze, mood ring); renders one frame |
+| `Scene` / `TextScene` | Render-mode dispatch: face, or text and debug screens |
+| `FaceRenderer` | Stateless eyes and mouth from resolved `FaceParams` |
+| `EffectsRenderer` | Read/write code-stream effects |
+| `MoodRingRenderer` | 6-px ring around the face |
+| `ActivityDots` | Per-turn read/write tool counts as arcs of dots |
+| `VerbTimeline` | Sample and cross-fade the active verb's keyframes |
+| `VerbEnum.generated.h` | Generated: the `Verb` enum, verb → expression map, verb slugs |
+| `Motion` | Layered single-channel servo driver |
+| `MotionBehaviors` | Drive the arm from the effective `arm_*` fields |
+| `Settings` | NVS-backed palette, face/text mode, motors-disabled |
+| `Display` | GC9A01 panel, sprite framebuffer, splash screens |
+| `Provisioning*` | WiFi and bridge credential store, captive portal |
+| `WiFiManager` | Connect with timeout, reconnect |
+| `SerialDebugging` | Serial console commands |
 
-## Working on the firmware
+## Libraries
 
-- **No type-check / Arduino-compile is sufficient for testing servo or
-  display work.** Test on-device. If no hardware is available, say so
-  explicitly rather than guessing.
-- TFT_eSPI bakes pin selection in at compile time via
-  `robot/sultana-bot-v3/User_Setup.h` — the runtime `config.h` cannot override
-  display pins. Keep the two in sync if you change wiring.
-- DMA on ESP32-S3 needs the Arduino-ESP32 core 3.x (IDF ≥ 2.0.14) and
-  `USE_HSPI_PORT` defined in `User_Setup.h`. The sprite framebuffer must
-  live in internal SRAM, **not** PSRAM (PSRAM is not DMA-safe for SPI
-  master writes on S3).
+Install with the Library Manager; board package is the esp32 Arduino core
+3.x, board XIAO_ESP32S3.
 
-## Required Arduino libraries
-
-Install via the Library Manager:
-
-- **WebSockets** by Markus Sattler
-- **ArduinoJson** by Benoit Blanchon (v7+)
-- **TFT_eSPI** by Bodmer (configure via `robot/sultana-bot-v3/User_Setup.h`)
-- **ESP32Servo** by Kevin Harrington (≥ 3.0 for Arduino-ESP32 core 3.x)
-
-Board: ESP32-S3 with Arduino-ESP32 core 3.x.
+- **WebSockets** by Markus Sattler (links2004/arduinoWebSockets;
+  `WebSocketsClient.h`)
+- **ArduinoJson** by Benoit Blanchon, v7
+- **TFT_eSPI** by Bodmer, set up with
+  [`User_Setup.h`](../../robot/sultana-bot-v3/User_Setup.h)
+- **ESP32Servo** by Kevin Harrington, 3.0 or newer (v3 only; v4 has no
+  servo)
 
 ## Conventions
 
-- **One namespace per module**, no classes unless there's genuine state
-  to encapsulate.
-- **Polled state is primary**; callbacks are offered but optional.
-- **All display strings go through `AsciiCopy::copy`.** Anything from
-  vendor payloads can carry UTF-8 punctuation that the OLED font has no
-  glyphs for.
-- **Non-blocking everywhere except `setup()`** and the provisioning
-  portal (which intentionally blocks).
-- **`config.h` is gitignored**; secrets stay local.
+- **One namespace per module**, no classes unless there's state worth
+  encapsulating.
+- **Polled state is primary.** Callbacks exist but are optional; the face
+  reads a snapshot rather than being told what to do.
+- **All display strings go through `AsciiCopy`.** Bridge payloads are
+  UTF-8; the TFT bitmap fonts are 7-bit ASCII.
+- **Non-blocking everywhere except `setup()`.** WiFi connect, bridge
+  discovery and the provisioning portal block on purpose.
+
+## Key invariants and gotchas
+
+- **The framebuffer must live in internal SRAM.** PSRAM is not DMA-safe for
+  SPI master writes on the ESP32-S3 (v3; v4 uses QSPI and PSRAM).
+- **TFT_eSPI bakes pins at compile time** from `User_Setup.h`, not
+  `config.h`.
+- **`FrameEffective` and `FrameController` own all face animation state.**
+  The renderers below them are stateless.
+- **Body bob follows arm position, not arm period.** `FrameController`
+  maps `Motion::currentOffsetDeg()` across the effective `arm_min_deg` …
+  `arm_max_deg`. Arm range and timing are the last four `FaceParams`
+  fields, tuned in the face editor (emotion anchors and verb keyframes).
+- **The bridge classifies tools, the firmware classifies access.**
+  `activity-classify.ts` (bridge) maps tool name → `ActivityKind`;
+  `AgentEvents::classifyActivity` maps `ActivityKind` plus shell-command
+  shape → READ or WRITE. They serve different layers; don't unify them.
+- **One session at a time.** The latch follows the most recent
+  `turn.started` or `session.started`; see
+  [`EVENT_RULES.md`](EVENT_RULES.md#session-latch).
+- **Test on the device** for display and servo work; compiling isn't
+  enough. Behaviour changes have `cd host && make test`.

@@ -1,5 +1,7 @@
 # Dynamic emotion and verb arrays
 
+> **Archived 2026-11-25.** Mostly built in May 2026: the face editor adds and removes emotions and verbs and generates the enums. Still open (in `docs/ROADMAP.md`): slug-based behaviour mapping.
+
 Design notes for making **named emotions** and **verb timelines** fully
 add/remove/rename-able in the face editor, with generated `FACE_CONFIG_DATA`
 (`.ts` / `.h`) and firmware that stay in sync after save + reflash.

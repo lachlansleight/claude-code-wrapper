@@ -9,14 +9,22 @@ This document explains how to **control the robot via the bridge**, both:
 The bridge is presentation-agnostic: it does not decide how the robot should
 feel. It only forwards inputs to WebSocket clients.
 
+Everything here reaches the Sultana app too: it runs the same firmware code
+and listens to the same stream.
+
 ## Transport: WebSocket broadcast model
 
 The bridge hosts a token-authenticated WebSocket at:
 
 `ws://<host>:<port>/ws?token=<BRIDGE_TOKEN>`
 
-Every connected client (ESP32 firmware, control panels, simulators) receives the
-same broadcast stream.
+(or with the token in an `Authorization: Bearer` header). A wrong token is
+refused with `HTTP 401` at the upgrade.
+
+Every connected client (ESP32 firmware, the Sultana app, control panels)
+receives the same broadcast stream. The frames clients may send, and the
+full HTTP API, are in the
+[bridge README](../../sultana-app/common/bridge/README.md#websocket-api).
 
 ## Controlling via semantic agent events
 
@@ -51,61 +59,86 @@ editor's **Bridge control** page (`/control`, see
 [`face-editor/README.md`](../../face-editor/README.md)) uses it to drive a
 simulated agent, and shows the bridge's live WebSocket feed.
 
+The robot follows one session at a time (the latest to start a turn), so a
+simulated session takes over from a real one, and the other way round.
+
 ## Controlling behaviour directly (verb / emotion)
 
-To test behaviour independent of agent parsing, send **raw control commands**.
-These are ordinary JSON messages broadcast to all WS clients; `sultana-bot-v3` handles
-them in `EventRouter::dispatchRawCommand()`.
+To test behaviour independent of agent parsing, send **raw control
+commands**. You send them over HTTP, to the bridge's `/api/raw/*` routes,
+and the bridge broadcasts each as a JSON frame to every WebSocket client.
+The bridge does **not** accept these frames from a WebSocket client (it
+answers `unknown_type`). `sultana-bot-v3` handles them in
+`EventRouter::dispatchRawCommand()`.
+
+The frames below are what the robot receives; the route in each comment
+sends it. Curl examples are in [`CURL_RECIPES.md`](CURL_RECIPES.md), and
+`POST /api/raw/broadcast` sends any frame verbatim.
 
 ### Verb commands
 
 ```json
-{ "type": "startVerb", "verb": "reading" }
-{ "type": "clearVerb" }
-{ "type": "setOverlay", "verb": "waking", "duration_ms": 1000 }
+{ "type": "startVerb", "verb": "reading" }                    // POST /api/raw/verb/start   { verb }
+{ "type": "clearVerb" }                                       // POST /api/raw/verb/clear
+{ "type": "setOverlay", "verb": "waking", "duration_ms": 1000 }  // POST /api/raw/verb/overlay { verb, duration_ms? }
 ```
 
-Valid verbs: `thinking`, `reading`, `writing`, `executing`, `straining`,
-`sleeping`, `waking`, `attracting_attention`, `none`.
+Valid verbs: `none`, `thinking`, `reading`, `writing`, `executing`,
+`straining`, `sleeping`, `waking`, `attracting_attention`, `celebrating`
+(case-insensitive). An overlay lasts `duration_ms` (default 1500), then
+returns to the previous verb; the firmware also takes an `after_verb` to go
+to instead, which only `/api/raw/broadcast` can send.
 
 ### Emotion commands
 
-The recommended wrapper is:
+The wrapper is:
 
 ```json
 { "type": "emotion.command", "action": "modifyValence", "params": { "delta_v": 0.1 } }
 ```
 
-Supported actions include:
+sent by `POST /api/raw/emotion.command` with `{ action, params }`. The
+actions, and the shorthand route for each:
 
-- `modifyValence` (`delta_v` / `delta`)
-- `modifyArousal` (`delta_a` / `delta`)
-- `setValence` (`v` / `value`)
-- `setArousal` (`a` / `value`)
-- `setHeldValenceTarget` (`driver_id`, `target_v`)
-- `releaseHeldValenceTarget` (`driver_id`)
+| Action | Params | Shorthand route |
+|---|---|---|
+| `modifyValence` | `delta_v` (or `delta`) | `/api/raw/emotion/modify-valence` |
+| `modifyArousal` | `delta_a` (or `delta`) | `/api/raw/emotion/modify-arousal` |
+| `setValence` | `v` (or `value`) | `/api/raw/emotion/set-valence` |
+| `setArousal` | `a` (or `value`) | `/api/raw/emotion/set-arousal` |
+| `setHeldValenceTarget` | `driver_id`, `target_v` | `/api/raw/emotion/held-target` |
+| `releaseHeldValenceTarget` | `driver_id` | `/api/raw/emotion/release-held` |
+
+`/api/raw/emotion/set-both` with `{ v, a }` sends `setArousal` then
+`setValence`.
 
 ### Other useful controls
 
-These are not behaviour, but are helpful for debugging:
+These are not behaviour, but are helpful for debugging. The robot
+handles them in `BridgeControl::dispatch()`. Unlike verb and emotion
+commands, clients may also send the first three over the WebSocket, and the
+bridge relays them.
 
 ```json
 { "type": "config_change", "display_mode": "face" }   // or "text" / "debug"
 { "type": "config_change", "motors_disabled": true }  // hold arm servo centred; false re-enables (persisted in device NVS)
-{ "type": "setColor", "color": 1, "r": 255, "g": 255, "b": 255 }  // palette entry by index (sultana-bot-v3)
-{ "type": "set_servo_position", "angle": 0, "duration_ms": 2000 }
+{ "type": "setColor", "key": "background", "r": 0, "g": 0, "b": 0 }   // palette entry by name
+{ "type": "setColor", "color": 0, "r": 0, "g": 0, "b": 0 }            // palette entry by index
+{ "type": "set_servo_position", "angle": 0, "duration_ms": 2000 }     // hold the arm at -90..90
 ```
 
-## HTTP helpers (for browsers / curl)
+How to send each:
 
-If you don’t want to open a WebSocket client, the bridge exposes HTTP endpoints
-that **broadcast to WS clients**.
-
-All `POST` endpoints require `Authorization: Bearer $BRIDGE_TOKEN`.
-
-- `GET /api/raw/capabilities` — discoverable endpoint catalog
-- `POST /api/raw/broadcast` — send any JSON object verbatim
-- plus typed helpers under `/api/raw/*` (verb + emotion + config)
-
-See [`CURL_RECIPES.md`](CURL_RECIPES.md) for curl examples.
-
+- **`config_change`**: `POST /api/raw/config/display-mode` or
+  `/api/raw/config/motors-disabled`, or over the WebSocket as shown.
+- **`setColor` by index**: `POST /api/raw/config/set-color` with
+  `{ color, r, g, b }`.
+- **`setColor` by name**: over the WebSocket, as
+  `{ "type": "setColor", "key": "background", "r": 0, "g": 0, "b": 0 }` (or
+  with `"color": { "r", "g", "b" }`). Names include `background` and
+  `foreground`; the full list is `tryParseNamedColor` in
+  `BridgeControl.cpp`.
+- **`set_servo_position`**: `POST /api/raw/servo/hold` with
+  `{ angle, duration_ms? }`. Don't send it over the WebSocket: the bridge
+  takes `position` there and relays it as `position`, but the firmware
+  reads `angle`, so the arm just goes to centre (a known bug).

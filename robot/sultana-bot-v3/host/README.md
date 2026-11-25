@@ -113,7 +113,7 @@ face geometry, mood ring, code streams, activity dots, and the arm angle the
 firmware commands. Not identical: blink and glance timing (random), how far
 the physical servo has actually travelled, the panel's colour response, and
 text/debug render modes. More detail in
-[`docs/mac-app/PLAN.md`](../../../docs/mac-app/PLAN.md) §4.7.
+[`docs/archive/mac-app/PLAN.md`](../../../docs/archive/mac-app/PLAN.md) §4.7.
 
 Behaviour the replays have surfaced, all real firmware behaviour:
 

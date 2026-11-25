@@ -1,5 +1,7 @@
 # `FaceParams` shape model: `open_amt` / `arc_amt`
 
+> **Archived 2026-11-25.** Built: the open/arc eye and mouth model. Current: `docs/firmware/SCENE_AND_RENDERING.md`.
+
 Replaces the four-field-per-shape (`top_apex`, `top_corner`, `bot_apex`,
 `bot_corner`) model in `FaceParams` with two new fields per shape:
 `open_amt` and `arc_amt`. Drives both eyes and mouth.

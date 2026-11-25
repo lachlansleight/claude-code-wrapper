@@ -1,5 +1,7 @@
 # Emotion Blend (Barycentric) — Implementation Plan
 
+> **Archived 2026-11-25.** Built, then changed: emotions became point anchors, the face editor triangulates them, and verbs moved to timelines. Current: `docs/firmware/EMOTION_SYSTEM.md`.
+
 ## Goal
 
 Replace the current "snap to one emotion region → look up that region's

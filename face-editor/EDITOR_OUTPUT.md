@@ -148,11 +148,12 @@ Loop order on device: `SceneContextFill` → `tickEffectiveParams` → `MotionBe
 ### Idle / blink / gaze / bob — `kIdleAnim`
 
 Per-expression blink intervals, gaze style (`Off`, `IdleRandom`, `Orbit`, `ScanX`),
-scan/amplitude fields, `bob_amplitude_px` (or `BOB_AMP_FOLLOW_EMOTION_ARM` to use
-the effective arm sweep span as bob amplitude).
+scan/amplitude fields, `bob_amplitude_px` (or the sentinel
+`kBobAmpFollowEmotionArm`, which means "use `kFrameAnim.emotion_bob_amp_follow_arm`",
+3 px today).
 
 Body bob **position** follows commanded arm angle, not a separate phase clock tied
-to `arm_period_ms`. See [`docs/firmware2/MOTION.md`](../docs/firmware2/MOTION.md).
+to `arm_period_ms`. See [`docs/firmware/MOTION.md`](../docs/firmware/MOTION.md).
 
 **Planned:** dedicated `kIdleAnim` editor UI.
 

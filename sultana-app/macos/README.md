@@ -7,10 +7,11 @@ does, runs the sultana-bot-v3 firmware's own behaviour and face code in-process
 the screen the firmware renders into its Dock tile. It bounces the icon when
 a turn ends, and can put the whole robot, arms and all, on your desktop.
 
-Status: phases 1–4 of [`docs/mac-app/PLAN.md`](../../docs/mac-app/PLAN.md) and
-phases 1–3 of [`docs/sultana/PLAN.md`](../../docs/sultana/PLAN.md) (the built-in
-bridge, installing the Claude Code plugin, pairing a robot) are done. The robot is drawn from Lachlan's Figma design (file
-SCRATCHPAD, frame "SultanaExample", node 3189:9).
+Status: the plans it was built from ([`mac-app/PLAN.md`](../../docs/archive/mac-app/PLAN.md)
+and [`SULTANA_PLAN.md`](../../docs/archive/SULTANA_PLAN.md), now archived) are
+done, apart from Developer ID signing; what's next is in
+[`docs/ROADMAP.md`](../../docs/ROADMAP.md). The robot is drawn from Lachlan's
+Figma design (file SCRATCHPAD, frame "SultanaExample", node 3189:9).
 
 To install the app rather than build it, see
 [`docs/INSTALL.md`](../../docs/INSTALL.md).
@@ -64,24 +65,27 @@ skips the launch. Re-run it to update after pulling changes. Then:
 - Turn on Settings ▸ Open at login from the installed copy, so the login
   item points at /Applications.
 - On first launch macOS asks for the bridge token in the Keychain; choose
-  Always Allow. Because the build is signed "to run locally", it asks again
-  after each reinstall. Choosing your team under Signing & Capabilities in
-  Xcode makes the signature stable, and `install.sh` uses that setting too.
+  Always Allow (see below for why it asks again after each reinstall).
 
 The project is signed "to run locally" (ad hoc), so it builds on any Mac
 without an Apple account, with hardened runtime on, as releases have. The
 catch: macOS ties the Keychain item holding the bridge token to the exact
 build, so after a rebuild it asks once for permission to read it. Choose
-your own team under Signing & Capabilities to make that go away, or use the
-`SULTANA_BRIDGE_TOKEN` environment variable while developing (below).
+your own team under Signing & Capabilities to make that go away (`install.sh`
+uses that setting too), or use the `SULTANA_BRIDGE_TOKEN` environment variable
+while developing (below).
 
 ### Making a release
 
+Releases are currently signed ad hoc and not notarised, because there's no
+individual Developer ID yet (people open them once through Privacy & Security
+▸ Open Anyway; [`docs/INSTALL.md`](../../docs/INSTALL.md) explains):
+
 ```bash
-sultana-app/macos/release.sh
+SULTANA_IDENTITY=- sultana-app/macos/release.sh
 ```
 
-That builds `sultana-app/macos/build/release/Sultana-<version>.dmg` (and a
+With a Developer ID certificate, plain `sultana-app/macos/release.sh` builds `sultana-app/macos/build/release/Sultana-<version>.dmg` (and a
 `.sha256` beside it) for other people's Macs:
 
 1. A Release build signed with your **Developer ID Application**
@@ -268,8 +272,8 @@ sultana-bridge bridge.mjs --managed --host 127.0.0.1 --port 8787
   the same token: Settings says "Connected to the bridge already running on
   port 8787". To run your own bridge on 8787 for good, choose External, or
   the app takes the port back whenever it's free.
-- **Logs.** The bridge's stderr goes to `~/Library/Logs/Sultana
-  Dock/bridge.log`, moved to `bridge.log.1` at 2 MB. Turn logs are off; to
+- **Logs.** The bridge's stderr goes to `~/Library/Logs/Sultana/bridge.log`,
+  moved to `bridge.log.1` at 2 MB. Turn logs are off; to
   keep them (for making replay fixtures), run
   `defaults write com.lachlansleight.sultana.dock bridgeTurnLogs -bool YES`
   and they go to `~/Library/Application Support/Sultana/Bridge/logs/`.

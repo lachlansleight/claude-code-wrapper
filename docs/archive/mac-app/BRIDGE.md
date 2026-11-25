@@ -1,5 +1,7 @@
 # Bridge integration
 
+> **Archived 2026-11-25.** Discovery notes on the bridge protocol. The known gaps it lists are fixed; the current reference is `docs/bridge/` and `sultana-app/common/bridge/README.md`.
+
 How the Mac app connects to the bridge, which messages it should react to, and
 the gaps in the event data. Checked against commit `1094a48`.
 
@@ -14,10 +16,10 @@ can run at the same time.
 > unlatched), and bounce detection, which runs in Swift on the raw frames
 > before the latch, as described under "When to bounce".
 
-> **Note (phase 2 of [`docs/sultana/PLAN.md`](../sultana/PLAN.md)):** the
+> **Note (phase 2 of [`docs/sultana/PLAN.md`](../SULTANA_PLAN.md)):** the
 > app now runs its own bridge by default, so "start the bridge" below
 > applies to Settings ▸ Use ▸ External bridge. See
-> [`sultana-app/macos/README.md`](../../sultana-app/macos/README.md#the-built-in-bridge).
+> [`sultana-app/macos/README.md`](../../../sultana-app/macos/README.md#the-built-in-bridge).
 
 ---
 

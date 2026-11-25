@@ -1,8 +1,10 @@
 # The Sultana app (Mac)
 
+> **Archived 2026-11-25.** Design brief for the Mac app, which now exists as `sultana-app/macos/`.
+
 **Status:** Phase 1 (the host build of the firmware core,
-[`robot/sultana-bot-v3/host/`](../../robot/sultana-bot-v3/host/README.md)), Phase 2 (the Dock app,
-[`sultana-app/macos/`](../../sultana-app/macos/README.md)) and Phase 3 (the robot
+[`robot/sultana-bot-v3/host/`](../../../robot/sultana-bot-v3/host/README.md)), Phase 2 (the Dock app,
+[`sultana-app/macos/`](../../../sultana-app/macos/README.md)) and Phase 3 (the robot
 window) are done, and so is Phase 4 (bridge and firmware behaviour fixes). The finalised plan is
 [`PLAN.md`](PLAN.md); start there.
 **History:** the technical discovery was written 2026-10-24 against commit

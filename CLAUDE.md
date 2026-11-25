@@ -11,10 +11,11 @@ A **standalone agent-agnostic bridge**: a Node HTTP/WS service that
 ingests lifecycle hooks from any agentic CLI (Claude Code, Codex, Cursor,
 OpenCode), parses them into a shared `AgentEvent` vocabulary, and
 broadcasts envelopes over WebSocket. The ESP32-S3 firmware in
-[`robot/sultana-bot-v3/`](robot/sultana-bot-v3/) is the canonical consumer. The robot is called
-Sultana; [`sultana-app/macos/`](sultana-app/macos/README.md) is a macOS app that
-runs the same firmware code to show the robot in the Dock and on the
-desktop.
+[`robot/`](robot/README.md) is the canonical consumer: `sultana-bot-v4` (the
+next body, now the primary target) and `sultana-bot-v3` (the robot built
+today). The robot is called Sultana;
+[`sultana-app/macos/`](sultana-app/macos/README.md) is a macOS app that runs
+the same firmware code to show the robot in the Dock and on the desktop.
 
 The bridge has **no opinion about presentation**. It emits lifecycle
 events (turn started, activity started/finished, permission requested),
@@ -148,8 +149,19 @@ adapter keeps one pending request per session and infers the resolution
   Settings ▸ Claude Code; after changing `sultana-app/common/claude-plugin/`, rebuild the app
   and use Update Plugin there. Test that code against a throwaway
   `CLAUDE_CONFIG_DIR`, not your real `~/.claude`.
-- The plan for shipping Sultana as a self-contained plugin and app is
-  [`docs/sultana/PLAN.md`](docs/sultana/PLAN.md).
+- What's planned and the known bugs are in
+  [`docs/ROADMAP.md`](docs/ROADMAP.md); finished plans are in
+  [`docs/archive/`](docs/archive/README.md). Update the roadmap when you
+  finish or find something.
+- `robot/*/src/config.h` is tracked and holds real WiFi and bridge
+  credentials (a known issue). Never print or quote its values.
+- The face editor (`face-editor/`, `npm run dev` on port 3999; `.claude/launch.json`
+  has it) owns the generated face headers: Save, or `npm run emit-config`,
+  writes `FACE_CONFIG_DATA.h`, `EmotionTriangulation.h` and
+  `VerbEnum.generated.h` into every robot in `FIRMWARE_TARGETS`
+  (`face-config-codegen/paths.ts`). Don't hand-edit them. Its `/control` page
+  drives the robot through the bridge; point it at a test bridge, not the
+  live one on 8787, when trying things.
 - When editing firmware, **test on-device**. Type-checking / Arduino
   compile aren't enough for servo or display work. If no hardware is
   available, say so explicitly.
@@ -162,13 +174,15 @@ adapter keeps one pending request per session and infers the resolution
   `make test`, with its own goldens and a stepper simulation; its hardware
   drivers get a host version under `robot/sultana-bot-v4/host/hal/` instead.
 - There is no bridge test suite. Verify the bridge via the smoke test in
-  `README.md`.
+  [`sultana-app/common/bridge/README.md`](sultana-app/common/bridge/README.md#smoke-test).
 
 ## Firmware quick-map
 
-Full tour: [`docs/firmware/OVERVIEW.md`](docs/firmware/OVERVIEW.md) and
-[`docs/firmware2/`](docs/firmware2/README.md). The exact event rules are
-in [`docs/mac-app/ENGINE.md`](docs/mac-app/ENGINE.md) §2. Key invariants:
+Full tour: [`docs/firmware/`](docs/firmware/README.md), starting at
+[`OVERVIEW.md`](docs/firmware/OVERVIEW.md). The exact event rules are in
+[`docs/firmware/EVENT_RULES.md`](docs/firmware/EVENT_RULES.md). Key
+invariants (behaviour is identical in v3 and v4; where hardware differs, the
+v3 detail is given and `robot/sultana-bot-v4/README.md` has v4's):
 
 - **The face pulls; nothing pushes.** `EventRouter` turns agent events
   into `VerbSystem` and `EmotionSystem` writes; each loop
@@ -199,10 +213,13 @@ in [`docs/mac-app/ENGINE.md`](docs/mac-app/ENGINE.md) §2. Key invariants:
   `Motion::currentOffsetDeg()` to vertical bob using effective `arm_min_deg` /
   `arm_max_deg` from `Face::effectiveFaceParams()` (28-field row, ms timing).
   Loop: `tickEffectiveParams` → `MotionBehaviors` → `Motion::tick` → `Face::tick`.
-- **TFT_eSPI bakes pins at compile time.** `robot/sultana-bot-v3/User_Setup.h`
-  governs display wiring; `config.h` does not.
-- **The sprite framebuffer must be in internal SRAM, not PSRAM** —
-  PSRAM is not DMA-safe for SPI master writes on ESP32-S3.
+- **TFT_eSPI bakes pins at compile time (v3).** `robot/sultana-bot-v3/User_Setup.h`
+  governs display wiring; `config.h` does not. v4 only uses TFT_eSPI to draw
+  into memory and drives its panel itself.
+- **v3's sprite framebuffer must be in internal SRAM, not PSRAM** —
+  PSRAM is not DMA-safe for SPI master writes on ESP32-S3. v4's 360×360
+  sprite is too big for that: it lives in PSRAM and is pushed through a DMA
+  band buffer in internal SRAM.
 - **`activity-classify.ts` (bridge) ≠ `AgentEvents::classifyActivity`
   (firmware).** The bridge classifies tool names → ActivityKind; the
   firmware classifies ActivityKind + shell-command shape → READ vs WRITE.

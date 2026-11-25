@@ -1,5 +1,7 @@
 # Art Collaboration: Bringing an Artist Into the Face Design
 
+> **Archived 2026-11-25.** Never built. Its premise uses face fields and states that have since been removed.
+
 Notes on how to let a non-coder artist contribute face designs while
 keeping the existing animation system (tweens between states, procedural
 modulators like blink / breath / gaze wander / head tilt) working.

@@ -1,5 +1,7 @@
 # Engine: what exists, what to port, what to fix
 
+> **Archived 2026-11-25.** Firmware behaviour notes written for porting it to the Mac. The event rules in §2 now live in `docs/firmware/EVENT_RULES.md`; the app links the firmware itself instead of a port.
+
 > **Status (2026-10-24):** the plan in [`PLAN.md`](PLAN.md) compiles the
 > firmware C++ directly instead of porting it, so **§1, §3, §4, §7 and §8**
 > (the TS engine, driven mode, composition parity, pixel-buffer sprite,

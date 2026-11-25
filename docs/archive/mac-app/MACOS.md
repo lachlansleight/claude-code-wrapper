@@ -1,5 +1,7 @@
 # macOS platform notes
 
+> **Archived 2026-11-25.** AppKit notes from the Mac app's discovery. The JavaScriptCore approach was dropped; the token advice is superseded.
+
 Dock tile, bounce, the robot window, hosting the engine in JavaScriptCore,
 power, and distribution.
 

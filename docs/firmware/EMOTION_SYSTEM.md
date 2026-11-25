@@ -6,13 +6,17 @@ The robot's emotional state is modelled as a single point in a 2D space:
 Continuous fields make blending well-defined; named emotions like *Happy*
 or *Frustrated* are derived from the point's position.
 
-Two files own this:
+Three files own this:
 
 - `src/behaviour/EmotionSystem.{h,cpp}` — the point and its dynamics.
-- `src/behaviour/EmotionBlend.{h,cpp}` — blend `FaceParams` and arm motion
-  presets across emotion anchors at the current point.
+- `src/behaviour/EmotionBlend.{h,cpp}` — blend the emotion presets
+  (`FaceParams`, including the arm fields, and the idle-animation rows)
+  at the current point.
 - `src/behaviour/EmotionTriangulation.h` — generated table of anchors
   and Delaunay triangles.
+
+The exact rules for how events move the point are in
+[`EVENT_RULES.md`](EVENT_RULES.md#emotion-rules).
 
 ## Three layers
 
@@ -61,24 +65,22 @@ near the Voronoi boundaries:
   appears (Δdist > 0.05).
 - That challenger must remain closer for ≥100 ms before the snap flips.
 
-The snapped name is exposed for diagnostics (`SnappedEmotion`) and used
-when the firmware needs a discrete emotion label. **The face geometry
-itself does not use the snap** — it uses the continuous blend at the raw
-point.
+The snapped name is shown on the debug screen, and `SceneContextFill`
+uses it for the effective expression when no verb is active (so that is
+always `Neutral`). **The face geometry does not use the snap**: it comes
+from the continuous blend at the raw point.
 
 ## Held drivers
 
-External systems can pin the goal valence at a particular value while a
-condition holds. Each driver has a numeric ID, a target valence, and is
-active or inactive. The system has 8 slots; the driver with the largest
-`|target|` wins (not the sum). Two are wired up today (`EventRouter`):
-
-| ID | Name              | Target  | When                                      |
-|----|-------------------|---------|-------------------------------------------|
-| 1  | PendingPermission | -0.6    | `AgentState.pending_permission` non-empty |
-| 2  | Straining         | -0.4    | `VerbStraining` has been current ≥ 30 s   |
-
-When all drivers are released, the goal valence relaxes back toward 0.
+External systems can pull the goal valence toward a value while a
+condition holds. Each driver has a numeric id and a target valence, and is
+held or released. There are 8 slots; the driver with the largest `|target|`
+wins (they don't add). `EventRouter` holds two today, PendingPermission
+(id 1, −0.6) and Straining (id 2, −0.4); when each is held is in
+[`EVENT_RULES.md`](EVENT_RULES.md#polled-drivers). With no driver held, the
+goal valence relaxes back toward 0. The bridge can also hold and release
+drivers directly with the `setHeldValenceTarget` and
+`releaseHeldValenceTarget` raw commands.
 
 ## Public API
 
@@ -106,8 +108,9 @@ namespace EmotionSystem {
 
 ## Anchor table
 
-The 13 anchors (`FACE_CONFIG_DATA.h::kEmotionPoints`) are placed in
-(v, a) space:
+The 13 anchors (`FACE_CONFIG_DATA.h::kEmotionPoints`, rounded here) are
+placed in (v, a) space. They are moved by dragging them in the face
+editor's Emotions tab; adding or removing an emotion is done there too.
 
 | NamedEmotion  |     v |     a |
 |---------------|------:|------:|
@@ -131,16 +134,20 @@ the input to the blend.
 ## Triangulation blend
 
 `EmotionTriangulation.h` is **generated** from `kEmotionPoints` by the face
-editor's Save (`face-editor/`). It contains:
+editor's Save (`face-editor/`, using `delaunator`), which writes it into
+both firmwares; see
+[`face-editor/EDITOR_OUTPUT.md`](../../face-editor/EDITOR_OUTPUT.md). It
+contains:
 
 - The 13 anchors with their preset `Expression` slot.
 - 15 Delaunay triangles, each named by three anchor indices.
 
 At runtime, `EmotionBlend::blendedFaceParams(v, a)`:
 
-1. Finds the triangle that contains `(v, a)`. If the point lies just
-   outside the convex hull (which can happen briefly during transitions),
-   it uses the nearest triangle and clamps barycentrics.
+1. Clamps `(v, a)` to [−1, 1] × [0, 1] and finds the triangle that
+   contains it, allowing a small tolerance at the edges (slightly negative
+   weights are clamped to 0 and the rest renormalised). If no triangle
+   contains the point, it returns the nearest anchor's preset unblended.
 2. Computes barycentric weights `(la, lb, lc)` for the triangle's three
    anchors.
 3. For every `FaceParams` field, calls `blendParam3()`:
@@ -151,10 +158,11 @@ ParamI16 blendParam3(a, b, c, la, lb, lc) {
     float wb = lb * b.strength;
     float wc = lc * c.strength;
     float w  = wa + wb + wc;
-    if (w <= 0) return ParamI16{0, 0};
+    if (w <= 1e-6)   // no anchor cares: plain barycentric value, strength 0
+        return ParamI16{ round(a.value*la + b.value*lb + c.value*lc), 0 };
     return ParamI16{
         round((a.value*wa + b.value*wb + c.value*wc) / w),
-        round(a.strength*la + b.strength*lb + c.strength*lc)
+        min(100, round(a.strength*la + b.strength*lb + c.strength*lc))
     };
 }
 ```
@@ -170,13 +178,13 @@ The same triangle/barycentrics drive two parallel blends:
 - `blendedIdleAnim(v, a)` → blink/gaze/bob amplitude policy; consumed by
   `FrameController` for idle behaviour.
 
-Arm fields are part of `FaceParams`; `MotionBehaviors` reads them from
-`Face::effectiveFaceParams()` after smoothing and verb combination, not from
-a separate `EmotionArmMotion` preset table.
+Arm fields are part of `FaceParams`, so they blend like any other field;
+`MotionBehaviors` reads them from `Face::effectiveFaceParams()` after
+smoothing and the verb combine (see [`MOTION.md`](MOTION.md)).
 
-Inside a rectangular region whose four corners share a NamedEmotion, the
-blend collapses to that preset exactly. Between rectangles you get a
-smooth gradient.
+Each anchor is a single point. At an anchor the blend is that emotion's
+preset exactly; across each triangle the fields vary linearly between its
+three corners, so the face changes continuously as the point moves.
 
 ## Per-frame update (inside `EmotionSystem::tick()`)
 

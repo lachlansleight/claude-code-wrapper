@@ -1,7 +1,9 @@
 # Sultana as a self-contained Claude Code plugin
 
+> **Archived 2026-11-25.** Plan for shipping Sultana as a Claude Code plugin plus app. Phases 1–4 are done apart from Developer ID signing and notarisation; what's left is in `docs/ROADMAP.md`.
+
 **Status:** agreed 2026-10-24. Phases 1–3 done (`feat/sultana-plugin`); phase 4 next.
-**Builds on:** [`docs/mac-app/PLAN.md`](../mac-app/PLAN.md) (SultanaCore and
+**Builds on:** [`docs/archive/mac-app/PLAN.md`](mac-app/PLAN.md) (SultanaCore and
 the Sultana app, phases 1–4 done).
 
 ## Goal

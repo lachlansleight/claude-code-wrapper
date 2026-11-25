@@ -1,23 +1,38 @@
-# HOOK_MAPPING
+# Hook mapping
 
-This document describes how adapter-specific hooks/events map to the shared `AgentEvent` vocabulary.
+How each agent's hooks and tools map onto the shared `AgentEvent`
+vocabulary ([`OBJECT_INTERFACE.md`](OBJECT_INTERFACE.md)). This is the one
+place the per-agent mapping is written down.
 
-Scope:
-- Adapters: `claude`, `codex`, `cursor`, `opencode`
-- Source of truth: `sultana-app/common/bridge/src/adapters/*.ts` and `sultana-app/common/bridge/src/activity-classify.ts`
+Source of truth: the parsers in
+[`sultana-app/common/bridge/src/adapters/`](../../sultana-app/common/bridge/src/adapters/)
+and the tool table in
+[`activity-classify.ts`](../../sultana-app/common/bridge/src/activity-classify.ts).
 
-## SPECIFIC -> GENERIC
+A hook arrives at `POST /hooks/<agent>` and the agent name picks the
+parser: `claude`, `codex`, `cursor`, `opencode`, or `simulator` (which
+emits nothing; synthetic events go through `/hooksRaw` or the WebSocket
+instead, see [`CONTROL.md`](CONTROL.md)). One hook can become several
+events, sent in the order listed. Every event carries the hook's session id
+in the envelope.
+
+## Specific → generic
 
 ### Claude
 
 The bridge takes Claude hooks in two shapes at `POST /hooks/claude`: the raw
 hook JSON from Claude Code's HTTP hooks (the `sultana` plugin; the hook names
-itself in `hook_event_name`), or `{ hook_type, payload }` from the legacy
-forwarder. For raw hooks the bridge reads mid-turn assistant text from the
-session transcript (`transcript_path`) itself on `PostToolUse` and `Stop`,
-attaching it as `assistant_text` the way the forwarder did
-(`sultana-app/common/bridge/src/transcript.ts`). That needs the bridge on the same machine as
-Claude Code.
+itself in `hook_event_name`), or `{ hook_type, payload }` from
+`forwarders/claude-hook-forward.mjs`, for a bridge on another machine.
+
+Claude's hooks don't include the text Claude writes between tool calls. For
+raw hooks, the bridge reads it from the session transcript
+(`transcript_path`) on `PostToolUse` and `Stop`, and attaches the assistant
+text blocks written since its last read as `assistant_text`
+([`transcript.ts`](../../sultana-app/common/bridge/src/transcript.ts)). That
+needs the bridge on the same machine as Claude Code; the forwarder does the
+same on Claude's side. Any hook except `Stop` that carries `assistant_text`
+emits one `thinking` per block before its own events.
 
 | Claude hook | Generic event(s) emitted | Notes |
 |---|---|---|
@@ -25,44 +40,27 @@ Claude Code.
 | `SessionEnd` | `session.ended` | Cause currently `unknown`. Resolves a pending permission (deny) first |
 | `UserPromptSubmit` | `turn.started`, `message.user` | Prompt copied from `payload.prompt`. Resolves a pending permission (deny) first |
 | `PreToolUse` | `activity.started` | Activity from `tool_name`, `tool_input`, `tool_use_id` |
-| `PostToolUse` | `activity.finished` (+ `todo.updated` for `TodoWrite`) | `todo.updated` emitted when `tool_name === TodoWrite` and `todos` parse succeeds. Resolves a pending permission for the same tool (allow) first |
+| `PostToolUse` | `thinking` (per transcript block), `activity.finished` (+ `todo.updated` for `TodoWrite`) | `todo.updated` emitted when `tool_name === TodoWrite` and `todos` parse succeeds. Resolves a pending permission for the same tool (allow) first |
 | `PostToolUseFailure` | `activity.failed` | The tool ran and failed. `error_message` from `payload.error` (trimmed to 300 chars), `failure_kind` `error` (or `unknown` if `is_interrupt`), `duration_ms`. Resolves a pending permission for the same tool (allow) first |
-| `PermissionRequest` | `permission.requested` | Claude is showing a permission prompt. The payload has no `tool_use_id`, so the bridge makes up `request_id` (`perm_<uuid>`) and remembers one pending request per session |
+| `PermissionRequest` | `permission.requested` | Claude is showing a permission prompt. The payload has no `tool_use_id`, so the bridge makes up `request_id` (`perm_<uuid>`) and remembers one pending request per session. A request already pending in the session is resolved (deny) first |
 | `PermissionDenied` | `activity.failed` | Auto mode's classifier refused the tool; it never runs and no `PostToolUse*` follows. `failure_kind: permission_denied`, `error_message` from `payload.reason`. Resolves a pending permission for the same tool (deny) |
-| `Stop` | `message.assistant` (optional), `turn.ended` (`cause: completed`) | Uses the last `assistant_text` block if present, else Claude's `last_assistant_message`. Resolves a pending permission (deny) first |
+| `Stop` | `message.assistant` (`final: true`, if there's text), `turn.ended` (`cause: completed`) | Text is the last `assistant_text` block (earlier blocks from that read are dropped), else Claude's `last_assistant_message`; it is also `last_assistant_text`. Resolves a pending permission (deny) first |
 | `StopFailure` | `turn.ended` (`cause: error`) | The turn ended on an API error. `error` from `payload.error` (e.g. `rate_limit`), `last_assistant_text` from `payload.last_assistant_message`. Resolves a pending permission (deny) first |
-| `SubagentStop` | `subagent.finished` | Uses session id as fallback `subagent_id` |
+| `SubagentStop` | `subagent.finished` | `subagent_id` is the session id |
 | `PreCompact` | `context.compacting` | Optional trigger from `payload.trigger` (`auto`/`manual`) |
 | `Notification` | `notification` | Claude's "Claude needs your permission to use …" arrives here about 6 s into a waiting prompt. `Claude is waiting for your input` is dropped |
 | any other hook | `unknown` | Default fallback |
 
 Claude has no hook for the user's answer to a permission prompt, so
 `permission.resolved` is inferred: the same tool's `PostToolUse` or
-`PostToolUseFailure` means it ran (allow); `PermissionDenied`, or the turn
-or session ending first, means it didn't (deny). Matching on the tool name
-keeps parallel tool calls in one batch from resolving each other. The
+`PostToolUseFailure` means it ran (allow); `PermissionDenied`, a new
+`PermissionRequest`, or the turn or session ending first, means it didn't
+(deny). Matching on the tool name keeps parallel tool calls in one batch
+from resolving each other. The resolution's `scope` is `unknown`. The
 pending state is in memory in the adapter, so a bridge restart forgets it.
 
-#### Claude activities
-
-`PreToolUse`/`PostToolUse` use `classifyTool('claude', tool_name)`:
-
-| Claude tool | Activity kind |
-|---|---|
-| `Read` | `file.read` |
-| `Write`, `Edit`, `MultiEdit` | `file.write` |
-| `Bash` | `shell.exec` |
-| `BashOutput`, `KillShell`, `KillBash` | `shell.background` |
-| `Grep` | `search.code` |
-| `Glob` | `search.files` |
-| `WebFetch` | `web.fetch` |
-| `WebSearch` | `web.search` |
-| `TodoWrite` | `todo.write` |
-| `Task` | `subagent.spawn` |
-| `NotebookEdit` | `notebook.edit` |
-| `ExitPlanMode` | `plan.exit` |
-| `mcp__*` | `mcp.call` |
-| anything else | `tool.unknown` |
+There is no `subagent.started` for Claude: the tool call that starts a
+subagent is an ordinary activity (`Task` → `subagent.spawn`).
 
 ### Codex
 
@@ -70,69 +68,45 @@ pending state is in memory in the adapter, so a bridge restart forgets it.
 |---|---|---|
 | `SessionStart` | `session.started` | `cause` from `payload.source` |
 | `UserPromptSubmit` | `turn.started`, `message.user` | Prompt from `payload.prompt` |
-| `PreToolUse` | `activity.started` | Activity from tool fields |
-| `PostToolUse` | `activity.failed` OR `activity.finished` (+ optional `todo.updated`) | If `error`/`error_message` is present => `activity.failed`; else `activity.finished`; `TodoWrite` also emits `todo.updated` |
-| `PermissionRequest` | `permission.requested` | Requires `request_id`; optional activity+description |
-| `Stop` | `message.assistant` (optional), `turn.ended` | Uses `payload.last_assistant_message` |
+| `PreToolUse` | `activity.started` | Activity from `tool_name`, `tool_input`, `tool_use_id` |
+| `PostToolUse` | `activity.failed` OR `activity.finished` (+ optional `todo.updated`) | If `error`/`error_message` is present => `activity.failed` (`failure_kind: error`); else `activity.finished`; `TodoWrite` also emits `todo.updated` |
+| `PermissionRequest` | `permission.requested` | Needs `request_id` (else `unknown`); optional activity and `description` |
+| `Stop` | `message.assistant` (if there's text), `turn.ended` (`cause: completed`) | Text from `payload.last_assistant_message` |
 | any other hook | `unknown` | Default fallback |
 
-#### Codex activities
-
-`PreToolUse`/`PostToolUse` use `classifyTool('codex', tool_name)`:
-
-| Codex tool | Activity kind |
-|---|---|
-| `Bash`, `Shell` | `shell.exec` |
-| `apply_patch`, `ApplyPatch` | `file.write` |
-| `Subagent` | `subagent.spawn` |
-| `EditNotebook` | `notebook.edit` |
-| `GenerateImage` | `image.generate` |
-| `TodoWrite` | `todo.write` |
-| `mcp__*` | `mcp.call` |
-| anything else | `tool.unknown` |
+Codex events have no `turn_id`, and nothing produces `session.ended` or
+`permission.resolved`.
 
 ### Cursor
+
+The session id is `conversation_id` (or `session_id`); `generation_id`
+becomes `turn_id` on prompt, response, thought, stop and tool events.
 
 | Cursor hook | Generic event(s) emitted | Notes |
 |---|---|---|
 | `sessionStart` | `session.started` | Cause fixed to `startup` |
 | `sessionEnd` | `session.ended` | Cause currently `unknown` |
 | `beforeSubmitPrompt` | `turn.started`, `message.user` | Prompt from `payload.prompt` |
-| `afterAgentResponse` | `message.assistant` | `final: true` |
+| `afterAgentResponse` | `message.assistant` | `final: true`; text from `text`/`response`/`content` |
 | `afterAgentThought` | `thinking` | Text from `text`/`thought`/`content` |
-| `preToolUse` | `activity.started` OR `agent.question` OR nothing | `ask_question` => `agent.question`; `fetch_rules` dropped; otherwise `activity.started` |
-| `postToolUse` | `activity.finished` or nothing | `fetch_rules`/`ask_question` dropped |
-| `postToolUseFailure` | `activity.failed` or nothing | `fetch_rules`/`ask_question` dropped |
+| `preToolUse` | `activity.started` OR `agent.question` OR nothing | `ask_question` => `agent.question` (text from the input's `question`/`prompt`/`text`, options from `options`/`suggestions`); `fetch_rules` dropped; otherwise `activity.started` |
+| `postToolUse` | `activity.finished` or nothing | `duration_ms` from `payload.duration`; `content_length` from the `tool_output` JSON. `fetch_rules`/`ask_question` dropped |
+| `postToolUseFailure` | `activity.failed` or nothing | `error_message` from `error`/`error_message`/`message`, `failure_kind: error`. `fetch_rules`/`ask_question` dropped |
 | `stop` | `turn.ended` | Cause `completed` |
-| `subagentStart` | `subagent.started` | Includes id/type/task if available |
+| `subagentStart` | `subagent.started` | `subagent_id`, `subagent_type`, `task` (or `prompt`) if present |
 | `subagentStop` | `subagent.finished` | Cause `completed` |
-| `preCompact` | `context.compacting` | No trigger currently mapped |
-| `beforeShellExecution`, `afterShellExecution` | none | Hint-only for future activity summary enrichment |
-| `beforeMCPExecution`, `afterMCPExecution` | none | Hint-only for summary enrichment |
-| `beforeReadFile`, `beforeTabFileRead` | none | Hint-only for summary enrichment |
-| `afterFileEdit`, `afterTabFileEdit` | none | Hint-only for summary enrichment |
+| `preCompact` | `context.compacting` | No trigger mapped |
+| `beforeShellExecution`, `afterShellExecution` | none | Summary hint: `command` |
+| `beforeMCPExecution`, `afterMCPExecution` | none | Summary hint: `server_url`/`url` |
+| `beforeReadFile`, `afterFileEdit` | none | Summary hint: `file_path`/`path` |
+| `beforeTabFileRead`, `afterTabFileEdit` | none | Summary hint, as above. These fire for Tab completions, not the agent |
 | any other hook | `unknown` | Default fallback |
 
-#### Cursor activities
-
-`preToolUse`/`postToolUse`/`postToolUseFailure` use `classifyTool('cursor', tool_name)` when not intercepted:
-
-| Cursor tool | Activity kind |
-|---|---|
-| `read_file` | `file.read` |
-| `edit_file` | `file.write` |
-| `run_terminal_cmd` | `shell.exec` |
-| `grep_search`, `semantic_search` | `search.code` |
-| `search_files` | `search.files` |
-| `web_search` | `web.search` |
-| `browser` | `web.fetch` |
-| `image_generation` | `image.generate` |
-| `mcp__*` | `mcp.call` |
-| anything else | `tool.unknown` |
-
-Special-cased tools:
-- `ask_question`: emits `agent.question` (not activity events)
-- `fetch_rules`: dropped
+The narrow hooks fire alongside `preToolUse`/`postToolUse` with more
+detail (the raw shell command, the MCP server). The bridge never makes
+activities from them: it keeps the hint by `tool_use_id` for five minutes,
+and a `preToolUse` with that id uses it when the summary builder finds
+nothing in the tool's input.
 
 ### OpenCode
 
@@ -142,82 +116,93 @@ Special-cased tools:
 | `session.deleted` | `session.ended` | Cause currently `unknown` |
 | `session.idle` | `turn.ended` | Cause `completed`; also clears internal turn-tracking state |
 | `session.compacted` | `context.compacting` | |
-| `tool.execute.before` | `activity.started` | |
+| `tool.execute.before` | `activity.started` | Tool from `tool`/`tool_name`/`name`, input from `input`/`tool_input`, id from `callID`/`tool_use_id`/`id` |
 | `tool.execute.after` | `activity.failed` OR `activity.finished` (+ optional `todo.updated`) | Error => failed; `tool=todo` may also emit `todo.updated` |
 | `todo.updated` | `todo.updated` | Uses `payload.todos` or `payload.items` |
-| `permission.asked` | `permission.requested` | Requires `permissionID`/`id`; optional activity/description |
-| `permission.replied` | `permission.resolved` | `response` `once`/`always` => allow; otherwise deny |
-| `message.updated`, `message.part.updated` | `thinking` OR user turn/message OR assistant message | `partType/type=thinking` => `thinking`; user role may emit `turn.started` + `message.user`; assistant role => `message.assistant` |
+| `permission.asked` | `permission.requested` | Requires `permissionID`/`id`; optional activity, `description` from `title` |
+| `permission.replied` | `permission.resolved` | `response` `once`/`always` => allow (with that scope); otherwise deny |
+| `message.updated`, `message.part.updated` | `thinking` OR user turn/message OR assistant message | `partType`/`type` = `thinking` => `thinking`; role (`role` or `message.role`) `user` => `turn.started` + `message.user` on the first user message of a turn, `message.user` after; `assistant` => `message.assistant` (`final: true`); otherwise nothing |
 | any other hook | `unknown` | Default fallback |
 
-#### OpenCode activities
+The OpenCode plugin in this repo
+([`opencode-bridge-plugin.js`](../../sultana-app/common/bridge/forwarders/opencode-bridge-plugin.js))
+forwards only `session.created`, `session.deleted`, `session.idle`,
+`tool.execute.before`, `tool.execute.after`, `permission.asked`,
+`permission.replied`, and `message.updated` for user messages (once per
+message id). So from OpenCode there is currently no `message.assistant`,
+`thinking`, `context.compacting` or standalone `todo.updated`, though the
+adapter handles them.
 
-`tool.execute.before`/`tool.execute.after` use `classifyTool('opencode', tool)`:
+## Tools → activity kind
 
-| OpenCode tool | Activity kind |
-|---|---|
-| `read` | `file.read` |
-| `write`, `edit` | `file.write` |
-| `bash`, `shell` | `shell.exec` |
-| `grep` | `search.code` |
-| `glob` | `search.files` |
-| `webfetch` | `web.fetch` |
-| `websearch` | `web.search` |
-| `todo` | `todo.write` |
-| `mcp__*` | `mcp.call` |
-| anything else | `tool.unknown` |
+`activity.*` events classify the tool with `classifyTool(agent, tool)`. The
+match is case-sensitive, and any tool starting `mcp__` is `mcp.call` for
+every agent.
 
-## GENERIC -> SPECIFIC
+| Activity kind | Claude | Codex | Cursor | OpenCode |
+|---|---|---|---|---|
+| `file.read` | `Read` | - | `Read` | `read` |
+| `file.write` | `Write`, `Edit`, `MultiEdit` | `apply_patch`, `ApplyPatch` | `Write` | `write`, `edit` |
+| `file.delete` | - | - | `Delete` | - |
+| `shell.exec` | `Bash` | `Bash`, `Shell` | `Shell` | `bash`, `shell` |
+| `shell.background` | `BashOutput`, `KillShell`, `KillBash` | - | - | - |
+| `search.code` | `Grep` | - | `Grep`, `SemanticSearch` | `grep` |
+| `search.files` | `Glob` | - | `SearchFiles` | `glob` |
+| `web.fetch` | `WebFetch` | - | `Browser` | `webfetch` |
+| `web.search` | `WebSearch` | - | `WebSearch` | `websearch` |
+| `mcp.call` | `mcp__*` | `mcp__*` | `mcp__*` | `mcp__*` |
+| `todo.write` | `TodoWrite` | `TodoWrite` | - | `todo` |
+| `subagent.spawn` | `Task` | `Subagent` | `Task` | - |
+| `notebook.edit` | `NotebookEdit` | `EditNotebook` | - | - |
+| `image.generate` | - | `GenerateImage` | `ImageGeneration` | - |
+| `plan.exit` | `ExitPlanMode` | - | - | - |
+| `tool.unknown` | anything else | anything else | anything else | anything else |
 
-### Generic event mapping table
+Cursor's `ask_question` and `fetch_rules` never become activities (see
+[Cursor](#cursor)).
+
+`ActivityRef.summary` comes from
+[`activity-summary.ts`](../../sultana-app/common/bridge/src/activity-summary.ts),
+keyed by tool name: the basename of the file for file tools
+(`file_path`, `notebook_path`, `path`, `target_file`), the `command` for
+shells, the `pattern` or `query` for searches, the URL's host for fetches,
+the `query` for web searches, the subagent type or description for
+`Task`/`Subagent`, "N items" for todo tools, the prompt for image tools,
+and the tool name without `mcp__` for MCP tools. Anything else has an empty
+summary.
+
+Known gaps:
+
+- Claude Code's `Agent` tool (how it starts subagents) and its
+  `TaskCreate`/`TaskUpdate` tools aren't in the table yet, so they arrive
+  as `tool.unknown`.
+- Cursor's `Delete`, `SemanticSearch`, `SearchFiles`, `Browser` and
+  `ImageGeneration` have no summary rule, so their summary is empty unless
+  a narrow hook left a hint.
+
+## Generic → specific
 
 | Generic event | Claude | Codex | Cursor | OpenCode |
 |---|---|---|---|---|
 | `session.started` | `SessionStart` | `SessionStart` | `sessionStart` | `session.created` |
 | `session.ended` | `SessionEnd` | - | `sessionEnd` | `session.deleted` |
-| `turn.started` | `UserPromptSubmit` | `UserPromptSubmit` | `beforeSubmitPrompt` | `message.updated`/`message.part.updated` (role=user, first in turn) |
-| `turn.ended` | `Stop` | `Stop` | `stop` | `session.idle` |
-| `message.user` | `UserPromptSubmit` | `UserPromptSubmit` | `beforeSubmitPrompt` | `message.updated`/`message.part.updated` (role=user) |
-| `message.assistant` | `Stop` (if `assistant_text` present) | `Stop` (if `last_assistant_message` present) | `afterAgentResponse` | `message.updated`/`message.part.updated` (role=assistant) |
-| `thinking` | - | - | `afterAgentThought` | `message.updated`/`message.part.updated` (`type`/`partType`=`thinking`) |
-| `activity.started` | `PreToolUse` | `PreToolUse` | `preToolUse` (excluding `ask_question`/`fetch_rules`) | `tool.execute.before` |
-| `activity.finished` | `PostToolUse` | `PostToolUse` (no error) | `postToolUse` (excluding `ask_question`/`fetch_rules`) | `tool.execute.after` (no error) |
-| `activity.failed` | - | `PostToolUse` (with `error`/`error_message`) | `postToolUseFailure` | `tool.execute.after` (with `error`/`error_message`) |
-| `permission.requested` | `Notification` (parsed token) | `PermissionRequest` | - | `permission.asked` |
-| `permission.resolved` | - | - | - | `permission.replied` |
-| `todo.updated` | `PostToolUse` when `tool_name=TodoWrite` | `PostToolUse` when `tool_name=TodoWrite` | - | `tool.execute.after` when `tool=todo`; also `todo.updated` |
+| `turn.started` | `UserPromptSubmit` | `UserPromptSubmit` | `beforeSubmitPrompt` | `message.updated`/`message.part.updated` (role `user`, first in turn) |
+| `turn.ended` | `Stop` (`completed`); `StopFailure` (`error`) | `Stop` | `stop` | `session.idle` |
+| `message.user` | `UserPromptSubmit` | `UserPromptSubmit` | `beforeSubmitPrompt` | `message.updated`/`message.part.updated` (role `user`) |
+| `message.assistant` | `Stop` (last transcript text, else `last_assistant_message`) | `Stop` (if `last_assistant_message`) | `afterAgentResponse` | `message.updated`/`message.part.updated` (role `assistant`) † |
+| `thinking` | transcript text attached to `PostToolUse` | - | `afterAgentThought` | `message.updated`/`message.part.updated` (`type`/`partType` `thinking`) † |
+| `activity.started` | `PreToolUse` | `PreToolUse` | `preToolUse` (except `ask_question`/`fetch_rules`) | `tool.execute.before` |
+| `activity.finished` | `PostToolUse` | `PostToolUse` (no error) | `postToolUse` (except `ask_question`/`fetch_rules`) | `tool.execute.after` (no error) |
+| `activity.failed` | `PostToolUseFailure`; `PermissionDenied` | `PostToolUse` (with `error`/`error_message`) | `postToolUseFailure` | `tool.execute.after` (with `error`/`error_message`) |
+| `permission.requested` | `PermissionRequest` | `PermissionRequest` | - | `permission.asked` |
+| `permission.resolved` | inferred (see [Claude](#claude)) | - | - | `permission.replied` |
+| `todo.updated` | `PostToolUse` when `tool_name=TodoWrite` | `PostToolUse` when `tool_name=TodoWrite` | - | `tool.execute.after` when `tool=todo`; `todo.updated` † |
 | `subagent.started` | - | - | `subagentStart` | - |
 | `subagent.finished` | `SubagentStop` | - | `subagentStop` | - |
 | `agent.question` | - | - | `preToolUse` with `tool_name=ask_question` | - |
-| `context.compacting` | `PreCompact` | - | `preCompact` | `session.compacted` |
+| `context.compacting` | `PreCompact` | - | `preCompact` | `session.compacted` † |
 | `notification` | `Notification` | - | - | - |
 | `unknown` | any unmapped hook | any unmapped hook | any unmapped hook | any unmapped hook |
 
-### Known activities (tool -> activity kind)
-
-This is the canonical per-adapter classification from `activity-classify.ts`.
-
-| Activity kind | Claude tools | Codex tools | Cursor tools | OpenCode tools |
-|---|---|---|---|---|
-| `file.read` | `Read` | - | `read_file` | `read` |
-| `file.write` | `Write`, `Edit`, `MultiEdit` | `apply_patch`, `ApplyPatch` | `edit_file` | `write`, `edit` |
-| `file.delete` | - | - | - | - |
-| `shell.exec` | `Bash` | `Bash`, `Shell` | `run_terminal_cmd` | `bash`, `shell` |
-| `shell.background` | `BashOutput`, `KillShell`, `KillBash` | - | - | - |
-| `search.code` | `Grep` | - | `grep_search`, `semantic_search` | `grep` |
-| `search.files` | `Glob` | - | `search_files` | `glob` |
-| `web.fetch` | `WebFetch` | - | `browser` | `webfetch` |
-| `web.search` | `WebSearch` | - | `web_search` | `websearch` |
-| `mcp.call` | any `mcp__*` | any `mcp__*` | any `mcp__*` | any `mcp__*` |
-| `todo.write` | `TodoWrite` | `TodoWrite` | - | `todo` |
-| `subagent.spawn` | `Task` | `Subagent` | - | - |
-| `notebook.edit` | `NotebookEdit` | `EditNotebook` | - | - |
-| `image.generate` | - | `GenerateImage` | `image_generation` | - |
-| `plan.exit` | `ExitPlanMode` | - | - | - |
-| `tool.unknown` | any unlisted tool | any unlisted tool | any unlisted tool | any unlisted tool |
-
-Notes:
-- Cursor also has non-activity tool hooks:
-  - `ask_question` -> `agent.question`
-  - `fetch_rules` -> dropped
-- Activity summary hint hooks in Cursor (`before*`/`after*` shell/MCP/file variants) do not emit generic events directly.
+† The adapter handles it, but this repo's OpenCode plugin doesn't forward
+that hook.

@@ -8,52 +8,65 @@ two ways:
 - The **expression** displayed on the face is verb-derived if a verb is
   active, otherwise emotion-derived (`SceneContextFill`).
 - **Arm motion** uses the same effective `FaceParams` row as the face:
-  `tickEffectiveParams` smooths the base row, applies verb timeline overrides
-  (including `arm_*` fields), then `MotionBehaviors` drives the servo from
-  `arm_min_deg`, `arm_max_deg`, `arm_period_ms`, `arm_interval_ms`.
+  `tickEffectiveParams` smooths the emotion blend, applies verb timeline
+  overrides (including `arm_*` fields), then `MotionBehaviors` drives the
+  arm from `arm_min_deg`, `arm_max_deg`, `arm_period_ms`, `arm_interval_ms`.
 
 Source files:
 
 - `src/behaviour/VerbSystem.{h,cpp}` — the state machine.
+- `src/face/VerbEnum.generated.h` — the `Verb` enum, the verb →
+  expression map and the verb slugs.
 - `src/face/VerbTimeline.{h,cpp}` — sample keyframed verb timelines for
   the active verb.
-- Verb-related data lives in `src/face/FACE_CONFIG_DATA.h`.
+- Verb timeline data lives in `src/face/FACE_CONFIG_DATA.h`.
+
+The exact rules (which events set which verb, overlay timing, linger and
+strain) are in [`EVENT_RULES.md`](EVENT_RULES.md#verb-rules).
 
 ## Verb enum
 
+`VerbEnum.generated.h` is written by the face editor's Save, system verbs
+first, then any verbs added in the editor's Verbs tab:
+
 ```cpp
 enum class Verb : uint8_t {
-    None,
-    Sleeping,
-    Thinking,
-    Reading,
-    Writing,
-    Executing,
-    Straining,
-    Waking,
-    AttractingAttention,
+  None = 0,
+  Thinking,
+  Reading,
+  Writing,
+  Executing,
+  Straining,
+  Sleeping,
+  Waking,
+  AttractingAttention,
+  Celebrating,
+  Count
 };
 ```
 
-`None` means "no verb in flight" (the face will fall back to the
-emotion-derived expression). `Sleeping` is the boot state and follows
-`session.ended`; there is no idle timeout into it.
-`Thinking` is the default "alive but idle" state once a session has
-started. `Waking` and `AttractingAttention` are **transient** verbs:
-`setVerb(Waking)` routes to `fireOverlay()` (default 1.5 s). Face
-geometry for every verb — including these — lives in `kVerbTimelines`
+`None` means no verb: the face shows the emotion-derived expression.
+`Sleeping` is the boot state and follows `session.ended`; there is no
+idle timeout into it. `Thinking` is the "alive, between tools" state during
+a turn. `Waking`, `AttractingAttention` and `Celebrating` are what
+`EventRouter` plays as overlays with `fireOverlay()`. Nothing makes a verb
+an overlay except how it's started: `setVerb(Waking)` simply makes Waking
+the current verb. Face geometry for every verb lives in `kVerbTimelines`
 keyframes, not `kBaseTargets`.
 
-Each verb maps 1:1 to a `Verb*` expression (`VerbThinking`, `VerbWaking`,
-…). The `Verb` enum is the behavioural layer; `Expression` is the
-rendering layer.
+Each verb maps 1:1 to a `Verb*` expression through `kVerbToExpression`
+(`VerbThinking`, `VerbCelebrating`, …); `None` maps to `Neutral`, though
+`SceneContextFill` uses the emotion's expression when no verb is active.
+The `Verb` enum is the behavioural layer; `Expression` is the rendering
+layer. The slugs (`thinking`, `attracting_attention`, …) are what raw
+commands use; `parseVerb` matches them case-insensitively.
 
 ## Layered state
 
 ```
 base       ── current long-running verb (Sleeping / Thinking / …)
 linger     ── optional hold-window after armLinger() before decay
-transient  ── Waking / AttractingAttention via fireOverlay()
+transient  ── an overlay (Waking / AttractingAttention / Celebrating) via fireOverlay()
 ```
 
 `current()` returns the base verb (unchanged during a transient).
@@ -63,23 +76,27 @@ then the post verb. The `EventRouter` sets verbs; renderers read
 
 ### Linger
 
-When an activity finishes, the router calls `armLinger(ms)` (typically
-1 s). The verb stays at its current value until that window elapses,
-then auto-decays to `Thinking`. This prevents the verb from strobing
+When an activity finishes, the router calls `armLinger(1000)`. The verb
+stays at its current value until that window elapses, then decays to
+`Thinking` (unless it is None or Sleeping). This prevents the verb from strobing
 between `Reading`, `Writing`, and `Thinking` during a burst of
 back-to-back tools. Any new `setVerb(...)` call clears the linger.
 
 ### Transient overlays (`fireOverlay`)
 
 `fireOverlay(verb, durationMs)` plays a transient verb for `durationMs`
-total (default **1500 ms**). The verb timeline cross-fade is **500 ms**,
-so the hold at full strength is `durationMs − 1000 ms` (500 ms in/out).
+total (`EventRouter` uses 1.5 s for Waking and AttractingAttention, 3 s
+for Celebrating). The verb timeline cross-fade is **500 ms**, so the hold
+at full strength is `durationMs − 1000 ms` (500 ms in, 500 ms out).
 During the last 500 ms, `effective()` switches to the post verb so the
 face can blend out.
 
-- One-arg form: post verb = `current()` at fire time (restore).
-- Two-arg form: explicit post verb when the transient ends (e.g.
+- Without a post verb: the post verb is `current()` at fire time, so the
+  overlay returns to what was there (AttractingAttention).
+- With a post verb: that verb follows the overlay (e.g.
   `session.started` → Waking 1.5 s → `None`).
+
+The duration is raised to at least 501 ms so the blend-out fits.
 
 If a second `fireOverlay()` fires mid-flight, the new transient **replaces**
 the old one immediately; the previous post target is discarded.
@@ -99,7 +116,7 @@ namespace VerbSystem {
     void begin();
     void tick();
 
-    void setVerb(Verb v);              // overlay verbs route to fireOverlay
+    void setVerb(Verb v);              // any verb, overlays included; None → clearVerb
     void clearVerb();                  // → None
     void armLinger(uint32_t ms);
 
@@ -111,31 +128,23 @@ namespace VerbSystem {
     bool     overlayActive();
     uint32_t enteredAtMs();
     uint32_t timeInCurrentMs();
+    uint32_t timeInEffectiveMs();      // the verb timeline's playhead
+    uint32_t effectiveEnteredAtMs();
     DebugState debugState();
+
+    const char* verbName(Verb v);      // slug
+    bool parseVerb(const char* text, Verb* outVerb);
 }
 ```
 
 ## How EventRouter drives the verb system
 
-| Bridge event                   | Action                                                                |
-|--------------------------------|-----------------------------------------------------------------------|
-| `session.started`              | Fire `Waking` overlay (1.5 s, post→`None`); set `V`, `A` to `+0.6`    |
-| `session.ended`                | `setVerb(Sleeping)`                                                   |
-| `turn.started`                 | If `Sleeping`, fire `Waking` first then `Thinking`. Else `Thinking`.  |
-| `turn.ended` (`completed` or no cause) | Fire `Celebrating` overlay (3 s, post→`None`); impulse `+0.7 V, +0.9 A` |
-| `turn.ended` (`error`)         | `clearVerb()`; impulse `-0.3 V`                                       |
-| `turn.ended` (`aborted`)       | `clearVerb()`                                                         |
-| `activity.started` (shell.exec) | `setVerb(Executing)`                                                 |
-| `activity.started` (file.write / file.delete / notebook.edit)        | `setVerb(Writing)` |
-| `activity.started` (anything else, including shell.background)       | `setVerb(Reading)` |
-| `activity.finished` / `failed` | `armLinger(1000)`                                                     |
-| `notification` ("Claude needs ...") | Fire `AttractingAttention` overlay (1.5 s), returning to the current verb |
-| pending permission (polled)    | Hold emotion driver `PendingPermission` at `v = -0.6` while `AgentState.pending_permission` is set |
-| bridge disconnect              | `clearVerb()` unless `Sleeping`                                       |
-
-Nothing is protected or queued: a `setVerb` cuts an overlay off at once
-(the 500 ms cross-fade still smooths the face), and setting the current
-verb again restarts its time.
+`EventRouter` is the only caller during normal running: agent events set
+verbs, fire overlays and arm the linger, and a bridge disconnect clears
+the verb. The full table, with timings, is in
+[`EVENT_RULES.md`](EVENT_RULES.md#events). Raw `startVerb`, `clearVerb`
+and `setOverlay` commands from the bridge call the same functions (see
+[`BRIDGE_AND_EVENTS.md`](BRIDGE_AND_EVENTS.md#raw-commands)).
 
 ## Verb cross-fade
 
@@ -173,33 +182,23 @@ needed.
 
 ### Modification-pass cross-fade
 
-Several per-frame outputs in `FrameController` are keyed by the active
-expression and would otherwise snap on a verb change:
+A few per-frame outputs in `FrameController` are keyed by the active
+expression rather than carried in `FaceParams`:
 
-- **Body bob amplitude** (`bodyBobAmpFor` is a pure function of the
-  effective expression / context).
-- **Gaze offset** — idle patterns (IdleRandom / Orbit / ScanX) only run
-  when the effective expression is **not** on a verb timeline; during
-  verbs the live gaze is `(0, 0)` so geometry comes from the timeline.
+- **Gaze offset.** Idle patterns (IdleRandom, Orbit, ScanX) run only when
+  the effective expression has no verb timeline, so only for emotions;
+  during a verb the live gaze is `(0, 0)` and the eyes move through the
+  timeline. At each expression change the last rendered offset is
+  snapshotted and lerped toward the new live value over the same 500 ms,
+  using `Face::verbTransitionT(now)`, so gaze never snaps.
+- **Body bob amplitude** comes from the new expression's idle row at
+  once; it isn't cross-faded. (`FrameController` captures a snapshot for
+  it but doesn't use it.)
+- **Blink.** An expression change drops any blink in progress and
+  schedules the next from the new row.
 
-Body bob amplitude is cross-faded over the same 500 ms window using
-`Face::verbTransitionT(now)`. Gaze uses the same fade: at the verb edge
-the last rendered offset is snapshotted, then lerped toward the new
-live value (verb → emotion can ramp out of a frozen offset smoothly).
-The integrated body-bob phase keeps running so the oscillation is
-continuous across the fade.
-
-Two pieces are intentionally **not** cross-faded:
-
-- **Servo arm motion** lives in `MotionBehaviors` / `Motion`, which
-  already eases the physical servo via `playJog` and the emotion-arm
-  sine integrator. Adding a face-side cross-fade would fight the
-  servo's own slew. The simulator approximates the arm visually so it
-  *does* cross-fade there for parity.
-- **Blink close/open durations** read per-expression config but are
-  only consulted at blink schedule time; an in-flight blink completes
-  on its existing schedule, and the next is scheduled with the new
-  expression's period. No mid-blink jump occurs.
+The arm needs no fade of its own: its range and timing are `FaceParams`
+fields, so they cross-fade with the rest of the row.
 
 ### Public API
 
@@ -216,15 +215,16 @@ namespace Face {
 
     void resetVerbTransition();
     float verbTransitionT(uint32_t nowMs);   // 0..1 over the active fade
+    bool expressionUsesVerbTimeline(Expression e);
 }
 ```
 
-`sampleEffectiveVerb` is the per-frame entry point used by
-`FrameController`. It is the **only** path that should sample the verb
-timeline once a frame loop is running — calling `sampleVerbTimeline`
-directly bypasses the cross-fade. Pass any non-verb `Expression` (an
-emotion, an overlay, or `Expression::Count`) as `currentVerbExpression`
-to ramp the verb out toward an empty sample.
+`sampleEffectiveVerb` is the per-loop entry point, called from
+`tickEffectiveParams` (`face/FrameEffective.cpp`). It is the **only**
+path that should sample the verb timeline once the loop is running;
+calling `sampleVerbTimeline` directly bypasses the cross-fade. Passing an
+expression with no timeline (an emotion, or `Expression::Count`) as
+`currentVerbExpression` ramps the verb out toward an empty sample.
 
 ## Verb timeline (face geometry overrides)
 
@@ -234,7 +234,7 @@ rows** in `FACE_CONFIG_DATA.h`: a `loop_duration_ms`, a small list of
 **keyframes**, and per-keyframe **sparse overrides**
 (`KeyframeOverride`: field index, `targetValue`, `strength`). The
 sampler expands overrides into `hasField[28]` / `fieldVals[28]`, and
-`FrameController` calls `combineEmotionVerbFace()` to merge with the
+`tickEffectiveParams` calls `combineEmotionVerbFace()` to merge with the
 smoothed emotion preset (see [`FRAME_CONTROLLER.md`](FRAME_CONTROLLER.md)).
 
 ```cpp
@@ -258,11 +258,13 @@ struct VerbTimeline {
 };
 ```
 
-All eight verb expressions have a row in `kVerbTimelines[]` (including
-`VerbWaking` and `VerbAttractingAttention`). Shipped data uses **one
-keyframe at `time_ms == 0`** for transient verbs; multi-keyframe curves
-are supported by the sampler. Verb `kBaseTargets` rows are empty —
-geometry comes only from timelines.
+All nine verb expressions have a row in `kVerbTimelines[]`, up to 16
+keyframes each with up to 32 overrides per keyframe. Some verbs loop
+through several keyframes (Thinking, Reading and Celebrating at the time
+of writing); the rest hold one keyframe at `time_ms == 0`. Verb
+`kBaseTargets` rows are empty (`FACE_ROW_EMPTY`): geometry and arm come
+only from the timelines. Timelines are edited in the face editor's Verbs
+tab.
 
 The sampling function is:
 
@@ -295,24 +297,18 @@ only → decay strength toward 0 as `u → 1`; `to` only → ramp strength up
 from 0). Fields absent from both cumulative endpoints stay off
 (`hasField == false`).
 
-## Verb → Expression → mood ring color
+## Verb colours
 
-`SceneContextFill` maps each verb to its `Expression` and an accent
-`NamedColor`:
+Verbs have no palette colour of their own. The mood ring is the effective
+row's `ring_r/g/b`, so a verb changes it only through `ring_*` overrides in
+its timeline, combined with the emotion's ring like any other field. The
+activity dots use the same smoothed ring colour.
 
-| Verb              | Expression         | Accent NamedColor |
-|-------------------|--------------------|-------------------|
-| Sleeping          | VerbSleeping       | Sleeping          |
-| Thinking          | VerbThinking       | Thinking          |
-| Reading           | VerbReading        | Reading           |
-| Writing           | VerbWriting        | Writing           |
-| Executing         | VerbExecuting      | Executing         |
-| Straining         | VerbStraining      | Straining         |
-| Waking            | VerbWaking           | Excited           |
-| AttractingAttention | VerbAttractingAttention | Attention    |
-| None              | (emotion-derived)  | (emotion-derived) |
+`SceneContextFill` also fills an accent colour: with a verb active it is
+the verb's `kBaseTargets` row's `ring_*`, which is (0, 0, 0) because those
+rows are empty; with no verb it is the blended emotion ring. Only the
+debug screen's "DEBUG MODE" header uses it.
 
-The accent colour is the source of the activity-dot tint and the
-accent palette entry. The mood ring colour comes from the
-`ring_r/g/b` values in the verb's timeline overrides, blended with
-the emotion ring via the same combine as any other field.
+The `Settings::NamedColor` slots named after verbs (`Thinking`, `Reading`,
+…) are leftovers: nothing draws with them (see
+[`CONFIG_AND_HAL.md`](CONFIG_AND_HAL.md#settings)).

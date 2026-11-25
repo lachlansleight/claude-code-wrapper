@@ -1,88 +1,92 @@
 # Documentation
 
-Index for the docs in this repo. Top-level
-[`README.md`](../README.md) covers project overview, install, and
-quickstart; the rest lives here.
+Every doc in the repo, by what you're trying to do. The top-level
+[`README.md`](../README.md) explains what Sultana is and maps the folders.
 
-## Start here
+## Using Sultana
 
-- [**AGENT_TO_ROBOT_PIPELINE.md**](AGENT_TO_ROBOT_PIPELINE.md) — end-to-end
-  tour: a hook fires inside Claude Code → the servo moves and the face
-  changes. Read this first if you want one mental model of the whole
-  system.
+- [INSTALL.md](INSTALL.md): installing the Mac app from a release (the page
+  to send people to).
+- [getting-started/CLAUDE_CODE.md](getting-started/CLAUDE_CODE.md): hooking
+  up Claude Code with the `sultana` plugin, including a bridge on another
+  machine.
+- [../sultana-app/common/claude-plugin/README.md](../sultana-app/common/claude-plugin/README.md):
+  the plugin itself.
 
-## Bridge
+## Other agents
 
-- [bridge/OBJECT_INTERFACE.md](bridge/OBJECT_INTERFACE.md) — canonical
-  `AgentEvent` vocabulary the bridge emits over WebSocket.
-- [bridge/CONTROL.md](bridge/CONTROL.md) — how to control the robot via
-  semantic `agent_event` and raw verb/emotion commands (WS + HTTP).
-- [bridge/HOOK_MAPPING.md](bridge/HOOK_MAPPING.md) — per-agent hook →
-  generic event translation tables.
-- [bridge/CURL_RECIPES.md](bridge/CURL_RECIPES.md) — curl recipes for
-  the HTTP API.
+- [getting-started/CODEX.md](getting-started/CODEX.md),
+  [getting-started/CURSOR.md](getting-started/CURSOR.md),
+  [getting-started/OPENCODE.md](getting-started/OPENCODE.md): hooking up
+  each agent. With the Sultana app running they need no token.
+- [../sultana-app/common/bridge/forwarders/README.md](../sultana-app/common/bridge/forwarders/README.md):
+  the forwarder scripts they use.
 
-## Getting started (per agent)
+## The bridge
 
-- [getting-started/CLAUDE_CODE.md](getting-started/CLAUDE_CODE.md)
-- [getting-started/CODEX.md](getting-started/CODEX.md)
-- [getting-started/CURSOR.md](getting-started/CURSOR.md)
-- [getting-started/OPENCODE.md](getting-started/OPENCODE.md)
+- [../sultana-app/common/bridge/README.md](../sultana-app/common/bridge/README.md):
+  running the bridge, its options, and the full HTTP and WebSocket API.
+- [AGENT_TO_ROBOT_PIPELINE.md](AGENT_TO_ROBOT_PIPELINE.md): end-to-end tour,
+  from a hook firing in Claude Code to the face changing. Read this first
+  for one mental model of the whole system.
+- [bridge/OBJECT_INTERFACE.md](bridge/OBJECT_INTERFACE.md): the `AgentEvent`
+  vocabulary the bridge broadcasts.
+- [bridge/HOOK_MAPPING.md](bridge/HOOK_MAPPING.md): how each agent's hooks
+  and tools map onto that vocabulary.
+- [bridge/CONTROL.md](bridge/CONTROL.md): driving the robot without an
+  agent: simulated agent events, and raw verb, emotion and device commands
+  over HTTP.
+- [bridge/CURL_RECIPES.md](bridge/CURL_RECIPES.md): curl examples for the
+  HTTP API.
 
-## Firmware (`robot/sultana-bot-v3/`)
+## Firmware
 
-- [firmware/OVERVIEW.md](firmware/OVERVIEW.md) — what the firmware does,
-  runtime flow, and module map.
-- [firmware/BEHAVIOUR.md](firmware/BEHAVIOUR.md) — `VerbSystem` +
-  `EmotionSystem`, precedence rules, and the raw command surface.
-- [firmware/DISPLAY_AND_FACE.md](firmware/DISPLAY_AND_FACE.md) — GC9A01
-  hardware notes, sprite framebuffer, `FaceParams`/`SceneContext`, face
-  modulators, text scene, effects overlays.
-- [firmware/EMOTION_BLEND.md](firmware/EMOTION_BLEND.md) — continuous
-  barycentric blend of emotion presets driven by (v, a); how to
-  regenerate the triangulation when `kEmotionPoints` changes.
-- [firmware/KBASETARGETS_WIRING.md](firmware/KBASETARGETS_WIRING.md) —
-  checklist for adding a `Face::Expression` / `kBaseTargets` row and
-  keeping emotion tables, blend, palette, motion, and simulator in sync.
+- [../robot/README.md](../robot/README.md): the two firmwares and the CAD,
+  and which is which.
+- [../robot/sultana-bot-v4/README.md](../robot/sultana-bot-v4/README.md) and
+  [../robot/sultana-bot-v3/README.md](../robot/sultana-bot-v3/README.md):
+  each robot's hardware, build and flashing.
+- [firmware/README.md](firmware/README.md): how the firmware works, in
+  reading order:
+  [OVERVIEW](firmware/OVERVIEW.md),
+  [EVENT_RULES](firmware/EVENT_RULES.md) (the exact event → verb and emotion
+  rules), [FRAME_CONTROLLER](firmware/FRAME_CONTROLLER.md),
+  [EMOTION_SYSTEM](firmware/EMOTION_SYSTEM.md),
+  [VERB_SYSTEM](firmware/VERB_SYSTEM.md),
+  [SCENE_AND_RENDERING](firmware/SCENE_AND_RENDERING.md),
+  [MOTION](firmware/MOTION.md),
+  [BRIDGE_AND_EVENTS](firmware/BRIDGE_AND_EVENTS.md),
+  [CONFIG_AND_HAL](firmware/CONFIG_AND_HAL.md).
+- [../robot/sultana-bot-v3/host/README.md](../robot/sultana-bot-v3/host/README.md):
+  SultanaCore, the firmware built for a desktop: its C API, the
+  `sultana-replay` CLI and the replay tests (`make test`). v4 has its own
+  [host build](../robot/sultana-bot-v4/host/README.md), which also simulates
+  the stepper.
 
-## Body (CAD)
+## The face editor
 
-- [../cad/README.md](../robot/cad/README.md) — parametric build123d model of the
-  body for the 1.85" Waveshare display and X27.168 arms: parameters, fit and
-  torque checks, parts, wiring, assembly.
+- [../face-editor/README.md](../face-editor/README.md): running it, its
+  tabs, saving the face data, and the Bridge control page.
+- [../face-editor/EDITOR_OUTPUT.md](../face-editor/EDITOR_OUTPUT.md): every
+  table in the face config and which ones the UI edits.
+- [../face-editor/src/app/_lib/face-engine/README.md](../face-editor/src/app/_lib/face-engine/README.md):
+  the TypeScript port of the firmware's face code.
 
-## Sultana as a self-contained plugin
+## The Mac app
 
-- [sultana/PLAN.md](sultana/PLAN.md) — the plan for shipping Sultana as a
-  Claude Code plugin plus app, with the bridge running inside the app and no
-  shell setup. Linux and Windows later.
-- [../sultana-app/common/claude-plugin/README.md](../sultana-app/common/claude-plugin/README.md) — the plugin:
-  Claude Code HTTP hooks to the bridge on this machine.
+- [../sultana-app/README.md](../sultana-app/README.md): what's in
+  `sultana-app/` and why it's split into `common/` and `macos/`.
+- [../sultana-app/macos/README.md](../sultana-app/macos/README.md): building,
+  settings, the built-in bridge, replay, releases, developer aids.
 
-## The Sultana app (Mac) and the host build
+## Hardware
 
-- [INSTALL.md](INSTALL.md) — installing the app from a release (the page to
-  send people to).
+- [../robot/cad/README.md](../robot/cad/README.md): the parametric build123d
+  model of the v4 body: parameters, fit and torque checks, parts, wiring,
+  assembly, and the assembly viewer.
 
-- [mac-app/README.md](mac-app/README.md) — goals and design brief for
-  the Sultana app, a macOS app that shows the robot's face, built by
-  compiling the firmware's behaviour and face C++ into the app.
-- [../sultana-bot-v3/host/README.md](../robot/sultana-bot-v3/host/README.md) — SultanaCore,
-  the firmware core built for a desktop: C API, the `sultana-replay` CLI,
-  recorded fixtures and golden-trace regression tests (`make test`).
-- [../sultana-dock/README.md](../sultana-app/macos/README.md) — the Sultana
-  app: building, settings, replay, developer aids, measured cost.
-- [mac-app/PLAN.md](mac-app/PLAN.md) — the finalised plan: architecture,
-  host build of the firmware (`robot/sultana-bot-v3/host/`), C API, app design,
-  phases, open decisions.
-- [mac-app/BRIDGE.md](mac-app/BRIDGE.md), [mac-app/ENGINE.md](mac-app/ENGINE.md),
-  [mac-app/MACOS.md](mac-app/MACOS.md) — reference material from the
-  discovery (bridge protocol, firmware behaviour semantics, AppKit notes).
+## Plans
 
-## Forward-looking ideas
-
-- [ideas/ART_COLLABORATION.md](ideas/ART_COLLABORATION.md) — how to let
-  a non-coder artist contribute face designs while keeping the
-  parameterised animation system working.
-- [ideas/COMPLEX_TRANSITIONS.md](ideas/COMPLEX_TRANSITIONS.md) —
-  declarative transition table sketch for `Personality`.
+- [ROADMAP.md](ROADMAP.md): what's next, later ideas, and known bugs.
+- [archive/README.md](archive/README.md): finished, superseded or dropped
+  plans, each marked with what happened to it.

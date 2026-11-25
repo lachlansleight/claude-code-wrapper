@@ -32,11 +32,12 @@ claude plugin install sultana@sultana
 Plugins load when a session starts (or on `/reload-plugins`).
 
 Then run a bridge on port 8787: on a Mac, [the Sultana app](../../macos/README.md)
-does this for you. Elsewhere, run the standalone bridge
-(`node sultana-app/common/bridge/dist/index.js`, see the top-level README).
+does this for you. Elsewhere, run the standalone bridge: see
+[`../bridge/README.md`](../bridge/README.md).
 
-Don't also enable the older `claude-code-bridge` plugin from the same
-marketplace: every hook would arrive twice.
+If you used the older `claude-code-bridge` plugin (since removed), uninstall
+it: with both on, every hook arrives twice. For a bridge on another machine,
+see [`docs/getting-started/CLAUDE_CODE.md`](../../../docs/getting-started/CLAUDE_CODE.md).
 
 ## Hooks
 
