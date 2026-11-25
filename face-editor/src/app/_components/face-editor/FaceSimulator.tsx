@@ -243,9 +243,13 @@ function FaceSimulatorInner({ fc }: { fc: FrameController }) {
         fc.onExpressionChange((n: string) => setCurrentExpr(n));
     }, [fc]);
 
-    /** Mirror animated face (expression mode) into static sliders — verb timelines, bob, breath, etc. */
+    /**
+     * Mirror animated face (expression mode) into static sliders — verb timelines, bob, breath, etc.
+     * Emotions page only: it's the only page showing those sliders, and a setState every frame
+     * starves Next's navigation transitions (page links stop working until the tab is hidden).
+     */
     useEffect(() => {
-        if (staticOn || blendOn || verbTimelineMode) return;
+        if (staticOn || blendOn || simulatorMode !== "blend") return;
         let raf = 0;
         const step = () => {
             const m = fc.liveRenderMod();
@@ -259,7 +263,7 @@ function FaceSimulatorInner({ fc }: { fc: FrameController }) {
         };
         raf = requestAnimationFrame(step);
         return () => cancelAnimationFrame(raf);
-    }, [fc, staticOn, blendOn, verbTimelineMode]);
+    }, [fc, staticOn, blendOn, simulatorMode]);
 
     /**
      * `FrameController.tick()` only samples verb timelines when `currentExpression`
