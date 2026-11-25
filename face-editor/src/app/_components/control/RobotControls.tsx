@@ -39,6 +39,7 @@ function ArmSection(): JSX.Element {
                     type="range"
                     min={-90}
                     max={90}
+                    step={0.5}
                     value={angle}
                     onChange={e => setAngle(Number(e.target.value))}
                     className="flex-1"
@@ -47,9 +48,10 @@ function ArmSection(): JSX.Element {
                     type="number"
                     min={-90}
                     max={90}
+                    step={0.5}
                     value={angle}
                     onChange={e => setAngle(Math.max(-90, Math.min(90, Number(e.target.value) || 0)))}
-                    className={`${INPUT_CLASS} w-16`}
+                    className={`${INPUT_CLASS} w-[4.5rem]`}
                 />
                 <span className="text-[0.75rem] text-face-muted">°</span>
             </Row>

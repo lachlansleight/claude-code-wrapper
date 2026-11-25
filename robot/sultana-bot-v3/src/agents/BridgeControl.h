@@ -44,10 +44,10 @@ using MotorsDisabledHandler = void (*)(bool motorsDisabled);
 
 /**
  * Fired on `set_servo_position` frames. `angle` is the offset from
- * centre in degrees; `duration_ms` defaults to 1000. Typically wired
+ * centre in degrees, fractional; `duration_ms` defaults to 1000. Typically wired
  * to Motion::holdPosition().
  */
-using ServoOverrideHandler = void (*)(int8_t angle, uint32_t durationMs);
+using ServoOverrideHandler = void (*)(float angle, uint32_t durationMs);
 
 /// Register a palette handler. Single slot. Pass nullptr to ignore the frame.
 void onPaletteChange(PaletteChangeHandler handler);

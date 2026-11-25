@@ -127,8 +127,11 @@ export function attachWebSocketServer(config: BridgeConfig): (httpServer: HttpSe
     }
 
     if (m.type === 'set_servo_position') {
-      const pos = typeof m.position === 'number' ? m.position : Number.NaN
-      if (!Number.isFinite(pos) || pos < -90 || pos > 90) {
+      // `angle` (degrees from centre, fractional) is what the robot reads;
+      // `position` is accepted from older clients.
+      const raw = typeof m.angle === 'number' ? m.angle : m.position
+      const angle = typeof raw === 'number' ? raw : Number.NaN
+      if (!Number.isFinite(angle) || angle < -90 || angle > 90) {
         ws.send(JSON.stringify({ type: 'error', message: 'invalid_servo_position' }))
         return
       }
@@ -138,7 +141,7 @@ export function attachWebSocketServer(config: BridgeConfig): (httpServer: HttpSe
           : 5000
       broadcast({
         type: 'set_servo_position',
-        position: Math.round(pos),
+        angle,
         duration_ms: duration,
         by: client_id,
         ts: Date.now(),

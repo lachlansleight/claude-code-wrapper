@@ -172,7 +172,7 @@ void dispatch(JsonDocument& doc) {
 
   if (strcmp(type, "set_servo_position") == 0) {
     if (!sServoHandler) return;
-    const int8_t angle = (int8_t)(doc["angle"] | 0);
+    const float angle = doc["angle"] | 0.0f;
     const uint32_t durationMs = (uint32_t)(doc["duration_ms"] | 1000);
     sServoHandler(angle, durationMs);
     return;

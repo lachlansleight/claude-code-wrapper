@@ -132,7 +132,7 @@ void onMotorsDisabled(bool motorsDisabled) {
   Motion::setEnabled(!motorsDisabled);
 }
 
-void onServoOverride(int8_t angle, uint32_t durationMs) { Motion::holdPosition(angle, durationMs); }
+void onServoOverride(float angle, uint32_t durationMs) { Motion::holdPosition(angle, durationMs); }
 
 bool parseVerbFromVariant(JsonVariantConst v, VerbSystem::Verb* outVerb) {
   if (v.isNull()) return false;

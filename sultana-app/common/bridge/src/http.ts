@@ -779,7 +779,7 @@ async function handle(req: IncomingMessage, res: ServerResponse, config: BridgeC
       json(res, 400, { error: 'angle_required_number_-90_to_90' })
       return
     }
-    emitRawToClients({ type: 'set_servo_position', angle: Math.round(angle), duration_ms })
+    emitRawToClients({ type: 'set_servo_position', angle, duration_ms })
     json(res, 200, { ok: true })
     return
   }

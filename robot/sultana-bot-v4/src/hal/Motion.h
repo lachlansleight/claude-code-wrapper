@@ -61,7 +61,7 @@ void setSafeRange(int8_t minOffsetDeg, int8_t maxOffsetDeg);
  * Smoothstep-eased move from the current commanded angle to
  * `offsetDeg` over `durationMs`. Cancels any active pattern.
  */
-void playJog(int8_t offsetDeg, uint16_t durationMs = 250);
+void playJog(float offsetDeg, uint16_t durationMs = 250);
 
 /**
  * Play a 5-frame waggle (centre, +amp, -amp, +amp, centre), with each
@@ -103,7 +103,7 @@ void syncEmotionArmLayer(bool enable, int16_t minDeg, int16_t maxDeg, float peri
  * patterns and thinking are suppressed. When the hold expires it sets
  * an internal edge flag that consumeHoldExpired() reads.
  */
-void holdPosition(int8_t offsetDeg, uint32_t durationMs);
+void holdPosition(float offsetDeg, uint32_t durationMs);
 
 /**
  * Read-and-clear the "hold just expired" edge. MotionBehaviors uses

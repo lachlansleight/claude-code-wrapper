@@ -75,9 +75,10 @@ uint32_t sultana_core_frame_count(void);
 void sultana_core_frame_rgba(uint8_t* out);
 
 /* Arm offset in degrees the firmware last commanded the servo to
- * (Motion::currentOffsetDeg): rounded, clamped to the safe range (+-45).
+ * (Motion::currentOffsetDeg): clamped to the safe range (+-45). A float, as in
+ * sultana-bot-v4; the servo only takes whole degrees, so here it is always whole.
  * The physical gear mirrors it: one arm at +theta, the other at -theta. */
-int8_t sultana_core_arm_offset_deg(void);
+float sultana_core_arm_offset_deg(void);
 
 /* Debug snapshot as a JSON object: verb, effective_verb, expression,
  * valence, activation, latched_session, pending_permission, read_tools,

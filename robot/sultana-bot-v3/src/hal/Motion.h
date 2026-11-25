@@ -60,7 +60,7 @@ void setSafeRange(int8_t minOffsetDeg, int8_t maxOffsetDeg);
  * `offsetDeg` over `durationMs`. Cancels any active pattern. Issues
  * intermediate writes at ~50 Hz.
  */
-void playJog(int8_t offsetDeg, uint16_t durationMs = 250);
+void playJog(float offsetDeg, uint16_t durationMs = 250);
 
 /**
  * Play a 5-frame waggle (centre, +amp, -amp, +amp, centre), with each
@@ -102,7 +102,7 @@ void syncEmotionArmLayer(bool enable, int16_t minDeg, int16_t maxDeg, float peri
  * patterns and thinking are suppressed. When the hold expires it sets
  * an internal edge flag that consumeHoldExpired() reads.
  */
-void holdPosition(int8_t offsetDeg, uint32_t durationMs);
+void holdPosition(float offsetDeg, uint32_t durationMs);
 
 /**
  * Read-and-clear the "hold just expired" edge. MotionBehaviors uses
@@ -126,8 +126,12 @@ void setEnabled(bool enabled);
 /// True when motion commands are allowed.
 bool enabled();
 
-/** Current arm offset from centre in degrees (after last `tick()` write). */
-int8_t currentOffsetDeg();
+/**
+ * Current arm offset from centre in degrees (after last `tick()` write).
+ * A float to match sultana-bot-v4's API; the servo only takes whole
+ * degrees, so here it is always a whole number.
+ */
+float currentOffsetDeg();
 
 /**
  * sin(π·oscDraw) for the active emotion-arm arch (0 during dwell or when the

@@ -132,7 +132,7 @@ static int16_t bodyBobFor(const FaceConfig::IdleAnimRow& idle, const FaceParams&
   if (lo == hi) {
     u = Motion::emotionArmOscSinU();
   } else {
-    u = ((float)Motion::currentOffsetDeg() - bobLo) / span;
+    u = (Motion::currentOffsetDeg() - bobLo) / span;
     if (u < 0.0f) u = 0.0f;
     if (u > 1.0f) u = 1.0f;
   }

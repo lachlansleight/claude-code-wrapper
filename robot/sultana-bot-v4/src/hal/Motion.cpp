@@ -285,11 +285,11 @@ void syncEmotionArmLayer(bool enable, int16_t minDeg, int16_t maxDeg, float peri
   emotionIntervalS = intervalS < 0.0f ? 0.0f : intervalS;
 }
 
-void playJog(int8_t offsetDeg, uint16_t durationMs) {
+void playJog(float offsetDeg, uint16_t durationMs) {
   if (!attached) return;
   if (!motionEnabled) return;
   jogStartOffset = commandedOffset;
-  jogTargetOffset = clampToSafe((float)offsetDeg);
+  jogTargetOffset = clampToSafe(offsetDeg);
   jogStartMs = millis();
   jogDurationMs = durationMs > 0 ? durationMs : 1;
   jogActive = true;
@@ -313,13 +313,13 @@ void setThinkingMode(bool on, int8_t centerOffset, uint8_t amplitude, uint16_t p
   thinkPeriodMs = periodMs == 0 ? 1 : periodMs;
 }
 
-void holdPosition(int8_t offsetDeg, uint32_t durationMs) {
+void holdPosition(float offsetDeg, uint32_t durationMs) {
   if (!attached) return;
   if (!motionEnabled) return;
   if (durationMs == 0) durationMs = 1;
 
   jogStartOffset = commandedOffset;
-  jogTargetOffset = clampToSafe((float)offsetDeg);
+  jogTargetOffset = clampToSafe(offsetDeg);
   jogStartMs = millis();
   jogDurationMs = 250;
   jogActive = true;

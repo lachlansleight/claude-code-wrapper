@@ -206,7 +206,7 @@ void sultana_core_frame_rgba(uint8_t* out) {
   }
 }
 
-int8_t sultana_core_arm_offset_deg(void) { return Motion::currentOffsetDeg(); }
+float sultana_core_arm_offset_deg(void) { return Motion::currentOffsetDeg(); }
 
 size_t sultana_core_state_json(char* out, size_t cap) {
   if (!out || cap == 0) return 0;

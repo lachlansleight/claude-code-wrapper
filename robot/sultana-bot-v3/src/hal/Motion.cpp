@@ -75,8 +75,10 @@ int8_t clampToSafe(int value) {
   return (int8_t)value;
 }
 
-uint8_t offsetToAngle(int8_t offsetDeg) {
-  const int8_t safe = clampToSafe(offsetDeg);
+// The servo takes whole degrees, so fractional offsets (the shared API is
+// float, for sultana-bot-v4's stepper) are rounded here.
+uint8_t offsetToAngle(float offsetDeg) {
+  const int8_t safe = clampToSafe((int)lroundf(offsetDeg));
   int target = (int)kCentre + (int)safe;
   if (target < 0) target = 0;
   if (target > 180) target = 180;
@@ -281,7 +283,7 @@ void syncEmotionArmLayer(bool enable, int16_t minDeg, int16_t maxDeg, float peri
   emotionIntervalS = intervalS < 0.0f ? 0.0f : intervalS;
 }
 
-void playJog(int8_t offsetDeg, uint16_t durationMs) {
+void playJog(float offsetDeg, uint16_t durationMs) {
   if (!attached) return;
   if (!motionEnabled) return;
   jogStartAngle = commandedAngle;
@@ -311,7 +313,7 @@ void setThinkingMode(bool on, int8_t centerOffset, uint8_t amplitude, uint16_t p
   thinkPeriodMs = periodMs == 0 ? 1 : periodMs;
 }
 
-void holdPosition(int8_t offsetDeg, uint32_t durationMs) {
+void holdPosition(float offsetDeg, uint32_t durationMs) {
   if (!attached) return;
   if (!motionEnabled) return;
   if (durationMs == 0) durationMs = 1;
@@ -351,7 +353,7 @@ void setEnabled(bool enabled) {
 
 bool enabled() { return motionEnabled; }
 
-int8_t currentOffsetDeg() { return (int8_t)((int)commandedAngle - (int)kCentre); }
+float currentOffsetDeg() { return (float)((int)commandedAngle - (int)kCentre); }
 
 float emotionArmOscSinU() {
   if (!emotionArmEnabled || !emotionInOsc) return 0.0f;
