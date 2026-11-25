@@ -4,10 +4,12 @@
 //
 //   node scripts/bundle.mjs [outdir]     (default: dist/bundle)
 //
-// Writes <outdir>/bridge.mjs and <outdir>/licenses/ (notices for the bundled
-// packages, which their licences require to travel with the code).
+// Writes <outdir>/bridge.mjs, <outdir>/dashboard/ (the web dashboard, which
+// the bridge serves from beside itself) and <outdir>/licenses/ (notices for
+// the bundled packages, which their licences require to travel with the code).
 
 import { build } from 'esbuild'
+import { execFileSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, rmSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -15,8 +17,11 @@ import { fileURLToPath } from 'node:url'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const outdir = resolve(process.argv[2] ?? join(root, 'dist/bundle'))
 
-/** Bundled packages whose licence files ship beside the bundle. */
-const BUNDLED_PACKAGES = ['ws']
+/**
+ * Bundled packages whose licence files ship beside the bundle: ws is in the
+ * bridge, React in the dashboard.
+ */
+const BUNDLED_PACKAGES = ['ws', 'react', 'react-dom', 'scheduler']
 
 await build({
   entryPoints: [join(root, 'src/index.ts')],
@@ -34,6 +39,10 @@ await build({
   banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
   legalComments: 'eof',
   logLevel: 'warning',
+})
+
+execFileSync(process.execPath, [join(root, 'scripts/build-dashboard.mjs'), join(outdir, 'dashboard'), '--local'], {
+  stdio: 'inherit',
 })
 
 const licenses = join(outdir, 'licenses')

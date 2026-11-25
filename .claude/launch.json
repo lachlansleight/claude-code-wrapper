@@ -4,14 +4,36 @@
     {
       "name": "cad-viewer",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["--yes", "http-server", "robot/cad/viewer", "-p", "8765", "-a", "127.0.0.1", "-c-1"],
+      "runtimeArgs": [
+        "--yes",
+        "http-server",
+        "robot/cad/viewer",
+        "-p",
+        "8765",
+        "-a",
+        "127.0.0.1",
+        "-c-1"
+      ],
       "port": 8765
     },
     {
       "name": "face-editor",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "face-editor", "run", "dev"],
+      "runtimeArgs": [
+        "--prefix",
+        "face-editor",
+        "run",
+        "dev"
+      ],
       "port": 3999
+    },
+    {
+      "name": "bridge-dev",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "bridge-server/scripts/dev-bridges.mjs"
+      ],
+      "port": 8798
     }
   ]
 }

@@ -17,3 +17,6 @@ xcuserdata/
 
 # Sultana app command-line builds (install.sh)
 sultana-app/macos/build/
+
+# Throwaway accounts and logs for scripts/dev-bridges.mjs
+bridge-server/.dev/

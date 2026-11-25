@@ -573,6 +573,18 @@ async function handle(
     return
   }
 
+  // What is waiting behind a code, so the dashboard can say what it is about
+  // to add before the person confirms.
+  if (method === 'GET' && path === '/api/pair/lookup') {
+    requireStore()
+    requireManage()
+    if (!allow(`claim:${who.account}`, 0.2, 10)) throw new HttpError(429, 'rate_limited')
+    const waiting = findPairing(normalizeCode(url.searchParams.get('code')))
+    if (!waiting) throw new HttpError(404, 'code_not_found')
+    json(res, 200, waiting)
+    return
+  }
+
   if (method === 'POST' && path === '/api/ws-ticket') {
     json(res, 200, auth.issueTicket(who))
     return
