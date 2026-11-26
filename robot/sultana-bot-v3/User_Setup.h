@@ -49,7 +49,7 @@
 // Not a TFT_eSPI setting: hal/Motion.cpp reads this file too. Uncomment to
 // build a robot whose arm servo is never started and never moves, for
 // running from a supply the servo would brown out (a USB port, say).
-// #define DISABLE_MOTORS
+#define DISABLE_MOTORS
 
 // ---- SPI clock -------------------------------------------------------------
 // 80 MHz works on short, well-grounded wiring; drop to 40 MHz if you see
