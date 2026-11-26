@@ -123,6 +123,11 @@ Face::FaceParams blendThree(const Face::FaceParams& A, const Face::FaceParams& B
   r.arm_max_deg = blendParam3(A.arm_max_deg, B.arm_max_deg, C.arm_max_deg, la, lb, lc);
   r.arm_period_ms = blendParam3(A.arm_period_ms, B.arm_period_ms, C.arm_period_ms, la, lb, lc);
   r.arm_interval_ms = blendParam3(A.arm_interval_ms, B.arm_interval_ms, C.arm_interval_ms, la, lb, lc);
+  r.led_brightness = blendParam3(A.led_brightness, B.led_brightness, C.led_brightness, la, lb, lc);
+  r.led_spot_brightness =
+      blendParam3(A.led_spot_brightness, B.led_spot_brightness, C.led_spot_brightness, la, lb, lc);
+  r.led_spot_size = blendParam3(A.led_spot_size, B.led_spot_size, C.led_spot_size, la, lb, lc);
+  r.led_spot_pos = blendParam3(A.led_spot_pos, B.led_spot_pos, C.led_spot_pos, la, lb, lc);
   return r;
 }
 
