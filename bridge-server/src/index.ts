@@ -12,6 +12,7 @@ import path from 'node:path'
 import { parseArgs } from 'node:util'
 import { Authenticator } from './auth.js'
 import { loadDotenv } from './dotenv.js'
+import { firebaseWebConfig } from './env-json.js'
 import { HOSTED_LIMITS, LOCAL_LIMITS } from './limits.js'
 import { configureLogger, logger } from './logger.js'
 import { startHttpServer } from './http.js'
@@ -265,10 +266,7 @@ async function main(): Promise<void> {
   const { store, verifier } = await openAccounts(config)
   if (config.auth === 'firebase') {
     // Without it the dashboard can't offer a sign-in.
-    try {
-      const web = JSON.parse(process.env.FIREBASE_WEB_CONFIG ?? 'null') as { apiKey?: unknown } | null
-      if (!web?.apiKey) throw new Error('missing')
-    } catch {
+    if (!firebaseWebConfig()?.apiKey) {
       logger.warn('FIREBASE_WEB_CONFIG is missing or is not JSON: nobody can sign in to the dashboard')
     }
   }

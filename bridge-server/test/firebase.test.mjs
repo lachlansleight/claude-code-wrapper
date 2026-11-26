@@ -7,6 +7,7 @@
 // `firebase` CLI and a Java runtime). Nothing here touches a real project.
 
 import assert from 'node:assert/strict'
+import { generateKeyPairSync } from 'node:crypto'
 import { after, describe, test } from 'node:test'
 import { call, isEvent, sleep, startBridge, stopAll, Subscriber, turnStarted } from './helpers.mjs'
 
@@ -15,16 +16,37 @@ const PROJECT = process.env.GCLOUD_PROJECT ?? 'demo-sultana'
 
 after(stopAll)
 
-function startFirebaseBridge() {
+/** JSON as the host hands it over: quotation marks escaped. */
+const escaped = (value) => JSON.stringify(value).replace(/"/g, '\\"')
+
+function startFirebaseBridge(env = {}) {
   return startBridge({
     args: ['--mode', 'hosted', '--auth', 'firebase'],
     env: {
       FIRESTORE_EMULATOR_HOST: process.env.FIRESTORE_EMULATOR_HOST,
       FIREBASE_AUTH_EMULATOR_HOST: process.env.FIREBASE_AUTH_EMULATOR_HOST,
       FIREBASE_PROJECT_ID: PROJECT,
-      FIREBASE_WEB_CONFIG: JSON.stringify({ apiKey: 'fake', projectId: PROJECT }),
+      FIREBASE_WEB_CONFIG: escaped({ apiKey: 'fake', projectId: PROJECT }),
+      ...env,
     },
   })
+}
+
+/** A service account key nobody issued, set the way the host holds one. */
+function madeUpServiceAccount() {
+  const { privateKey } = generateKeyPairSync('rsa', {
+    modulusLength: 2048,
+    publicKeyEncoding: { type: 'spki', format: 'pem' },
+    privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+  })
+  const key = {
+    type: 'service_account',
+    project_id: PROJECT,
+    private_key: privateKey,
+    client_email: `bridge@${PROJECT}.iam.gserviceaccount.com`,
+  }
+  // One line, the key's line breaks as \\\\n, quotation marks as they are.
+  return Buffer.from(JSON.stringify(key).replaceAll('\\n', '\\\\n')).toString('base64')
 }
 
 /** A new person in the Auth emulator, and the ID token the dashboard would send. */
@@ -110,6 +132,19 @@ describe('hosted mode with Firebase', { skip: emulators ? false : 'the Firebase 
     for (let i = 0; i < 100 && robot.closed === null; i++) await sleep(10)
     assert.equal(robot.closed, 4001)
     assert.equal((await call(bridge, 'GET', '/api/buses', { token: key })).status, 401)
+  })
+
+  test('takes its service account key as base64 of one line of JSON', async () => {
+    const bridge = await startFirebaseBridge({ FIREBASE_SERVICE_ACCOUNT: madeUpServiceAccount() })
+    const alice = await signUp('alice')
+    const buses = await call(bridge, 'GET', '/api/buses', { token: alice })
+    assert.equal(buses.status, 200, bridge.log())
+    assert.equal(buses.data.buses.length, 1)
+
+    await assert.rejects(
+      startFirebaseBridge({ FIREBASE_SERVICE_ACCOUNT: Buffer.from('not a key').toString('base64') }),
+      /FIREBASE_SERVICE_ACCOUNT is not base64 of the service account key's JSON/,
+    )
   })
 
   test('keeps two people apart', async () => {

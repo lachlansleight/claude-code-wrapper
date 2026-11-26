@@ -581,12 +581,27 @@ and `PORT`. `GET /api/health` is the health check.
 | `file` | a token from the file | a JSON file |
 
 **Firebase.** The server uses the admin SDK, with the first credential that
-applies: `FIREBASE_SERVICE_ACCOUNT` (the service account key as JSON text),
-`GOOGLE_APPLICATION_CREDENTIALS` (a path to it), or on Google Cloud the
-host's own identity. `FIREBASE_PROJECT_ID` names the project when the
-credential doesn't. `FIREBASE_WEB_CONFIG` is the project's *web app* config
-as JSON text (`{"apiKey":…,"authDomain":…,"projectId":…,"appId":…}`), which
-the server hands to the dashboard; it is not a secret. Only the server
+applies: `FIREBASE_SERVICE_ACCOUNT` (the service account key, encoded as
+below), `GOOGLE_APPLICATION_CREDENTIALS` (a path to the key file), or on
+Google Cloud the host's own identity. `FIREBASE_PROJECT_ID` names the project
+when the credential doesn't. `FIREBASE_WEB_CONFIG` is the project's *web app*
+config, which the server hands to the dashboard; it is not a secret.
+
+How the two JSON values are written:
+
+| Variable | Value |
+|---|---|
+| `FIREBASE_WEB_CONFIG` | One line of JSON with each quotation mark escaped: `{\"apiKey\":\"…\",\"authDomain\":\"…\",\"projectId\":\"…\",\"appId\":\"…\"}` |
+| `FIREBASE_SERVICE_ACCOUNT` | Base64 of the key file's JSON on one line: quotation marks as they are, and each `\n` in `private_key` written `\\n` |
+
+```bash
+# FIREBASE_SERVICE_ACCOUNT from a downloaded key file
+node -e 'const j = JSON.stringify(require(require("path").resolve(process.argv[1]))); process.stdout.write(Buffer.from(j.replaceAll(`\\n`, `\\\\n`)).toString("base64"))' key.json
+```
+
+The server is forgiving about both ([`src/env-json.ts`](src/env-json.ts)):
+plain or escaped quotation marks, and `\n` or `\\n` in the key, all read
+the same. Only the server
 touches Firestore, so deploy [`firestore.rules`](firestore.rules), which
 denies everything else. With `FIRESTORE_EMULATOR_HOST` and
 `FIREBASE_AUTH_EMULATOR_HOST` set, the SDK uses the local emulators and needs

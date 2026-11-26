@@ -9,6 +9,7 @@ import {
   type Authenticator,
 } from './auth.js'
 import { dropBus, LOCAL_BUS_ID, peekBus, type Bus } from './buses.js'
+import { firebaseWebConfig } from './env-json.js'
 import { allow } from './limits.js'
 import { logger } from './logger.js'
 import { getParser, listAdapterNames, type ParsedEvent } from './adapters/index.js'
@@ -602,12 +603,8 @@ async function handle(
 /** What /api/config adds for the dashboard, by how people sign in. */
 function dashboardConfig(config: BridgeConfig): Record<string, unknown> {
   if (config.auth !== 'firebase') return {}
-  try {
-    const web = JSON.parse(process.env.FIREBASE_WEB_CONFIG ?? 'null') as unknown
-    return web && typeof web === 'object' ? { firebase: web } : {}
-  } catch {
-    return {}
-  }
+  const web = firebaseWebConfig()
+  return web ? { firebase: web } : {}
 }
 
 /** The legacy mirror's document, trimmed. Local mode only. */

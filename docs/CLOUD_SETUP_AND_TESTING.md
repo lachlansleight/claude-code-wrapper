@@ -107,18 +107,28 @@ them). Nothing has been pushed yet.
    [`bridge-server/firestore.rules`](../bridge-server/firestore.rules) and
    publish. They deny everything: only the server reads and writes.
 6. **Project settings ▸ General ▸ Your apps:** add a **Web app**. Copy its
-   config object and set it on the host as `FIREBASE_WEB_CONFIG`, as one line
-   of JSON:
+   config object and set it on the host as `FIREBASE_WEB_CONFIG`: one line
+   of JSON, with each quotation mark escaped as `\"`:
    ```
-   {"apiKey":"…","authDomain":"…","projectId":"…","appId":"…"}
+   {\"apiKey\":\"…\",\"authDomain\":\"…\",\"projectId\":\"…\",\"appId\":\"…\"}
    ```
    This is not a secret; the dashboard needs it to sign people in.
 7. **Project settings ▸ Service accounts ▸ Generate new private key.** Set
-   the downloaded file's whole contents on the host as the **secret**
-   `FIREBASE_SERVICE_ACCOUNT`. Don't commit it or paste it into a chat.
+   it on the host as the **secret** `FIREBASE_SERVICE_ACCOUNT`, as base64 of
+   the downloaded file's JSON written this way: on one line, quotation marks
+   left as they are, and each `\n` in the private key written `\\n`. This
+   puts that value on the clipboard:
+   ```bash
+   node -e 'const j = JSON.stringify(require(require("path").resolve(process.argv[1]))); process.stdout.write(Buffer.from(j.replaceAll(`\\n`, `\\\\n`)).toString("base64"))' ~/Downloads/your-key.json | pbcopy
+   ```
+   Don't commit the key or paste it into a chat.
    (On Google Cloud you can skip the key: give the service the roles Cloud
    Datastore User and Firebase Authentication Admin, and set
    `FIREBASE_PROJECT_ID`.)
+
+   If either value is wrong the server says which in its log: it won't start
+   with a service account it can't read, and it warns when the web config is
+   missing or unreadable.
 8. Redeploy. Open `https://sultanabridge.of.glass`: you should get the
    sign-in page, and after signing in, a bus called Main.
 

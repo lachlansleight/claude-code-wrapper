@@ -54,6 +54,7 @@ bridge-server/                # the bridge service (Node); local or hosted
     activity-summary.ts       # ActivityRef.summary builder
     adapters/{claude,codex,cursor,opencode,index,types}.ts
     transcript.ts             # mid-turn assistant text from Claude transcripts (local mode)
+    env-json.ts               # how the hosted bridge's Firebase settings are encoded in its environment
     turn-logs.ts, rtdb-mirror.ts, logger.ts, types.ts, mojibake.ts, dotenv.ts
   dashboard/                  # the web dashboard (React), served by the bridge at /
   forwarders/                 # hook forwarders: Codex, Cursor, OpenCode; Claude Code with a remote bridge

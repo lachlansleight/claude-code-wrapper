@@ -1,3 +1,4 @@
+import { decodeServiceAccount } from './env-json.js'
 import { newBusId, newDeviceId, type Store, type UserVerifier } from './store.js'
 import type { BusRecord, DeviceKind, DeviceRecord } from './types.js'
 import type { Firestore } from 'firebase-admin/firestore'
@@ -19,7 +20,8 @@ import type { Auth } from 'firebase-admin/auth'
 // app's bundle, which leaves it out) never needs it.
 //
 // Credentials, first that applies:
-//   FIREBASE_SERVICE_ACCOUNT        the service account key, as JSON text
+//   FIREBASE_SERVICE_ACCOUNT        the service account key: its JSON on one
+//                                   line, in base64 (see env-json.ts)
 //   GOOGLE_APPLICATION_CREDENTIALS  a path to that key file
 //   the host's own identity         on Google Cloud
 // FIREBASE_PROJECT_ID names the project when the credential doesn't. With
@@ -36,12 +38,7 @@ export async function connectFirebase(): Promise<{ store: Store; verifier: UserV
   const emulated = Boolean(process.env.FIRESTORE_EMULATOR_HOST)
   let app
   if (inline) {
-    let parsed: Record<string, string>
-    try {
-      parsed = JSON.parse(inline) as Record<string, string>
-    } catch {
-      throw new Error('FIREBASE_SERVICE_ACCOUNT is not valid JSON')
-    }
+    const parsed = decodeServiceAccount(inline)
     app = initializeApp({ credential: cert(parsed), projectId: projectId ?? parsed.project_id })
   } else if (emulated) {
     app = initializeApp({ projectId: projectId ?? 'demo-sultana' })
