@@ -89,9 +89,6 @@ final class ClaudePlugin: ObservableObject {
         }
 
         var duplicates: [String] = []
-        if enabledPlugins.contains(where: { $0.key.hasPrefix("claude-code-bridge@") && $0.value as? Bool == true }) {
-            duplicates.append("The older claude-code-bridge plugin is turned on too. Uninstall it with /plugin in Claude Code.")
-        }
         if let hooks = settings?["hooks"], let data = try? JSONSerialization.data(withJSONObject: hooks),
             let text = String(data: data, encoding: .utf8),
             text.contains("claude-hook-forward") || text.contains("/hooks/claude")

@@ -410,7 +410,6 @@ describe('hosted mode', () => {
     const local = await startBridge(LOCAL)
     assert.equal((await call(local, 'POST', '/api/pair/start', { body: {} })).status, 404)
     const hosted = await startHosted()
-    assert.equal((await call(hosted, 'GET', '/api/firebaseData', { token: 'sdk_alice_mac' })).status, 503)
     const health = await call(hosted, 'GET', '/api/health')
     assert.equal(health.data.mode, 'hosted')
     const config = await call(hosted, 'GET', '/api/config')

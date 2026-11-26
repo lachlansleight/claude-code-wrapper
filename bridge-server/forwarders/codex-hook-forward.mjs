@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Codex CLI → agent-bridge hook forwarder.
+// Codex CLI → Sultana bridge hook forwarder.
 //
 // Wire this in ~/.codex/hooks.json as the `command` for any hook event.
 // Codex sends a JSON payload on stdin (with `hook_event_name`); this

@@ -17,7 +17,6 @@ import { HOSTED_LIMITS, LOCAL_LIMITS } from './limits.js'
 import { configureLogger, logger } from './logger.js'
 import { startHttpServer } from './http.js'
 import { startRelay } from './relay.js'
-import { startRtdbMirror } from './rtdb-mirror.js'
 import { dashboardAvailable } from './static.js'
 import { JsonFileStore, type Store, type UserVerifier } from './store.js'
 import { attachWebSocketServer } from './ws.js'
@@ -288,10 +287,7 @@ async function main(): Promise<void> {
     process.stdin.on('end', () => exit('stdin closed'))
     process.stdin.resume()
   }
-  if (config.mode === 'local') {
-    startRtdbMirror()
-    startRelay(config)
-  }
+  if (config.mode === 'local') startRelay(config)
 
   process.on('SIGINT', () => exit('SIGINT received'))
   process.on('SIGTERM', () => exit('SIGTERM received'))

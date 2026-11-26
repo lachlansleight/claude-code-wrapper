@@ -107,9 +107,11 @@ export function dashboardUrl(): string {
 }
 
 /**
- * The address of the bridge's WebSocket feed. The key is swapped for a
- * single-use ticket first, so it doesn't sit in an address that gets logged;
- * a bridge too old to issue tickets is given the key as `?token=` instead.
+ * The address of the bridge's WebSocket feed. A browser can't set headers
+ * on a WebSocket, so the key is swapped for a single-use ticket first: it
+ * never sits in an address that gets logged. With no ticket (wrong key,
+ * bridge unreachable) the address has no credential and the socket is
+ * refused; its caller retries.
  */
 export async function bridgeSocketUrl(): Promise<string> {
     const url = new URL(bridgeBase());
@@ -132,9 +134,8 @@ export async function bridgeSocketUrl(): Promise<string> {
             }
         }
     } catch {
-        // Unreachable: the WebSocket will fail too, and its caller retries.
+        // Unreachable: the WebSocket will fail too.
     }
-    url.searchParams.set("token", token);
     return url.toString();
 }
 

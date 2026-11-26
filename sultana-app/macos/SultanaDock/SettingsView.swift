@@ -371,7 +371,7 @@ struct SettingsView: View {
             "Hold the robot's BOOT button while you plug it in, until its screen says CONFIG MODE.",
             "Join the robot-… WiFi network it shows, then open the address under it in a browser.",
             "Enter your WiFi network and password, choose Sultana cloud, and save. The robot restarts and shows a code.",
-            "In the dashboard, choose Add a robot, enter the code, and pick the bus it should follow.",
+            "In the dashboard, choose Add a robot or a Mac, enter the code, and pick the bus it should follow.",
             cloud.isSignedIn
                 ? "Under Bridge ▸ Sultana cloud here, share this Mac's agents to the same bus."
                 : "Sign in under Bridge ▸ Sultana cloud here, and share this Mac's agents to the same bus.",

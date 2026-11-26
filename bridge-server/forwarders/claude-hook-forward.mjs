@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Claude Code -> agent-bridge hook forwarder, for a bridge on another
+// Claude Code -> Sultana bridge hook forwarder, for a bridge on another
 // machine. (With the bridge on this machine, use the sultana plugin in
 // sultana-app/common/claude-plugin/ instead: its HTTP hooks need no script.)
 // This script reads the session transcript on Claude's side, which a remote
@@ -88,7 +88,7 @@ function post(url, body, token) {
   })
 }
 
-const STATE_FILE = join(tmpdir(), 'claude-code-bridge-hook-state.json')
+const STATE_FILE = join(tmpdir(), 'sultana-claude-hook-state.json')
 
 function extractNewAssistantText(payload) {
   const isReadHook = HOOK_TYPE === 'PostToolUse' || HOOK_TYPE === 'Stop'

@@ -56,7 +56,7 @@ export function enrichWithTranscriptText(hookType: string, payload: unknown): un
     offsets.delete(sessionId)
     return payload
   }
-  if (p.assistant_text !== undefined) return payload // the legacy forwarder already did this
+  if (p.assistant_text !== undefined) return payload // the forwarder already did this
   if (!READ_HOOKS.has(hookType) && !SEED_HOOKS.has(hookType)) return payload
 
   const size = fileSize(transcriptPath)

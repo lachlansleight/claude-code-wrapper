@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Cursor → agent-bridge hook forwarder.
+// Cursor → Sultana bridge hook forwarder.
 //
 // Wire this in ~/.cursor/hooks.json or <project>/.cursor/hooks.json as
 // the `command` for any hook event. Cursor sends a JSON payload on stdin

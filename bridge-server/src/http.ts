@@ -385,11 +385,6 @@ async function handle(
     return
   }
 
-  if (method === 'GET' && path === '/api/firebaseData') {
-    await legacyFirebaseData(res, hosted)
-    return
-  }
-
   // --- Commands --------------------------------------------------------------
 
   if (path.startsWith('/api/raw/')) {
@@ -605,30 +600,4 @@ function dashboardConfig(config: BridgeConfig): Record<string, unknown> {
   if (config.auth !== 'firebase') return {}
   const web = firebaseWebConfig()
   return web ? { firebase: web } : {}
-}
-
-/** The legacy mirror's document, trimmed. Local mode only. */
-async function legacyFirebaseData(res: ServerResponse, hosted: boolean): Promise<void> {
-  const base = process.env.BRIDGE_DATABASE_URL?.replace(/\/+$/, '')
-  const id = process.env.BRIDGE_AGENT_ID
-  if (hosted || !base || !id) {
-    json(res, 503, { error: 'firebase_not_configured' })
-    return
-  }
-  try {
-    const upstream = await fetch(`${base}/agents/${encodeURIComponent(id)}.json`)
-    const data = JSON.parse(await upstream.text()) as {
-      working?: unknown
-      starting?: unknown
-      lastMessage?: { summary?: unknown }
-    }
-    json(res, upstream.status, {
-      working: data.working,
-      lastMessage: { summary: data.lastMessage?.summary },
-      starting: data.starting || false,
-    })
-  } catch (err) {
-    logger.warn(`firebase proxy err=${String(err)}`)
-    json(res, 502, { error: 'upstream_error' })
-  }
 }

@@ -220,8 +220,9 @@ export const claudeParser: Parser = {
       }
 
       case 'Stop': {
-        // assistant_text is scraped from the transcript (by the bridge, or by the
-        // legacy forwarder); its last block is the final reply. Claude also sends
+        // assistant_text is scraped from the transcript (by a local bridge, or
+        // by the forwarder when the bridge is elsewhere); its last block is the
+        // final reply. Claude also sends
         // the final reply itself as last_assistant_message.
         const blocks = Array.isArray(p.assistant_text)
           ? (p.assistant_text as unknown[]).filter((t): t is string => typeof t === 'string')

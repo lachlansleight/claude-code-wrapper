@@ -2,7 +2,7 @@ import AppKit
 
 /// Developer aid: when SULTANA_DEBUG_DIR is set, writes the Dock tile as
 /// drawn (dock.png), the robot window while it's open (robot.png), the
-/// Settings window while it's open (settings.png; SULTANA_DEBUG_SETTINGS=1
+/// Settings window while it's open (settings.png; SULTANA_DEBUG_SETTINGS=<tab>
 /// opens it at launch) and a state snapshot (state.json) once a second, and
 /// appends connection, bridge, bounce and replay events to events.log.
 @MainActor

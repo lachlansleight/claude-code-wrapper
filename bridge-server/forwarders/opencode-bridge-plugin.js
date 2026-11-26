@@ -1,8 +1,8 @@
-// OpenCode → agent-bridge plugin.
+// OpenCode → Sultana bridge plugin.
 //
 // Drop this file at one of:
-//   ~/.config/opencode/plugins/agent-bridge.js   (global, recommended)
-//   <project>/.opencode/plugins/agent-bridge.js  (project-local)
+//   ~/.config/opencode/plugins/sultana-bridge.js   (global, recommended)
+//   <project>/.opencode/plugins/sultana-bridge.js  (project-local)
 //
 // OpenCode auto-loads .js / .ts files from those paths at startup.
 //
@@ -10,6 +10,7 @@
 //   BRIDGE_URL    default http://127.0.0.1:8787
 //   BRIDGE_TOKEN  only for a bridge on another machine; one on this machine
 //                 (such as the Sultana app's) takes local hooks without it
+//   BRIDGE_BUS    the bus to publish to, on a hosted bridge
 //   BRIDGE_HOOK_TIMEOUT_MS  default 500
 //
 // All POSTs are fire-and-forget with a short timeout; the plugin never
@@ -44,7 +45,7 @@ async function send(hook_type, payload) {
 }
 
 export const AgentBridgePlugin = async () => {
-  console.log(`[agent-bridge] forwarding to ${BRIDGE_URL}`)
+  console.log(`[sultana-bridge] forwarding to ${BRIDGE_URL}`)
 
   const seenUserMessages = new Set()
 

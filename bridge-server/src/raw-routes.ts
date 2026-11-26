@@ -48,10 +48,10 @@ function capabilities(): Record<string, unknown> {
       {
         path: '/api/raw/verb/start',
         body: { verb: 'thinking' },
-        note: 'verb: none | thinking | reading | writing | executing | straining | sleeping | waking | attracting_attention',
+        note: 'verb: none | thinking | reading | writing | executing | straining | sleeping | waking | attracting_attention | celebrating',
       },
       { path: '/api/raw/verb/clear', body: {} },
-      { path: '/api/raw/verb/overlay', body: { verb: 'waking', duration_ms: 1000 } },
+      { path: '/api/raw/verb/overlay', body: { verb: 'waking', duration_ms: 1000, after_verb: 'thinking' } },
       {
         path: '/api/raw/emotion.command',
         body: { action: 'modifyValence', params: { delta_v: 0.15 } },

@@ -196,8 +196,8 @@ function NewKey(props: { device: Device; secret: string; buses: Bus[]; onDone: (
       <pre>{relay}</pre>
       <h3>Hooks sent straight here</h3>
       <p>
-        Set these where the agent's hook forwarder runs (see the forwarders' README). Simpler, but the agent's
-        text between tool calls is left out.
+        Set these where the agent's hook forwarder runs (see the forwarders' README). Simpler, with nothing to keep
+        running. Claude Code needs its forwarder for this, in place of the plugin.
       </p>
       <pre>{forwarder}</pre>
       <h3>The face editor, or another tool</h3>

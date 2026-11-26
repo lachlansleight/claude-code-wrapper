@@ -1,5 +1,5 @@
 // Build the short human-friendly summary string for an ActivityRef.
-// Ported from robot_v2/ToolFormat.cpp::detail(). Same logic across all
+// Same logic across all
 // adapters — vendor-specific input keys feed in but the output shape is
 // uniform.
 

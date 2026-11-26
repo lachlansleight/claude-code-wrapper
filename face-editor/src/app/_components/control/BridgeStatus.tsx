@@ -13,7 +13,7 @@ interface Health {
     ok: boolean;
     version: string;
     uptime_seconds: number;
-    /** `hosted` for a bridge with accounts and many buses; absent on old bridges. */
+    /** `hosted` for a bridge with accounts and many buses. */
     mode?: "local" | "hosted";
 }
 
