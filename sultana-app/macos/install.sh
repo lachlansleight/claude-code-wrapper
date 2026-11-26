@@ -46,7 +46,7 @@ fi
 # Quit a copy already running from the install location before replacing it.
 for copy in "$installed" "$old_installed"; do
   if pgrep -f "$copy/Contents/MacOS/" >/dev/null; then
-    echo "Quitting the running copy of $(basename "$copy") in $dest…"
+    echo "Quitting the running copy of $(basename "$copy") in ${dest}…"
     pkill -f "$copy/Contents/MacOS/" || true
     sleep 1
   fi
