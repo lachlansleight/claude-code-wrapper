@@ -1,22 +1,16 @@
-// TFT_eSPI configuration for sultana-bot-v3.
+  // TFT_eSPI configuration for sultana-bot-v3.
 //
 // HOW TO USE
 // ----------
-// TFT_eSPI doesn't read this file from the sketch directory — it reads from
-// its own library folder. To make the library use this config:
+// TFT_eSPI takes its driver and pins from a file called User_Setup.h, at
+// compile time. arduino-cli (which the Arduino IDE 2 builds with) puts the
+// sketch folder first on the include path, for libraries too, so this copy
+// is the one that gets compiled and there is nothing to install.
 //
-//   1. Find your TFT_eSPI library folder, e.g.
-//        Windows:  Documents/Arduino/libraries/TFT_eSPI/
-//      The folder contains its own `User_Setup.h` and a `User_Setup_Select.h`.
-//   2. Either:
-//        a) Replace the library's `User_Setup.h` with this file, OR
-//        b) Copy this file into the library folder and edit
-//           `User_Setup_Select.h` to `#include <User_Setup.h>` (it does by
-//           default).
-//   3. Re-compile the sketch in the Arduino IDE.
-//
-// If you change pins here, also update `config.h` so the documentation
-// matches reality.
+// A toolchain that doesn't do that reads the User_Setup.h in TFT_eSPI's own
+// library folder instead (e.g. Documents/Arduino/libraries/TFT_eSPI/). If
+// the display stays blank or the wrong driver is built, replace that file
+// with this one and recompile.
 
 #define USER_SETUP_INFO "sultana-bot-v3 GC9A01 round TFT on ESP32-S3"
 
@@ -50,6 +44,12 @@
 #define LOAD_FONT4    // 26-px sans (large header / status)
 #define LOAD_GFXFF    // Adafruit_GFX free fonts compatibility
 #define SMOOTH_FONT
+
+// ---- Motors ----------------------------------------------------------------
+// Not a TFT_eSPI setting: hal/Motion.cpp reads this file too. Uncomment to
+// build a robot whose arm servo is never started and never moves, for
+// running from a supply the servo would brown out (a USB port, say).
+// #define DISABLE_MOTORS
 
 // ---- SPI clock -------------------------------------------------------------
 // 80 MHz works on short, well-grounded wiring; drop to 40 MHz if you see

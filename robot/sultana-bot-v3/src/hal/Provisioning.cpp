@@ -6,6 +6,7 @@
 
 #include "../config.h"
 #include "../core/DebugLog.h"
+#include "CloudConfig.h"
 
 namespace Provisioning {
 
@@ -159,6 +160,8 @@ static const char kPortalHtml[] PROGMEM = R"HTML(<!doctype html>
   button.ghost { background: transparent; color: #e4e4e7; border-color: #3f3f46; }
   button.ghost:hover { border-color: #a1a1aa; }
   .hint { color: #71717a; font-size: 0.78rem; margin-top: 0.35rem; }
+  input[type=radio], input[type=checkbox] { width: auto; margin: 0 0.4rem 0 0; }
+  label.pick { text-transform: none; letter-spacing: 0; font-size: 0.95rem; color: #e4e4e7; margin: 0.45rem 0; }
 </style>
 </head><body>
 <h1>Sultana
@@ -172,14 +175,28 @@ static const char kPortalHtml[] PROGMEM = R"HTML(<!doctype html>
   <label for="pass">WiFi password</label>
   <input id="pass" name="pass" type="password" value="%PASS%" autocomplete="off">
 
-  <label>Bridge endpoint</label>
-  <div class="row">
-    <div><input name="host" value="%HOST%" placeholder="host / IP" required></div>
-    <div class="port"><input name="port" value="%PORT%" type="number" min="1" max="65535" required></div>
+  <label>Where the agent's bridge is</label>
+  <label class="pick"><input type="radio" name="mode" value="local" %LOCAL% onchange="pick()">On this WiFi network</label>
+  <label class="pick"><input type="radio" name="mode" value="cloud" %CLOUD% onchange="pick()">Sultana cloud (anywhere)</label>
+
+  <div id="local">
+    <label>Bridge endpoint</label>
+    <div class="row">
+      <div><input name="host" value="%HOST%" placeholder="host / IP"></div>
+      <div class="port"><input name="port" value="%PORT%" type="number" min="1" max="65535"></div>
+    </div>
+    <div class="hint">The robot looks for the bridge by itself; the host is only where it looks first.</div>
+
+    <label for="token">Bridge token</label>
+    <input id="token" name="token" value="%TOKEN%" autocomplete="off">
   </div>
 
-  <label for="token">Bridge token</label>
-  <input id="token" name="token" value="%TOKEN%" autocomplete="off">
+  <div id="cloud">
+    <label for="cloudhost">Cloud server</label>
+    <input id="cloudhost" name="cloudhost" value="%CLOUDHOST%" autocomplete="off">
+    <div class="hint">%PAIRED%</div>
+    <label class="pick"><input type="checkbox" name="repair" value="1">Pair again, as a new device</label>
+  </div>
 
   <div class="actions">
     <button class="primary" type="submit">Save &amp; reboot</button>
@@ -190,6 +207,14 @@ static const char kPortalHtml[] PROGMEM = R"HTML(<!doctype html>
     </button>
   </div>
 </form>
+<script>
+function pick() {
+  var cloud = document.querySelector('input[name=mode]:checked').value === 'cloud';
+  document.getElementById('cloud').style.display = cloud ? '' : 'none';
+  document.getElementById('local').style.display = cloud ? 'none' : '';
+}
+pick();
+</script>
 </body></html>
 )HTML";
 
@@ -208,6 +233,18 @@ String renderPortal(const Config& c) {
   page.replace("%HOST%", htmlEscape(c.bridge_host));
   page.replace("%PORT%", String(c.bridge_port));
   page.replace("%TOKEN%", htmlEscape(c.bridge_token));
+
+  CloudConfig::Config cloud;
+  CloudConfig::load(cloud);
+  page.replace("%LOCAL%", cloud.enabled ? "" : "checked");
+  page.replace("%CLOUD%", cloud.enabled ? "checked" : "");
+  String server = cloud.host;
+  if (!cloud.tls) server = String("http://") + cloud.host + ":" + String(cloud.port);
+  else if (cloud.port != 443) server += String(":") + String(cloud.port);
+  page.replace("%CLOUDHOST%", htmlEscape(server));
+  page.replace("%PAIRED%", cloud.key.length() > 0
+                               ? "This robot is already paired there. It keeps its key unless you tick the box below."
+                               : "After saving, the robot shows a code. Enter it in the dashboard to add the robot to your account.");
   return page;
 }
 
@@ -293,8 +330,12 @@ void clear() {
   p.begin(kNamespace, false);
   p.clear();
   p.end();
+  // Forgetting everything includes this robot's place on a hosted bridge.
+  CloudConfig::clear();
   LOG_INFO("provisioning: cleared");
 }
+
+String deviceName() { return apSsid(); }
 
 void setBridgeAddress(const String& host, uint16_t port) {
   NetEntry entries[kMaxKnownNetworks];
@@ -363,9 +404,23 @@ void runPortal(const Config& currentCfg) {
   server.on("/save", HTTP_POST, [&]() {
     staged.wifi_ssid = server.arg("ssid");
     staged.wifi_password = server.arg("pass");
-    staged.bridge_host = server.arg("host");
-    staged.bridge_port = (uint16_t)server.arg("port").toInt();
-    staged.bridge_token = server.arg("token");
+    // The bridge fields are hidden when the hosted bridge is chosen: keep
+    // what was stored rather than blanking it.
+    if (server.arg("host").length() > 0) staged.bridge_host = server.arg("host");
+    if (server.arg("port").toInt() > 0) staged.bridge_port = (uint16_t)server.arg("port").toInt();
+    if (server.arg("token").length() > 0) staged.bridge_token = server.arg("token");
+
+    const bool cloud = server.arg("mode") == "cloud";
+    String cloudHost;
+    uint16_t cloudPort = 443;
+    bool cloudTls = true;
+    if (!CloudConfig::parseUrl(server.arg("cloudhost"), cloudHost, cloudPort, cloudTls)) {
+      cloudHost = CloudConfig::kDefaultHost;
+      cloudPort = 443;
+      cloudTls = true;
+    }
+    CloudConfig::setServer(cloud, cloudHost, cloudPort, cloudTls);
+    if (cloud && server.arg("repair") == "1") CloudConfig::clearCredentials();
     // Merge into the remembered-networks list (and legacy keys). If this
     // SSID already exists, bridge host/port/token are refreshed in-place
     // in NVS so a new IP/DNS target survives the next boot.

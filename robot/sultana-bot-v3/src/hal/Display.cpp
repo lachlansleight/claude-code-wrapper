@@ -137,6 +137,53 @@ void drawBridgeNotFound() {
   pushFrame();
 }
 
+void drawCloudConnecting(const char* host) {
+  if (!fbReady) return;
+  fb.fillSprite(kBackground565);
+  fb.setTextDatum(MC_DATUM);
+  fb.setTextColor(kForeground565, kBackground565);
+  fb.setTextSize(2);
+  fb.drawString("Connecting to", kW / 2, kH / 2 - 12);
+  // A host name is longer than a line of the larger text is wide.
+  fb.setTextSize(1);
+  fb.setTextColor(kAccent565, kBackground565);
+  fb.drawString(host && *host ? host : "?", kW / 2, kH / 2 + 12);
+  fb.setTextDatum(TL_DATUM);
+  pushFrame();
+}
+
+void drawCloudUnreachable(const char* host) {
+  if (!fbReady) return;
+  fb.fillSprite(kBackground565);
+  fb.setTextDatum(MC_DATUM);
+  fb.setTextColor(kError565, kBackground565);
+  fb.setTextSize(2);
+  fb.drawString("Can't reach", kW / 2, kH / 2 - 12);
+  fb.setTextSize(1);
+  fb.drawString(host && *host ? host : "?", kW / 2, kH / 2 + 12);
+  fb.setTextDatum(TL_DATUM);
+  pushFrame();
+}
+
+void drawPairingCode(const char* code, const char* site) {
+  if (!fbReady) return;
+  fb.fillSprite(kBackground565);
+  fb.setTextDatum(MC_DATUM);
+  fb.setTextColor(kForeground565, kBackground565);
+  fb.setTextSize(1);
+  fb.drawString("Add this robot at", kW / 2, kH / 2 - 46);
+  fb.drawString(site && *site ? site : "the dashboard", kW / 2, kH / 2 - 32);
+  // "ABCD-EFGH" at size 3 is 162 px wide: inside the round panel at its middle.
+  fb.setTextSize(3);
+  fb.setTextColor(kAccent565, kBackground565);
+  fb.drawString(code && *code ? code : "----", kW / 2, kH / 2);
+  fb.setTextSize(1);
+  fb.setTextColor(kForeground565, kBackground565);
+  fb.drawString("with this code", kW / 2, kH / 2 + 32);
+  fb.setTextDatum(TL_DATUM);
+  pushFrame();
+}
+
 void drawPortalScreen(const char* ssid, const char* ip) {
   if (!fbReady) return;
   fb.fillSprite(kBackground565);

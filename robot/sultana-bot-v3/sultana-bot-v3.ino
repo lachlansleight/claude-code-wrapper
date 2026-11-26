@@ -3,9 +3,11 @@
 #include "src/app/SceneContextFill.h"
 #include "src/bridge/BridgeClient.h"
 #include "src/bridge/BridgeDiscovery.h"
+#include "src/bridge/CloudLink.h"
 #include "src/face/FrameController.h"
 #include "src/face/FrameEffective.h"
 #include "src/face/SceneTypes.h"
+#include "src/hal/CloudConfig.h"
 #include "src/hal/Display.h"
 #include "src/hal/Motion.h"
 #include "src/hal/MotionBehaviors.h"
@@ -17,12 +19,67 @@
 
 namespace {
 Provisioning::Config gCfg;
+CloudConfig::Config gCloud;
+constexpr uint32_t kClockSyncMs = 15000;
 constexpr uint32_t kSceneContextLogMs = 500;
 constexpr uint32_t kBridgeNotFoundHoldMs = 3000;
 uint32_t sLastSceneContextLogMs = 0;
 
 void onBridgeScanProgress(uint16_t scanned, uint16_t total) {
   Display::drawSearchingForBridge(scanned, total);
+}
+
+// Reach the agent through a hosted bridge: nothing to find on this network,
+// and the connection is made in the background, so the face comes up
+// whether or not the internet does.
+void startCloudBridge() {
+  Display::drawCloudConnecting(gCloud.host.c_str());
+  if (gCloud.tls) CloudLink::syncClock(kClockSyncMs);
+
+  // A robot removed in the dashboard has a key that no longer works: pair
+  // again rather than retry it for ever.
+  if (gCloud.key.length() > 0 && CloudLink::checkKey(gCloud) == 0) {
+    LOG_WARN("cloud: this robot's key was rejected; pairing again");
+    CloudConfig::clearCredentials();
+    gCloud.key = "";
+    gCloud.device_id = "";
+    gCloud.bus = "";
+  }
+  if (gCloud.key.length() == 0) CloudLink::pair(gCloud);
+
+  EventRouter::begin();
+  CloudLink::begin(&gCloud, &EventRouter::onBridgeMessage, &EventRouter::onBridgeConnection);
+  Bridge::beginCloud(gCloud.host.c_str(), gCloud.port, gCloud.tls, gCloud.key.c_str(),
+                     gCloud.bus.c_str());
+}
+
+// Reach the agent through a bridge on this network.
+void startLocalBridge() {
+  // The stored bridge host is only the last known good address: confirm
+  // it, or sweep the subnet for wherever the bridge has moved to.
+  Display::drawSearchingForBridge(0, 0);
+  String bridgeHost;
+  const bool bridgeFound = BridgeDiscovery::find(gCfg.bridge_host.c_str(), gCfg.bridge_port,
+                                                 bridgeHost, &onBridgeScanProgress);
+  if (bridgeFound && bridgeHost != gCfg.bridge_host) {
+    gCfg.bridge_host = bridgeHost;
+    Provisioning::setBridgeAddress(gCfg.bridge_host, gCfg.bridge_port);
+  }
+  if (!bridgeFound) {
+    Display::drawBridgeNotFound();
+    delay(kBridgeNotFoundHoldMs);
+  }
+
+  EventRouter::begin();
+  CloudLink::begin(nullptr, &EventRouter::onBridgeMessage, &EventRouter::onBridgeConnection);
+  if (bridgeFound) {
+    Bridge::begin(gCfg.bridge_host.c_str(), gCfg.bridge_port, gCfg.bridge_token.c_str());
+  } else {
+    // Stay offline until reboot rather than sweep again: the bridge client
+    // itself no longer blocks, but there is nowhere to point it.
+    LOG_WARN("bridge not found, running offline in idle mode");
+    EventRouter::startIdle();
+  }
 }
 }
 
@@ -85,32 +142,9 @@ void setup() {
     Provisioning::runPortal(gCfg);
   }
 
-  // The stored bridge host is only the last known good address: confirm
-  // it, or sweep the subnet for wherever the bridge has moved to.
-  Display::drawSearchingForBridge(0, 0);
-  String bridgeHost;
-  const bool bridgeFound = BridgeDiscovery::find(gCfg.bridge_host.c_str(), gCfg.bridge_port,
-                                                 bridgeHost, &onBridgeScanProgress);
-  if (bridgeFound && bridgeHost != gCfg.bridge_host) {
-    gCfg.bridge_host = bridgeHost;
-    Provisioning::setBridgeAddress(gCfg.bridge_host, gCfg.bridge_port);
-  }
-  if (!bridgeFound) {
-    Display::drawBridgeNotFound();
-    delay(kBridgeNotFoundHoldMs);
-  }
-
-  EventRouter::begin();
-  Bridge::onMessage(&EventRouter::onBridgeMessage);
-  Bridge::onConnection(&EventRouter::onBridgeConnection);
-  if (bridgeFound) {
-    Bridge::begin(gCfg.bridge_host.c_str(), gCfg.bridge_port, gCfg.bridge_token.c_str());
-  } else {
-    // Stay offline until reboot: the WS client blocks the loop for
-    // seconds per attempt when its target is unreachable.
-    LOG_WARN("bridge not found, running offline in idle mode");
-    EventRouter::startIdle();
-  }
+  CloudConfig::load(gCloud);
+  if (gCloud.enabled) startCloudBridge();
+  else startLocalBridge();
 
   LOG_INFO("sultana-bot-v3 ready");
 }
@@ -119,6 +153,7 @@ void loop() {
   SerialDebugging::tick();
   WifiMgr::tick(gCfg.wifi_ssid.c_str(), gCfg.wifi_password.c_str());
   Bridge::tick();
+  CloudLink::tick();
   EventRouter::tick();
 
   Face::SceneContext ctx;
@@ -130,7 +165,6 @@ void loop() {
   Face::tick(ctx);
 
   #if DEBUG_SERIAL_VERBOSE
-  const uint32_t now = millis();
   if (now - sLastSceneContextLogMs >= kSceneContextLogMs) {
     sLastSceneContextLogMs = now;
     LOG_INFO(

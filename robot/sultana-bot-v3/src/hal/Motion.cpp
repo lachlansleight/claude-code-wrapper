@@ -6,6 +6,12 @@
 #include "../config.h"
 #include "../core/DebugLog.h"
 
+// Build switches for this board sit beside the display's, in the
+// User_Setup.h that TFT_eSPI is built with. The host build has no such file.
+#if __has_include(<User_Setup.h>)
+#include <User_Setup.h>
+#endif
+
 namespace Motion {
 
 namespace {
@@ -116,6 +122,12 @@ void tickJog() {
 }  // namespace
 
 void begin() {
+#ifdef DISABLE_MOTORS
+  // Never attached, so never driven: `attached` stays false, and everything
+  // that would move the arm already does nothing without it.
+  LOG_WARN("motors disabled in this build (DISABLE_MOTORS): the servo is not started");
+  return;
+#endif
   servo.setPeriodHertz(50);
   attached = servo.attach(SERVO_PIN, 500, 2400);
   if (!attached) {

@@ -33,6 +33,10 @@
 namespace Motion {
 
 /**
+ * With `DISABLE_MOTORS` defined in `User_Setup.h` this does nothing: the
+ * servo is never attached, so nothing below ever moves it. For running a
+ * robot from a supply the servo would brown out.
+ *
  * Attach the servo on `SERVO_PIN` (from `config.h`) at 50 Hz with a
  * 500–2400 µs pulse range and snap to centre. Logs `LOG_ERR` if the
  * channel cannot be claimed; subsequent calls are no-ops in that case.

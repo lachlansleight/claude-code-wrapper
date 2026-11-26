@@ -24,6 +24,18 @@
  *                            still sweeps the subnet if it doesn't
  *                            answer.
  *
+ * Reaching agents through a hosted bridge (CloudConfig); each of these
+ * reboots, apart from `/cloud`:
+ *
+ *  - `/cloud`             — print the hosted-bridge settings (never the key).
+ *  - `/set-cloud <url>`   — use a hosted bridge, e.g.
+ *                            `https://sultanabridge.of.glass`, or a test
+ *                            bridge without TLS: `http://192.168.1.150:8798`.
+ *  - `/cloud-off`         — go back to a bridge on this network.
+ *  - `/cloud-forget`      — forget this robot's key, so it pairs again.
+ *  - `/set-cloud-key <key> [bus]` — set the key by hand, for testing
+ *                            without pairing.
+ *
  * Unknown commands log a warning and are otherwise ignored. Call
  * tick() from the main loop.
  */

@@ -17,6 +17,10 @@
  * single set, used both as defaults for the portal form and as a
  * fallback for entries without their own bridge fields.
  *
+ * The portal also chooses how the robot reaches its bridge: one on the
+ * same network (the host/port/token here), or a hosted bridge (CloudConfig),
+ * which needs only WiFi.
+ *
  * The portal is a blocking, soft-AP captive HTTP form on
  * `robot-XXXX` (MAC-derived SSID). It is entered if the user holds
  * `PORTAL_BUTTON_PIN` (GPIO 0 by default) for 800 ms at boot, or if a
@@ -96,6 +100,9 @@ void rememberNetwork(const NetEntry& entry);
 
 /// Wipe the entire `bridge_cfg` NVS namespace (all networks + legacy keys).
 void clear();
+
+/// This robot's name: `robot-XXXX`, from its MAC. Also the portal's SSID.
+String deviceName();
 
 /**
  * Overwrite the bridge endpoint (host + port) of the most-recent

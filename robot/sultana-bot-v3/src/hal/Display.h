@@ -18,7 +18,7 @@ class TFT_eSprite;
  * Pin selection is baked in at compile time via `robot/sultana-bot-v3/User_Setup.h`
  * (see TFT_eSPI docs); the runtime `config.h` cannot override it. The
  * pre-canned full-screen UI states (boot, WiFi connecting / failed,
- * bridge search / not found, portal) live here so they can run before
+ * bridge search / not found, hosted bridge and pairing, portal) live here so they can run before
  * the face renderer is available.
  *
  * The TFT backlight, if wired to `TFT_BL`, is driven via LEDC PWM and is
@@ -81,5 +81,17 @@ void drawSearchingForBridge(uint16_t scanned, uint16_t total);
 
 /// Full-screen "Bridge Server Not Found" error. Shown when discovery fails.
 void drawBridgeNotFound();
+
+/// Full-screen "Connecting to <host>" splash, for a hosted bridge.
+void drawCloudConnecting(const char* host);
+
+/// Full-screen "Can't reach <host>" error, for a hosted bridge.
+void drawCloudUnreachable(const char* host);
+
+/**
+ * Full-screen pairing code: the code to type into the dashboard at
+ * @p site to add this robot to an account. Stays up until pairing is done.
+ */
+void drawPairingCode(const char* code, const char* site);
 
 }  // namespace Display
