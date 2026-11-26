@@ -1,12 +1,12 @@
 # Cloud bridge: accounts, buses and a hosted server
 
-> **Status (2026-11-25): built, on the `cloud-bridge` branch. Not deployed,
-> and the firmware has not run on a board.** What was tested and what wasn't,
-> and how to test the rest, is in
-> [`CLOUD_SETUP_AND_TESTING.md`](CLOUD_SETUP_AND_TESTING.md). Where the code
-> ended up differing from this plan is in [§9](#9-as-built). The decisions in
-> §2 were agreed in discussion; every open decision in §7 was built with the
-> default it lists.
+> **Archived 2026-11-26.** Built, deployed at `sultanabridge.of.glass` and in
+> use. This is the plan as agreed, kept for the reasoning; it is not a
+> description of the code. Where the build differs is in [§9](#9-as-built),
+> and the legacy Firebase mirror it mentions has since been deleted. The
+> current docs are [`bridge-server/README.md`](../../../bridge-server/README.md),
+> [`docs/HOSTING.md`](../../HOSTING.md) and
+> [`docs/getting-started/CLOUD.md`](../../getting-started/CLOUD.md).
 
 ## 1. What this is for
 
@@ -422,7 +422,7 @@ The plan assumes the default in each row. None blocks steps 1 to 3.
 ## 9. As built
 
 The reference for what exists is
-[`bridge-server/README.md`](../bridge-server/README.md), not this plan. The
+[`bridge-server/README.md`](../../../bridge-server/README.md), not this plan. The
 differences:
 
 - **Added routes and frames.** `GET /api/me` (who a credential is),
@@ -439,6 +439,11 @@ differences:
   "Pair again, as a new device" box for doing it on purpose.
 - **Both firmwares ask for trimmed text**, v3 included: it is one query
   parameter, and it fixes a bug v3 has on a LAN too.
+- **v3 got the cloud client after all** (decided later): its board has 8 MB
+  of flash, so it moved to a 3 MB app partition scheme and took v4's
+  `CloudConfig`, `CloudLink`, bridge client and setup page. Its sketch is
+  1.33 MB. Where this plan says cloud robots are v4 and v3 stays
+  local-only, that no longer holds.
 - **The `file` accounts provider writes changes back** to its file with keys
   hashed, which makes it usable for a small self-hosted server as well as
   for tests.

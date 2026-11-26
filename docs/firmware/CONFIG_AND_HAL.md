@@ -1,11 +1,12 @@
 # Configuration, HAL and utilities
 
 The smaller-but-load-bearing layer: display, settings storage, WiFi and
-bridge provisioning, serial commands, and the utilities everything else
-depends on. This page describes v3. v4's HAL is different (QSPI display,
+bridge provisioning, the hosted-bridge settings, serial commands, and the
+utilities everything else depends on. This page describes v3. v4's HAL is different (QSPI display,
 stepper, LED ring, touch, IMU, speaker, microphone, pins in
 `src/hal/Board.h`); see its [README](../../robot/sultana-bot-v4/README.md).
-Settings, provisioning, WiFi and the utilities work the same way in both.
+Settings, provisioning, the hosted-bridge settings, WiFi and the utilities
+work the same way in both.
 
 ## Display (v3)
 
@@ -24,13 +25,17 @@ namespace Display {
     void drawFailedToConnect();
     void drawSearchingForBridge(uint16_t scanned, uint16_t total);  // total 0 = no progress line
     void drawBridgeNotFound();
+    void drawCloudConnecting(const char* host);     // a hosted bridge
+    void drawCloudUnreachable(const char* host);
+    void drawPairingCode(const char* code, const char* site);
 }
 ```
 
 `pushFrame()` is the only path to the panel. Renderers draw into
 `Display::sprite()`, and `FrameController` calls `pushFrame()` at the end
-of every frame it renders. The `draw*` screens are drawn straight to the
-panel during the blocking setup phases (WiFi, portal, bridge discovery).
+of every frame it renders. The `draw*` screens draw into the same sprite
+and push it themselves, during the blocking setup phases (WiFi, portal,
+bridge discovery, pairing with a hosted bridge).
 
 ### The GC9A01 panel
 
@@ -46,11 +51,15 @@ panel during the blocking setup phases (WiFi, portal, bridge discovery).
 
 ### TFT_eSPI and `User_Setup.h`
 
-TFT_eSPI bakes its driver and pins in at compile time from
-[`robot/sultana-bot-v3/User_Setup.h`](../../robot/sultana-bot-v3/User_Setup.h),
-which has to be installed into the library's own folder (the file says
-how). `config.h` can't override display pins: if the wiring changes, edit
-`User_Setup.h` and recompile. It sets:
+TFT_eSPI bakes its driver and pins in at compile time from a file called
+`User_Setup.h`. `arduino-cli` (which the Arduino IDE 2 builds with) puts the
+sketch folder first on the include path, for libraries too, so the copy
+that gets compiled is
+[`robot/sultana-bot-v3/User_Setup.h`](../../robot/sultana-bot-v3/User_Setup.h);
+a toolchain that doesn't do that reads the copy in the library's own folder
+instead, and the file has to be installed there. `config.h` can't override
+display pins: if the wiring changes, edit `User_Setup.h` and recompile. It
+sets:
 
 - `GC9A01_DRIVER`, 240×240.
 - `USE_HSPI_PORT`, which selects SPI2 on the S3. Without it DMA is
@@ -60,6 +69,9 @@ how). `config.h` can't override display pins: if the wiring changes, edit
 - `SPI_FREQUENCY` 80 MHz; drop to 40 MHz if the picture glitches.
 - The fonts the text screens use: `LOAD_GLCD`, `LOAD_FONT2`, `LOAD_FONT4`
   (plus `LOAD_GFXFF` and `SMOOTH_FONT`).
+- Optionally `DISABLE_MOTORS`, which is not a TFT_eSPI setting:
+  `hal/Motion.cpp` reads the same file, and with it defined never starts
+  the servo (see [`MOTION.md`](MOTION.md)).
 
 ### The framebuffer
 
@@ -131,13 +143,19 @@ Otherwise it tries each remembered network in order with
 `WifiMgr::tryConnect(ssid, password, 15000)`. If none connects, it shows
 the failed-to-connect screen and opens the portal.
 
+With WiFi up, `CloudConfig::load()` decides which bridge: the hosted one if
+it is enabled, else one on this network.
+
 ### Portal
 
 - Open soft-AP named `robot-XXXX` (from the MAC); 192.168.4.1 by default.
-- HTTP form on `/` for SSID, password, bridge host, port and token.
-- `/save` remembers the network (moving it to the head of the list) and
-  reboots; `/forget` and `/forget_all` wipe the namespace and reboot; any
-  other path redirects to `/`.
+- HTTP form on `/` for SSID and password, and a choice of bridge: on this
+  WiFi network (host, port and token), or Sultana cloud (the hosted
+  bridge's address, and a box to pair again as a new device).
+- `/save` remembers the network (moving it to the head of the list),
+  stores the choice in `CloudConfig`, and reboots; `/forget` and
+  `/forget_all` wipe `bridge_cfg` and `cloud_cfg` and reboot; any other
+  path redirects to `/`.
 - `ProvisioningUI::begin()` registers the portal-state callback so
   `Display::drawPortalScreen()` shows the SSID and IP.
 - It blocks forever; the only way out is a reboot.
@@ -152,6 +170,7 @@ namespace Provisioning {
     void   rememberNetwork(const NetEntry&);
     void   clear();
     void   setBridgeAddress(const String& host, uint16_t port);
+    String deviceName();               // robot-XXXX, from the MAC: the portal's SSID, and its name on a hosted bridge
 
     void   requestOneTimePortal();
     bool   consumeOneTimePortalRequest();
@@ -161,6 +180,37 @@ namespace Provisioning {
     void   runPortal(const Config&);   // blocks until reboot
 }
 ```
+
+## CloudConfig
+
+`src/hal/CloudConfig.{h,cpp}`. What the robot needs to reach a hosted bridge
+("Sultana cloud"), in its own NVS namespace, `cloud_cfg`. It is stored once,
+not per WiFi network: the hosted bridge is the same wherever the robot is.
+
+| Key | Holds | Default |
+|---|---|---|
+| `enabled` | Use the hosted bridge instead of one on this network | off |
+| `host`, `port`, `tls` | The hosted bridge. Chosen in the portal | `sultanabridge.of.glass`, 443, on |
+| `device`, `key` | This robot's identity there, written by pairing. The key is good for every bus in the account | empty |
+| `bus` | The bus this robot follows. Robot state, not part of the credential: the dashboard can change it while the robot runs | empty |
+
+```cpp
+namespace CloudConfig {
+    void load(Config&);
+    void setServer(bool enabled, const String& host, uint16_t port, bool tls);
+    void setCredentials(const String& deviceId, const String& key, const String& bus);
+    void setBus(const String& bus);
+    void clearCredentials();           // pair again next boot
+    void clear();
+    bool parseUrl(const String& url, String& host, uint16_t& port, bool& tls);
+}
+```
+
+Pointing at a different host or port forgets the device ID, key and bus,
+which belong to the old one. `parseUrl` takes `https://host[:port]`,
+`http://host:port` (a test bridge without TLS) or a bare host, which means
+TLS on 443. What uses all this is
+[`CloudLink`](BRIDGE_AND_EVENTS.md#the-hosted-bridge-cloudconfig-and-cloudlink).
 
 ## WiFiManager
 
@@ -188,8 +238,13 @@ baud, one command per line; the boot log lists them.
 |---|---|
 | `/reboot` | Restart |
 | `/provision` | Set the one-shot flag and restart into the portal |
-| `/clear-provisioning` | Wipe every stored network and the legacy keys |
+| `/clear-provisioning` | Wipe every stored network, the legacy keys and the hosted-bridge settings. Doesn't restart |
 | `/set-provisioning-address <url>` | Set the bridge host and port (e.g. `http://192.168.1.150:8787`; scheme and path optional) for the most recent network, then restart |
+| `/cloud` | Print the hosted-bridge settings (never the key itself) |
+| `/set-cloud <url>` | Use a hosted bridge, e.g. `https://sultanabridge.of.glass`, or `http://<ip>:<port>` for a test bridge on the LAN without TLS. Restarts |
+| `/cloud-off` | Go back to a bridge on this network. Restarts |
+| `/cloud-forget` | Forget this robot's key, so it pairs again. Restarts |
+| `/set-cloud-key <key> [bus]` | Set the key by hand, skipping pairing (for testing). Restarts |
 
 v4 adds commands for its hardware (backlight, touch, IMU, speaker,
 microphone, LED ring, stepper); see its
@@ -244,8 +299,9 @@ template to copy it from. It defines the WiFi and bridge defaults
 (`WIFI_SSID`, `WIFI_PASSWORD`, `BRIDGE_HOST`, `BRIDGE_PORT`,
 `BRIDGE_TOKEN`), which only apply until the robot is provisioned, and
 `SERVO_PIN`. `PORTAL_BUTTON_PIN` can be defined there too (default
-GPIO 0). `DEBUG_WS_VERBOSE` is defined but nothing reads it. The host
-build and the Mac app also compile with this file, for `SERVO_PIN`.
+GPIO 0). `DEBUG_WS_VERBOSE` is defined but nothing reads it. v3's host
+build also compiles with this file, for `SERVO_PIN`; v4's host build and
+the Mac app don't need one.
 
 Display pins don't live here: TFT_eSPI takes them from `User_Setup.h`
 (above).

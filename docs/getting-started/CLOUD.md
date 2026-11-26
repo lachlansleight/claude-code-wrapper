@@ -45,7 +45,7 @@ unless you have something that does.
 **Dock robot follows** chooses what the robot in your Dock shows: this Mac's
 own bridge, or a bus, which may be carrying agents from somewhere else.
 
-## Add a robot (sultana-bot-v4)
+## Add a robot
 
 1. Hold the robot's BOOT button while you plug it in, until its screen says
    CONFIG MODE.
@@ -67,8 +67,10 @@ To give a robot to someone else, or if you lose one, remove it under Devices:
 its key stops working immediately. A removed robot shows a new code the next
 time it starts.
 
-sultana-bot-v3 can't use Sultana cloud: there isn't room in its firmware. It
-keeps working with a bridge on its own network.
+Both robots can do this. A sultana-bot-v3 flashed before the cloud client
+existed needs new firmware first, built with the 3 MB app partition scheme
+([`robot/sultana-bot-v3/README.md`](../../robot/sultana-bot-v3/README.md#build-and-flash));
+its WiFi settings survive the reflash.
 
 ## An agent on another machine
 
@@ -77,8 +79,7 @@ way, first make it a key: Devices ▸ **Add a machine or tool** in the
 dashboard. The key is shown once, with both setups ready to copy.
 
 - **Run a bridge there that relays.** The agents on that machine are set up
-  as for any local bridge, and the robot gets everything, including the text
-  the agent writes between tool calls.
+  as for any local bridge, Claude Code's plugin included.
   ```bash
   BRIDGE_TOKEN="$(openssl rand -hex 24)" BRIDGE_UPSTREAM_KEY=sdk_... \
     node bridge-server/dist/index.js --upstream https://sultanabridge.of.glass --upstream-bus bus_...
@@ -86,7 +87,9 @@ dashboard. The key is shown once, with both setups ready to copy.
 - **Send hooks straight to the hosted bridge** with the
   [forwarders](../../bridge-server/forwarders/README.md#straight-to-a-hosted-bridge):
   set `BRIDGE_URL`, `BRIDGE_TOKEN` (the key) and `BRIDGE_BUS` where the
-  forwarder runs. Simpler, with nothing to keep running.
+  forwarder runs. Simpler, with nothing to keep running. For Claude Code
+  that means `claude-hook-forward.mjs` in place of the plugin, which only
+  posts to this machine; it sends the text between tool calls itself.
 
 Claude Code's cloud sessions aren't supported yet.
 

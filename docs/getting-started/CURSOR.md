@@ -97,8 +97,8 @@ All the forwarder's settings are in the
 With the Sultana app, open Cursor's chat and ask it to do anything: the
 face starts working.
 
-To see the events, watch the bridge's stream on the face editor's Bridge
-control page ([`face-editor/README.md`](../../face-editor/README.md),
+To see the events, watch the bridge's stream on the face editor's
+Control page ([`face-editor/README.md`](../../face-editor/README.md),
 http://localhost:3999/control) or record it with
 `BRIDGE_TOKEN=<token> node bridge-server/scripts/record-ws.mjs /tmp/cursor.jsonl`
 (Node 22+). You should see `agent_event` frames with `agent: "cursor"`

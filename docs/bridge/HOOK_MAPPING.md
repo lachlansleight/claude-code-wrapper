@@ -25,13 +25,13 @@ hook JSON from Claude Code's HTTP hooks (the `sultana` plugin; the hook names
 itself in `hook_event_name`), or `{ hook_type, payload }` from
 `forwarders/claude-hook-forward.mjs`, for a bridge on another machine.
 
-Claude's hooks don't include the text Claude writes between tool calls. For
-raw hooks, the bridge reads it from the session transcript
-(`transcript_path`) on `PostToolUse` and `Stop`, and attaches the assistant
-text blocks written since its last read as `assistant_text`
-([`transcript.ts`](../../bridge-server/src/transcript.ts)). That
-needs the bridge on the same machine as Claude Code; the forwarder does the
-same on Claude's side. Any hook except `Stop` that carries `assistant_text`
+Claude's hooks don't include the text Claude writes between tool calls. A
+local bridge reads it from the session transcript (`transcript_path`) on
+`PostToolUse` and `Stop`, and attaches the assistant text blocks written
+since its last read as `assistant_text`
+([`transcript.ts`](../../bridge-server/src/transcript.ts)). That needs the
+bridge on the same machine as Claude Code, and a hosted bridge never opens
+that path; the forwarder does the same on Claude's side. Any hook except `Stop` that carries `assistant_text`
 emits one `thinking` per block before its own events.
 
 | Claude hook | Generic event(s) emitted | Notes |

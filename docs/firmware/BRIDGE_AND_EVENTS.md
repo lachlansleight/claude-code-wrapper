@@ -15,13 +15,18 @@ verb and emotion are in [`EVENT_RULES.md`](EVENT_RULES.md).
 ## Pipeline
 
 ```
-   ws://host:port/ws?token=…
+   ws://host:port/ws?token=…        a bridge on this network, or
+   wss://host/ws?bus=…              a hosted one, with the robot's key
             │
             ▼
-   ┌────────────────────────┐
-   │  BridgeClient          │  parse JSON, heartbeat, reconnect
-   └─────────┬──────────────┘
+   ┌────────────────────────┐  socket on its own task; frames queued,
+   │  BridgeClient          │  parsed on the main loop; heartbeat,
+   └─────────┬──────────────┘  reconnect
              │ JsonDocument
+             ▼
+   ┌────────────────────────┐  keeps device.set_bus and subscribed;
+   │  CloudLink             │  reports device.state; passes the rest on
+   └─────────┬──────────────┘
              ▼
    ┌────────────────────────┐  raw commands first,
    │  EventRouter::         │  then the two parsers
@@ -70,23 +75,37 @@ runs offline in idle until reboot.
 
 ## BridgeClient
 
-`src/bridge/BridgeClient.{h,cpp}`. Thin wrapper over `WebSocketsClient`
+`src/bridge/BridgeClient.{h,cpp}`. A wrapper over `WebSocketsClient`
 (`WebSocketsClient.h`, from Markus Sattler's WebSockets library,
 links2004/arduinoWebSockets):
 
-- Connects to `ws://<host>:<port>/ws?token=<token>&max_text=1500` — host
-  from `BridgeDiscovery`, port and token from the provisioning config.
-  `max_text` asks the bridge to trim long text: the library drops the
+- A bridge on this network (`Bridge::begin`): connects to
+  `ws://<host>:<port>/ws?token=<token>&max_text=1500`, host from
+  `BridgeDiscovery`, port and token from the provisioning config.
+- A hosted bridge (`Bridge::beginCloud`): connects to
+  `wss://<host>/ws?max_text=1500&bus=<bus>` (no `bus` while the robot has
+  none) with the robot's key in an `Authorization` header, checking the server's certificate against the CA
+  bundle built into the ESP32 core.
+- `max_text` asks the bridge to trim long text: the library drops the
   connection on any frame over 15 KB.
 - Heartbeat: 15 s interval, 3 s ping timeout, 2 consecutive failures
   treated as dead → reconnect.
 - Reconnects every 2 s while the connection is down.
+
+The socket runs on its own FreeRTOS task (core 0), because connecting can
+block for seconds: an unreachable host, a TLS handshake. Received frames
+wait in a queue of 24, and `Bridge::tick()`, on the main loop, parses up to
+6 a loop and calls the handlers. So the handlers and everything behind them
+still run only on the main loop. Outgoing frames are queued the other way
+(8). A frame that finds the incoming queue full is dropped.
 
 Public surface:
 
 ```cpp
 namespace Bridge {
     void begin(const char* host, uint16_t port, const char* token);
+    void beginCloud(const char* host, uint16_t port, bool tls,
+                    const char* key, const char* bus);
     void tick();
     bool isConnected();
 
@@ -99,17 +118,62 @@ namespace Bridge {
 ```
 
 Inbound text frames are parsed into an `ArduinoJson::JsonDocument` and
-handed to the registered `MessageHandler`. There is one slot — the
-`EventRouter` owns it. The router fans the document out to multiple
-parsers without involving the transport layer.
+handed to the registered `MessageHandler`. There is one slot, which
+`CloudLink` (below) takes; it passes what it doesn't handle to
+`EventRouter`, which fans the document out to multiple parsers without
+involving the transport layer.
 
-`sultana-bot-v4`'s client differs: its socket runs on its own task and hands
-frames to `Bridge::tick()` through a queue, it has a second entry point for
-a hosted bridge over TLS (`Bridge::beginCloud`), and `CloudLink` sits in the
-handler slot in front of `EventRouter` to deal with pairing, `device.state`
-and `device.set_bus`. See
-[`robot/sultana-bot-v4/README.md`](../../robot/sultana-bot-v4/README.md#reaching-agents-through-a-hosted-bridge).
-`EventRouter` and everything behind it are the same in both.
+The two robots' clients differ in one way: v4 keeps waiting frames in
+PSRAM; v3, which runs with PSRAM off, drops new frames once 48 KB of text
+is waiting.
+
+## The hosted bridge: CloudConfig and CloudLink
+
+A robot reaches its bridge one of two ways, chosen on its setup page (hold
+BOOT at power-on): **On this WiFi network**, where it finds the bridge
+itself, or **Sultana cloud**, where it connects out to a hosted bridge and
+needs only WiFi, so it needn't be anywhere near the agent. Using it is in
+[`docs/getting-started/CLOUD.md`](../getting-started/CLOUD.md); the hosted
+bridge's side is in the [bridge README](../../bridge-server/README.md#hosted-mode).
+Both robots have the same code for it.
+
+What happens at boot in cloud mode (`startCloudBridge` in the sketch):
+
+1. WiFi, as before. The LAN sweep (`BridgeDiscovery`) is skipped.
+2. With TLS, the clock is set by NTP (`CloudLink::syncClock`). Certificate
+   checks fail on a clock at 1970.
+3. If the robot has a key, the hosted bridge is asked whether it still
+   accepts it (`CloudLink::checkKey`). A robot removed in the dashboard gets
+   a "no" and forgets the key.
+4. With no key, the robot **pairs** (`CloudLink::pair`): it asks the hosted
+   bridge for a code, shows it (`Display::drawPairingCode`), and polls until
+   someone enters the code in the dashboard. It then stores its device ID,
+   key and bus. A code lasts ten minutes; the robot asks for a new one when
+   it runs out.
+5. `Bridge::beginCloud` connects with the key in an `Authorization` header.
+   The server's certificate is checked against the CA bundle built into the
+   ESP32 core (the symbol `_binary_x509_crt_bundle_start`, in `libmbedtls`),
+   so no certificate is stored in the sketch.
+
+The parts:
+
+| File | Does |
+|---|---|
+| `hal/CloudConfig` | The hosted bridge's address, and this robot's device ID, key and bus, in their own NVS namespace (`cloud_cfg`). Stored once, not per WiFi network. See [`CONFIG_AND_HAL.md`](CONFIG_AND_HAL.md#cloudconfig). |
+| `bridge/BridgeClient` | The socket, on its own task, as above. A bridge on the LAN uses the same task. |
+| `bridge/CloudLink` | Pairing. Sending `device.state` (model, firmware version, display mode, arm movement, colours, bus) on every `hello`, to a local bridge too, and again when a setting changes, so the dashboard shows the robot's real settings. Obeying `device.set_bus` from the dashboard by storing the bus and sending `subscribe`, without reconnecting; when the bridge answers `subscribed`, it tells `EventRouter` the connection dropped and came back, so what the old bus's agent was doing is cleared. |
+
+The key is valid for every bus in the account; which bus the robot follows
+is only stored on the robot, and the dashboard can change it while the robot
+is connected. `device.state` reports the stored arm-movement setting, not
+whether a v3 was built with `DISABLE_MOTORS`.
+
+The serial commands for all this (`/cloud`, `/set-cloud <url>`,
+`/cloud-off`, `/cloud-forget`, `/set-cloud-key`) are in
+[`CONFIG_AND_HAL.md`](CONFIG_AND_HAL.md#serial-commands). To try a robot
+against a bridge without TLS first, run
+`node bridge-server/scripts/dev-bridges.mjs --lan` and give the robot
+`/set-cloud http://<this machine's IP>:8798`.
 
 ## AgentEvents — agent_event envelopes
 
@@ -306,8 +370,8 @@ where verbs and emotion drivers are derived. Two responsibilities:
 1. **Set everything up in `begin()`** — start `AgentEvents`, the emotion
    system and the verb system, register the agent-event and
    bridge-control callbacks, and apply the stored render mode and motors
-   setting. (`setup()` points the bridge client's message and connection
-   handlers at `onBridgeMessage` and `onBridgeConnection`.)
+   setting. (`setup()` passes `onBridgeMessage` and `onBridgeConnection`
+   to `CloudLink::begin()`, which takes the bridge client's slots.)
 2. **Run `tick()` every loop iteration** in deterministic order:
 
 ```

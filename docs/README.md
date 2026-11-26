@@ -1,6 +1,6 @@
 # Documentation
 
-Every doc in the repo, by what you're trying to do. The top-level
+The docs in the repo, by what you're trying to do. The top-level
 [`README.md`](../README.md) explains what Sultana is and maps the folders.
 
 ## Using Sultana
@@ -12,7 +12,6 @@ Every doc in the repo, by what you're trying to do. The top-level
   machine.
 - [../sultana-app/common/claude-plugin/README.md](../sultana-app/common/claude-plugin/README.md):
   the plugin itself.
-
 - [getting-started/CLOUD.md](getting-started/CLOUD.md): a robot on a
   different network from the agent, through the hosted bridge: sharing a
   Mac's agents, adding a robot by code, agents on other machines.
@@ -31,6 +30,8 @@ Every doc in the repo, by what you're trying to do. The top-level
 - [../bridge-server/README.md](../bridge-server/README.md):
   running the bridge (for one person, or hosted with accounts and buses),
   its options, the dashboard, and the full HTTP and WebSocket API.
+- [HOSTING.md](HOSTING.md): standing up your own hosted bridge (the host,
+  Firebase, checking it), the way `sultanabridge.of.glass` runs.
 - [AGENT_TO_ROBOT_PIPELINE.md](AGENT_TO_ROBOT_PIPELINE.md): end-to-end tour,
   from a hook firing in Claude Code to the face changing. Read this first
   for one mental model of the whole system.
@@ -62,11 +63,16 @@ Every doc in the repo, by what you're trying to do. The top-level
   [MOTION](firmware/MOTION.md),
   [BRIDGE_AND_EVENTS](firmware/BRIDGE_AND_EVENTS.md),
   [CONFIG_AND_HAL](firmware/CONFIG_AND_HAL.md).
-- [../robot/sultana-bot-v3/host/README.md](../robot/sultana-bot-v3/host/README.md):
-  SultanaCore, the firmware built for a desktop: its C API, the
-  `sultana-replay` CLI and the replay tests (`make test`). v4 has its own
-  [host build](../robot/sultana-bot-v4/host/README.md), which also simulates
-  the stepper.
+- [../robot/sultana-bot-v4/host/README.md](../robot/sultana-bot-v4/host/README.md):
+  SultanaCore, the firmware built for a desktop, which the Mac app links:
+  its C API, the `sultana-replay` CLI, the replay tests (`make test`) and
+  the stepper simulation. v3 has its own
+  [host build](../robot/sultana-bot-v3/host/README.md) for the built robot.
+  Each has a [fixtures README](../robot/sultana-bot-v4/host/fixtures/README.md)
+  on what the recorded sessions cover and how to record more.
+- [../robot/sultana-bot-v4/docs/api/README.md](../robot/sultana-bot-v4/docs/api/README.md)
+  (and [v3's](../robot/sultana-bot-v3/docs/api/README.md)): generating API
+  docs from the firmware's comments with Doxygen.
 
 ## The face editor
 
@@ -93,11 +99,11 @@ Every doc in the repo, by what you're trying to do. The top-level
 ## Plans
 
 - [ROADMAP.md](ROADMAP.md): what's next, later ideas, and known bugs.
-- [CLOUD_BRIDGE_PLAN.md](CLOUD_BRIDGE_PLAN.md): the plan for a hosted bridge
-  with accounts and buses, so robots work from any network. Built, not yet
-  deployed or run on a robot.
-- [CLOUD_SETUP_AND_TESTING.md](CLOUD_SETUP_AND_TESTING.md): what has been
-  tested, what to set up (hosting, Firebase, the robot's toolchain), and the
-  end-to-end tests to run.
 - [archive/README.md](archive/README.md): finished, superseded or dropped
-  plans, each marked with what happened to it.
+  plans, each marked with what happened to it. The cloud bridge's plan is
+  there.
+
+## Working on the code
+
+- [../CLAUDE.md](../CLAUDE.md): orientation for Claude Code sessions in this
+  repo, with the commands for building and testing each part.

@@ -164,7 +164,7 @@ new target's timeline sample. This applies to every transition:
 
 ### Per-field blend rules
 
-For each of the 28 `FaceParams` fields, with `t ∈ [0, 1]` the
+For each of the 32 `FaceParams` fields, with `t ∈ [0, 1]` the
 transition fraction:
 
 - Both `from` and `to` override the field → lerp value AND strength by
@@ -233,7 +233,7 @@ blend produced. All verb-specific face tuning lives in **`VerbTimeline`
 rows** in `FACE_CONFIG_DATA.h`: a `loop_duration_ms`, a small list of
 **keyframes**, and per-keyframe **sparse overrides**
 (`KeyframeOverride`: field index, `targetValue`, `strength`). The
-sampler expands overrides into `hasField[28]` / `fieldVals[28]`, and
+sampler expands overrides into `hasField[32]` / `fieldVals[32]`, and
 `tickEffectiveParams` calls `combineEmotionVerbFace()` to merge with the
 smoothed emotion preset (see [`FRAME_CONTROLLER.md`](FRAME_CONTROLLER.md)).
 
@@ -272,8 +272,8 @@ The sampling function is:
 void sampleVerbTimeline(
     Expression verb,
     uint32_t   time_in_verb_ms,
-    bool*      hasField,    // out: 28
-    ParamI16*  fieldVals);  // out: 28
+    bool*      hasField,    // out: 32
+    ParamI16*  fieldVals);  // out: 32
 ```
 
 `time_in_verb_ms` is taken **modulo** `loop_duration_ms` (non-zero).

@@ -1,8 +1,8 @@
 # Sultana for Mac
 
-Sultana's face, live in the macOS Dock. The app runs the agent bridge
-itself (or connects to one you run), listens to it exactly as the robot
-does, runs the sultana-bot-v4 firmware's own behaviour and face code in-process
+Sultana's face, live in the macOS Dock. The app runs the bridge itself (or
+connects to one you run, or follows a bus on a hosted bridge), listens to it
+exactly as the robot does, runs the sultana-bot-v4 firmware's own behaviour and face code in-process
 (SultanaCore, from [`robot/sultana-bot-v4/host/`](../../robot/sultana-bot-v4/host/README.md)), and draws
 the 360×360 screen the firmware renders into its Dock tile. It bounces the icon when
 a turn ends, and can put the whole robot, arms and all, on your desktop.
@@ -59,7 +59,7 @@ copy there) and opens it. `--dest DIR` installs elsewhere; `--no-open`
 skips the launch. Re-run it to update after pulling changes. Then:
 
 - Quit any copy you started from Xcode, or you'll have two Dock icons.
-- Turn on Settings ▸ Open at login from the installed copy, so the login
+- Turn on Settings ▸ General ▸ Open at login from the installed copy, so the login
   item points at /Applications.
 - On first launch macOS asks for the bridge token in the Keychain; choose
   Always Allow (see below for why it asks again after each reinstall).
@@ -148,7 +148,7 @@ claude plugin install sultana@sultana
   Reinstall all run those steps. Remove uninstalls it and removes the
   marketplace.
 - **Versions:** the build stamps the bundled plugin's version with the app's
-  version and a hash of the plugin's files (`0.1.0+502dd526`), so the app
+  version and a hash of the plugin's files (`0.2.0+502dd526`), so the app
   can tell when the installed copy is from another build.
 - **Finding `claude`:** apps don't get your shell's PATH, so it looks in
   `~/.local/bin`, `~/.claude/local`, Homebrew, `~/.npm-global`, `~/.bun`,
@@ -161,22 +161,25 @@ claude plugin install sultana@sultana
 - **Live check:** "Last hook from Claude Code 3 secs ago", from the events
   the bridge passes on. Plugins load when a Claude Code session starts, so
   after installing, start a new session or run `/reload-plugins`.
-- **Duplicates:** if the older `claude-code-bridge` plugin is on, or hooks in
-  `settings.json` still run `claude-hook-forward.mjs` or post to
-  `/hooks/claude`, Settings warns that every hook will arrive twice.
+- **Duplicates:** if hooks in `settings.json` run `claude-hook-forward.mjs`
+  or post to `/hooks/claude`, Settings warns that every hook will arrive
+  twice.
 
 ### Setup ▸ Robot
 
-Pairing a robot means typing four things into its setup portal: your WiFi,
-the bridge host, the port and the token. This section has the steps and the
-values, and says when a robot connects.
+Setting up a robot on this network means typing four things into its setup
+portal: your WiFi, the bridge host, the port and the token. This section has
+the steps and the values, and says when a robot connects. A robot on another
+network needs only WiFi and a code; the section has those steps too.
 
 - **Let robots on my network connect** (built-in bridge only): the bridge
   listens on every interface instead of only this Mac.
 - **Robot:** "Connected at 192.168.1.42", from the bridge's
   `GET /api/clients` (polled every 3 s while the tab shows). A robot is a
   client whose User-Agent is `arduino-WebSocket-Client`, which the
-  firmware's WebSocket library always sends.
+  firmware's WebSocket library always sends. Only robots connected to this
+  Mac's bridge count: one paired through Sultana cloud is listed in the
+  dashboard instead.
 - **How to set up a robot** (folded until you open it, and folded again
   each time Settings closes):
   1. Hold the robot's BOOT button while you plug it in, until its screen
@@ -189,6 +192,10 @@ values, and says when a robot connects.
   The robot restarts, probes that host, then sweeps the subnet if the Mac's
   address has changed
   ([`docs/firmware/OVERVIEW.md`](../../docs/firmware/OVERVIEW.md#provisioning-portal)).
+- **A robot on another network** (also folded): the steps for pairing
+  through Sultana cloud, with **Open Devices in the Dashboard**. They are
+  the ones in
+  [`docs/getting-started/CLOUD.md`](../../docs/getting-started/CLOUD.md#add-a-robot).
 - **Bridge host** is this Mac's IPv4 address (Wi-Fi or Ethernet), or an
   external bridge's host if it's on another computer.
 - **Token:** made on first run and kept in the login Keychain, with Show and
@@ -226,10 +233,14 @@ is in [`docs/getting-started/CLOUD.md`](../../docs/getting-started/CLOUD.md).
   asks the server for a code and opens the dashboard with it filled in;
   once you confirm there, the server gives this Mac its own key, which goes
   in the login Keychain. No password is typed into the app. **Server** is
-  the hosted bridge's address, for one you run yourself.
+  the hosted bridge's address, for one you run yourself; it can be changed
+  only while signed out. **Open Cloud Dashboard** opens that bridge's
+  dashboard.
 - **Share this Mac's agents to:** a bus, or Nowhere. The built-in bridge
   relays every agent event it receives up to that bus. Agents are set up
-  exactly as before. A line underneath says how it is going.
+  exactly as before. A line underneath says how it is going. Sharing is the
+  built-in bridge's job, so this and the next setting are off with an
+  External bridge.
 - **Include raw hook events:** also relay the agents' whole hook payloads
   (prompts, file contents, command output). Off unless you turn it on;
   nothing uses them yet.
@@ -262,8 +273,8 @@ the Dock icon brings it forward (its menu bar has Settings) and shows the
 robot, or opens Settings if the connection needs fixing. macOS won't bounce
 the icon of the frontmost app, so turn-end bounces only show once you've
 switched to something else, which is where you'll usually be. The Dock
-menu shows the connection status and has Show Robot, Keep Robot on Top,
-Replay Log and Settings.
+menu shows the connection status and has Show Robot, Robot Size, Keep Robot
+on Top, Replay Log (Stop Replay while one plays) and Settings.
 
 ## The built-in bridge
 
@@ -303,8 +314,8 @@ sultana-bridge bridge.mjs --managed --host 127.0.0.1 --port 8787
   answers on the port. The app retries every 10 s, and at once when its
   connection to whatever holds the port drops. Meanwhile it connects to
   127.0.0.1:8787 anyway, so a bridge you started yourself works if it has
-  the same token: Settings says "Connected to the bridge already running on
-  port 8787". To run your own bridge on 8787 for good, choose External, or
+  the same token: Settings says "Connected", "To the bridge that was already
+  running on port 8787, not Sultana's own." To run your own bridge on 8787 for good, choose External, or
   the app takes the port back whenever it's free.
 - **Logs.** The bridge's stderr goes to `~/Library/Logs/Sultana/bridge.log`,
   moved to `bridge.log.1` at 2 MB. Turn logs are off; to
@@ -375,10 +386,13 @@ firmware's clock pauses while the Mac sleeps.
 ## What it does
 
 ```
-built-in bridge (child process) or an external one
-bridge ──text frame──► BridgeSignal ──► bounce (any session, before the latch)
+built-in bridge (child process), or an external one
+     └──relay (optional)──► a bus on a hosted bridge
+bridge, or a hosted bus the Dock robot follows instead
+       ──text frame──► BridgeSignal ──► bounce (any session, before the latch)
                   └──► SultanaEngine (the firmware: latch, verbs, emotions, face)
 display link ──► engine.tick ──pixels changed──► Dock tile (≤ frame-rate cap)
+                                           └───► robot window (screen + arms)
 ```
 
 - **Behaviour is the firmware's.** Every frame goes to the compiled
@@ -419,8 +433,8 @@ pixel.
 
 ## Developer aids
 
-Set these in the scheme (Edit Scheme ▸ Run ▸ Arguments; they are there,
-disabled) or in the shell:
+Set these in the scheme (Edit Scheme ▸ Run ▸ Arguments; the bridge token
+and port and the debug directory are there, disabled) or in the shell:
 
 | Variable | Effect |
 |---|---|
@@ -470,8 +484,9 @@ noisy. The code streams are the worst case: the firmware renders them at
   if a firmware source file is added, add it to both.
 - The app's Swift sources live in `SultanaDock/`, a synchronized folder:
   new files there are picked up without editing the project.
-- `bridge/` holds the Embed Bridge and Plugin build phase's script and the
-  runtime's entitlements. The phase reads `bridge-server/` and Node from outside the project,
+- `bridge/` holds the Embed Bridge and Plugin build phase's script, the
+  pinned Node release (`node.env`, `fetch-node.sh`) and the runtime's
+  entitlements. The phase reads `bridge-server/` and Node from outside the project,
   so the app target has user script sandboxing off.
 - The icon art (squircle on Apple's 1024 grid, the screen's size and crop,
   shadow) lives in `SultanaDock/IconArt.swift`, shared by the live

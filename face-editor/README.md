@@ -37,16 +37,17 @@ keep it in step when those rules change. The page runs its own copy of the
 face engine from the saved face config; the editor's pauses meanwhile, since
 the two would share verb cross-fade state.
 
-Every page has the same header: the page links, and on the right the bridge's
-address (editable, remembered for every page), whether it's up, and who's
-connected (robots, the Sultana app, browsers). The editor stays loaded as you
+Every page has the same header: the page links, and on the right the bridge
+connection (its address, a key, and on a hosted bridge the bus; all
+remembered for every page), whether it's up, and who's connected (robots,
+the Sultana app, browsers). The editor stays loaded as you
 move between pages, so unsaved changes survive; Save is on Emotions and Verbs.
 
 | Page | What it does |
 |---|---|
 | **Emotions** (`/emotions`) | The blend diagram: drag emotion anchors, move the valence/arousal sample point, click an anchor to edit that emotion's values. Add or remove emotions. Emotion buttons send the robot to an emotion. |
 | **Verbs** (`/verbs`) | Pick a verb, edit its keyframes and loop length, play it back over any emotion. Add or remove verbs. |
-| **Logs** (`/logs`) | Load a bridge turn log (from `bridge-server/logs/` or a file), step through it, and replay it to the bridge so the robot and app act it out. |
+| **Logs** (`/logs`) | Load a bridge turn log (listed from `bridge-server/logs/`, where a bridge started in `bridge-server/` writes them; otherwise open the file), step through it, and replay it to the bridge so the robot and app act it out. |
 | **Control** (`/control`) | Drives the robot through the bridge without a real agent, and shows everything the bridge broadcasts (below). |
 
 Control's sections:
@@ -56,9 +57,8 @@ Control's sections:
 | **Simulated agent** | Start and end a session and turns (done, failed, stopped), read/write/run activities, and a permission request you can allow or deny. Sent as the `simulator` agent, so the robot and the app run their whole event pipeline. |
 | **Arm position** | Hold the arm at an angle for a while. |
 | **Emotion drivers** | Nudge valence and arousal; hold valence at a target, as an open permission prompt does. |
-| **Face colours** | The face's background and line colour. |
 | **Custom broadcast** | Send any JSON object to every WebSocket client. |
-| **Robot display mode**, **Arm movement** | Face, text or debug screen; whether the arm motors move. |
+| **Robot settings** | A link to the bridge's dashboard, where display mode, arm movement and face colours are set for each robot. |
 | **Bridge feed** | The live WebSocket stream: agent events from every agent, raw commands, open permission requests. |
 
 ## Saving
@@ -89,8 +89,8 @@ match.
 Emotion and verb buttons, Logs replay and the Control page send commands to
 the bridge at `http://localhost:8787` (its `/api/raw/*` and `/hooksRaw/*`
 routes), which passes them on to the robot and the app. Which bridge is set
-in the bar at the top of the Control page, and kept in the browser for every
-page:
+in the header of every page (Bridge, Key and, on a hosted bridge, Bus; press
+Use or Return), and kept in the browser:
 
 - **Bridge:** its address.
 - **Key:** the bridge's token. Leave it empty to use the one in
@@ -108,7 +108,7 @@ For a hosted bridge, make the editor a key in the bridge's dashboard
 
 Everything the editor sends is bus-wide: every robot following the bus acts
 on it. A robot's own settings (display mode, arm movement on or off, face
-colours) are no longer set here: the Control page links to the bridge's
+colours) are not set here: the Control page links to the bridge's
 dashboard, which sets them per robot and shows what each is set to.
 
 ## Code layout

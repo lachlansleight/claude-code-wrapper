@@ -10,7 +10,10 @@ recorded sessions through it and diffs the result.
 
 ## Message path
 
-1. `BridgeClient` parses each text frame into a `JsonDocument`.
+1. `BridgeClient` parses each text frame into a `JsonDocument`, in
+   `Bridge::tick()` on the main loop, and passes it to `CloudLink`, which
+   keeps the frames about pairing and which bus to follow for itself and
+   hands on the rest.
 2. `EventRouter::onBridgeMessage` hands it, in this order, to
    `dispatchRawCommand` (see
    [`BRIDGE_AND_EVENTS.md`](BRIDGE_AND_EVENTS.md#raw-commands)),
@@ -18,10 +21,16 @@ recorded sessions through it and diffs the result.
 3. For `type == "agent_event"`, `AgentEvents` runs the session latch (below),
    updates `AgentState`, then calls the router's event handler.
 
-Frames are handled synchronously inside `Bridge::tick()`, so every frame
-that arrived is applied before that loop's `EventRouter::tick()`. One hook
-can fan out into several events (Claude's Stop gives `message.assistant`
-then `turn.ended`); all of them land before anything ticks.
+The socket runs on its own task and queues what it receives.
+`Bridge::tick()` applies up to 6 queued frames per loop, in arrival order,
+before that loop's `EventRouter::tick()`. One hook can fan out into several
+events (Claude's Stop gives `message.assistant` then `turn.ended`); they
+usually land in the same loop, but a burst of more than 6, or a second event
+that arrives after the queue was drained, is applied on a later loop, so a
+tick can run between two events of one hook. If the main loop falls far
+behind, frames are dropped (the queue holds 24; v3 also stops at 48 KB of
+waiting text). The host build feeds frames in directly, so `make test`
+doesn't exercise the queue.
 
 ## Session latch
 
@@ -152,6 +161,10 @@ When the WebSocket drops, `EventRouter::onBridgeConnection(false)`:
 The emotion point is left alone. Both held drivers release on the next
 tick, because their conditions no longer hold. The client retries the
 connection every 2 s.
+
+The same reset happens, without a disconnect, when a hosted bridge's
+dashboard moves the robot to another bus: what the old bus's agent was doing
+no longer applies.
 
 ## Constants
 

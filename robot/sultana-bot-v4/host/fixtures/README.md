@@ -14,24 +14,24 @@ while `scenarios.mjs NAME` posted a scripted Claude Code hook sequence to it.
 
 ## Recording
 
-Use a throwaway bridge on a spare port, with Firebase off. Run it from a
-temporary directory: the bridge writes per-turn logs into `logs/` under its
-working directory.
+Use a throwaway bridge on a spare port, with a clean environment so none of
+your own `BRIDGE_*` settings reach it. Run it from a temporary directory:
+the bridge writes per-turn logs into `logs/` under its working directory.
 
 ```bash
 # from the repo root, with the bridge built (cd bridge-server && npm run build)
 REPO=$PWD
 TOKEN=$(openssl rand -hex 16)
 cd "$(mktemp -d)"
-BRIDGE_TOKEN=$TOKEN BRIDGE_PORT=8797 BRIDGE_DATABASE_URL= BRIDGE_AGENT_ID= \
-  node "$REPO/plugin/dist/index.js" &
+env -i PATH="$PATH" BRIDGE_TOKEN=$TOKEN BRIDGE_PORT=8797 \
+  node "$REPO/bridge-server/dist/index.js" &
 BRIDGE_TOKEN=$TOKEN node "$REPO/bridge-server/scripts/record-ws.mjs" \
-  "$REPO/sultana-bot-v4/host/fixtures/claude-turn.jsonl" --url ws://127.0.0.1:8797/ws &
+  "$REPO/robot/sultana-bot-v4/host/fixtures/claude-turn.jsonl" --url ws://127.0.0.1:8797/ws &
 BRIDGE_TOKEN=$TOKEN BRIDGE_URL=http://127.0.0.1:8797 \
-  node "$REPO/sultana-bot-v4/host/fixtures/scenarios.mjs" claude-turn
+  node "$REPO/robot/sultana-bot-v4/host/fixtures/scenarios.mjs" claude-turn
 kill -INT %2; kill %1
 # for `disconnect`, kill the bridge (%1) about 10.5 s into the scenario instead
-cd "$REPO/sultana-bot-v4/host" && make golden
+cd "$REPO/robot/sultana-bot-v4/host" && make golden
 ```
 
 Recording from a real Claude Code session works the same way: point

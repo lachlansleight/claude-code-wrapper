@@ -17,7 +17,7 @@ The face's body bob follows the arm's position; see
 
 ## Effective params and loop order
 
-Arm range and timing are the last four `FaceParams` fields
+Arm range and timing are four `FaceParams` fields
 (`arm_min_deg`, `arm_max_deg`, `arm_period_ms`, `arm_interval_ms`), in the
 same effective row as the face geometry.
 
@@ -61,6 +61,13 @@ the duration, pre-empting the arch; when it expires the arch resumes.
 
 `setEnabled(false)` (the `motors_disabled` setting, from a `config_change`
 frame) cancels every layer and holds the servo at centre until re-enabled.
+
+A v3 built with `DISABLE_MOTORS` defined in `User_Setup.h` never attaches
+the servo at all: `Motion::begin()` returns early, no signal is ever sent to
+its pin, and every layer, `holdPosition` and `set_servo_position` included,
+does nothing. It is for running the robot from a supply the servo would
+brown out. Either way the arm reads as still at centre, so the body bob
+that follows it stops too.
 
 ### Emotion arm arch (base layer)
 

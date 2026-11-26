@@ -1,8 +1,9 @@
 # sultana-app
 
 The desktop app, and what it bundles. The app shows Sultana's face in the Dock
-and on the desktop, runs the bridge so no setup is needed, and installs the
-Claude Code plugin.
+and on the desktop, runs the bridge so no setup is needed, installs the
+Claude Code plugin, and can share this Mac's agents to, or follow, a bus on
+a hosted bridge.
 
 | Folder | What it is |
 |---|---|

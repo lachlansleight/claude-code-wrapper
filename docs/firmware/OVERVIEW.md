@@ -20,13 +20,14 @@ hardware (see its [README](../../robot/sultana-bot-v4/README.md)).
 ```
 robot/sultana-bot-v3/
   sultana-bot-v3.ino      setup() / loop()
-  User_Setup.h            TFT_eSPI pins and driver (installed into the library)
+  User_Setup.h            TFT_eSPI pins and driver; the DISABLE_MOTORS build switch
   src/
     config.h              per-board defaults, from config.example.h
     core/       AsciiCopy, DebugLog
     hal/        Display, Motion, MotionBehaviors, Settings,
-                Provisioning, ProvisioningUI, WiFiManager, SerialDebugging
-    bridge/     BridgeClient, BridgeDiscovery
+                Provisioning, ProvisioningUI, CloudConfig, WiFiManager,
+                SerialDebugging
+    bridge/     BridgeClient, BridgeDiscovery, CloudLink
     agents/     AgentEvents, BridgeControl
     behaviour/  EmotionSystem, EmotionBlend, VerbSystem,
                 EmotionTriangulation.h (generated)
@@ -47,8 +48,12 @@ emit-config` does the same without the UI). Don't edit them by hand.
 
 ```
                  ┌─────────────────────────────┐
-   wifi  ──►     │  BridgeClient (ws)          │
+   wifi  ──►     │  BridgeClient (ws, own task)│
                  └──────────────┬──────────────┘
+                                ▼
+                 ┌─────────────────────────────┐
+                 │  CloudLink                  │   pairing, device state,
+                 └──────────────┬──────────────┘   which bus; passes the rest on
                                 ▼
                  ┌─────────────────────────────┐
                  │  AgentEvents + BridgeControl│   parse JSON frames
@@ -90,15 +95,22 @@ a second display) means one more `tick()` that reads the same state.
    800 ms. Otherwise each remembered network is tried in turn (15 s
    each); if none connects, the robot shows "failed to connect" and opens
    the portal.
-4. **Bridge discovery.** `BridgeDiscovery::find()` probes the last known
+4. **Which bridge.** `CloudConfig::load()`. With Sultana cloud chosen in
+   the portal, the robot skips steps 5 to 7: it sets its clock by NTP (when
+   the connection uses TLS), checks its stored key, pairs if it has none
+   (showing a code and waiting for someone to enter it in the dashboard),
+   then starts the behaviour systems and `Bridge::beginCloud()`. See
+   [`BRIDGE_AND_EVENTS.md`](BRIDGE_AND_EVENTS.md#the-hosted-bridge-cloudconfig-and-cloudlink).
+5. **Bridge discovery.** `BridgeDiscovery::find()` probes the last known
    bridge host, then sweeps the local /24 (see
    [`BRIDGE_AND_EVENTS.md`](BRIDGE_AND_EVENTS.md#bridgediscovery)). A host
    that moved is saved back to NVS. If nothing is found, "Bridge Server Not
    Found" shows for 3 s.
-5. **Behaviour.** `EventRouter::begin()` starts `AgentEvents`, the emotion
-   and verb systems, and registers the callbacks; the bridge client's
-   message and connection handlers point at the router.
-6. **Bridge.** If discovery succeeded, `Bridge::begin(host, port, token)`
+6. **Behaviour.** `EventRouter::begin()` starts `AgentEvents`, the emotion
+   and verb systems, and registers the callbacks; `CloudLink::begin()` takes
+   the bridge client's message and connection slots and passes frames on to
+   the router.
+7. **Bridge.** If discovery succeeded, `Bridge::begin(host, port, token)`
    opens the WebSocket. Otherwise `EventRouter::startIdle()` swaps the boot
    Sleeping verb for the idle face, and the robot stays offline until
    reboot.
@@ -107,10 +119,12 @@ a second display) means one more `tick()` that reads the same state.
 
 `Provisioning::runPortal()` switches the radio to an open soft-AP named
 `robot-XXXX` (derived from the MAC) and serves a one-page form at the AP's
-address (192.168.4.1 by default) for the WiFi network and password and the
-bridge's host, port and token. `/save` stores them and reboots; `/forget`
-and `/forget_all` wipe every stored network and reboot; any other path
-redirects to the form. The display shows the SSID and IP while the portal
+address (192.168.4.1 by default) for the WiFi network and password, and
+where the agent's bridge is: **On this WiFi network**, with the bridge's
+host, port and token, or **Sultana cloud**, with the hosted bridge's address
+and a "Pair again, as a new device" box. `/save` stores them and reboots;
+`/forget` and `/forget_all` wipe every stored network and the hosted-bridge
+settings and reboot; any other path redirects to the form. The display shows the SSID and IP while the portal
 runs. It blocks until a reboot.
 
 The portal opens when nothing is stored yet, when no remembered network can
@@ -126,7 +140,8 @@ token to enter. Storage details are in
 ```
 SerialDebugging::tick()              # serial commands
 WifiMgr::tick(ssid, password)        # reconnect on drop
-Bridge::tick()                       # pump the WebSocket; frames dispatch synchronously
+Bridge::tick()                       # hand queued frames (up to 6) to the handlers
+CloudLink::tick()                    # report a changed setting to the bridge
 EventRouter::tick()                  # verbs, held drivers, emotion
 SceneContextFill::fill(ctx)          # snapshot for the face
 Face::tickEffectiveParams(ctx, now)  # smooth emotion, sample verb timeline, combine
@@ -158,7 +173,9 @@ its output, and before `Face::tick`, which draws it.
 | Module | Purpose |
 |---|---|
 | `BridgeDiscovery` | Boot-time search for the bridge: last known host, then a /24 sweep |
-| `BridgeClient` | WebSocket transport, JSON parse, heartbeat, reconnect |
+| `BridgeClient` | WebSocket transport on its own task, to a local or hosted (TLS) bridge; JSON parse, heartbeat, reconnect |
+| `CloudLink` | Pairing with a hosted bridge, `device.state` reports, following a bus |
+| `CloudConfig` | NVS-backed hosted-bridge address, and this robot's device ID, key and bus |
 | `AgentEvents` | Parse `agent_event` envelopes into `AgentState`; session latch |
 | `BridgeControl` | Parse control frames (palette, display mode, motors, servo override) |
 | `EventRouter` | Composition root: wires bridge → behaviour, runs raw commands, holds derived drivers |
@@ -187,7 +204,9 @@ its output, and before `Face::tick`, which draws it.
 ## Libraries
 
 Install with the Library Manager; board package is the esp32 Arduino core
-3.x, board XIAO_ESP32S3.
+3.x, board XIAO_ESP32S3 with the 3 MB app partition scheme (the Tools
+settings are in
+[v3's README](../../robot/sultana-bot-v3/README.md#build-and-flash)).
 
 - **WebSockets** by Markus Sattler (links2004/arduinoWebSockets;
   `WebSocketsClient.h`)
@@ -206,20 +225,23 @@ Install with the Library Manager; board package is the esp32 Arduino core
 - **All display strings go through `AsciiCopy`.** Bridge payloads are
   UTF-8; the TFT bitmap fonts are 7-bit ASCII.
 - **Non-blocking everywhere except `setup()`.** WiFi connect, bridge
-  discovery and the provisioning portal block on purpose.
+  discovery, the provisioning portal and, for a hosted bridge, the clock
+  sync, key check and pairing block on purpose.
 
 ## Key invariants and gotchas
 
 - **The framebuffer must live in internal SRAM.** PSRAM is not DMA-safe for
   SPI master writes on the ESP32-S3 (v3; v4 uses QSPI and PSRAM).
 - **TFT_eSPI bakes pins at compile time** from `User_Setup.h`, not
-  `config.h`.
+  `config.h`. The same file's `DISABLE_MOTORS` builds a v3 that never
+  starts its servo.
 - **`FrameEffective` and `FrameController` own all face animation state.**
   The renderers below them are stateless.
 - **Body bob follows arm position, not arm period.** `FrameController`
   maps `Motion::currentOffsetDeg()` across the effective `arm_min_deg` …
-  `arm_max_deg`. Arm range and timing are the last four `FaceParams`
-  fields, tuned in the face editor (emotion anchors and verb keyframes).
+  `arm_max_deg`. Arm range and timing are four `FaceParams` fields
+  (`arm_min_deg`, `arm_max_deg`, `arm_period_ms`, `arm_interval_ms`), tuned
+  in the face editor (emotion anchors and verb keyframes).
 - **The bridge classifies tools, the firmware classifies access.**
   `activity-classify.ts` (bridge) maps tool name → `ActivityKind`;
   `AgentEvents::classifyActivity` maps `ActivityKind` plus shell-command

@@ -28,7 +28,7 @@ Sanity check:
 
 ```bash
 curl http://127.0.0.1:8787/api/health
-# {"ok":true,"version":"0.3.0",...,"agents":["claude","codex","cursor","opencode","simulator"]}
+# {"ok":true,"version":"0.4.0","mode":"local",...,"agents":["claude","codex","cursor","opencode","simulator"]}
 ```
 
 ## 2. Install the plugin
@@ -56,21 +56,17 @@ claude plugin install sultana@sultana
 Working from a local checkout instead, add the marketplace by its absolute
 path (`/plugin marketplace add /path/to/claude-code-wrapper`).
 
-If you installed the older `claude-code-bridge` plugin, uninstall it
-(`/plugin uninstall claude-code-bridge@claude-code-bridge-local`) and remove
-its marketplace: with both on, every hook arrives twice. It has been removed
-from this repo.
-
 ## 3. Verify
 
 With the Sultana app, type anything in Claude: the face in the Dock starts
 working.
 
 To see the events themselves, watch the bridge's WebSocket stream, either
-on the face editor's Bridge control page
+in the bridge's own dashboard (Sultana ▸ Open Dashboard in the app, or the
+bridge's address in a browser), on the face editor's Control page
 ([`face-editor/README.md`](../../face-editor/README.md): `npm run dev`, then
-http://localhost:3999/control, with the bridge's token in
-`face-editor/.env`), or by recording it (Node 22+):
+http://localhost:3999/control, with the bridge's token in the header's Key
+field or `face-editor/.env`), or by recording it (Node 22+):
 
 ```bash
 BRIDGE_TOKEN=<token> node bridge-server/scripts/record-ws.mjs /tmp/claude.jsonl
@@ -89,7 +85,7 @@ Type anything in Claude. You should see:
   `event.kind: "turn.ended"`
 
 If nothing arrives: check the bridge is listening on 8787 on the same
-machine (the Sultana app's Settings ▸ Bridge show its status, with Show
+machine (the Sultana app's Settings ▸ Bridge shows its status, with Show
 Log), and that the plugin loaded (`/plugin`, or `claude plugin list`). If
 the bridge isn't running, Claude carries on; each hook fails instantly.
 
@@ -126,6 +122,11 @@ name:
   }
 }
 ```
+
+For a hosted bridge, the same forwarder posts straight to a bus: set
+`BRIDGE_URL` to the hosted bridge's address, `BRIDGE_TOKEN` to a device key
+and `BRIDGE_BUS` to the bus ID (see
+[`CLOUD.md`](CLOUD.md#an-agent-on-another-machine)).
 
 The events the Claude adapter handles are the ones the plugin registers, in
 [`sultana-app/common/claude-plugin/hooks/hooks.json`](../../sultana-app/common/claude-plugin/hooks/hooks.json);

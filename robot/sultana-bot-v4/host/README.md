@@ -91,8 +91,9 @@ fixtures/     recorded logs, golden traces, the scenario script that made them
   `Makefile` lists them: everything under `agents/`, `app/`, `behaviour/`,
   `core/` and `face/`, plus `hal/Motion.cpp`, `MotionBehaviors.cpp` and
   `Settings.cpp`. WiFi, provisioning, serial debugging, bridge discovery, the
-  hardware drivers (display, stepper, LED ring, touch, IMU, sound, mic) and
-  the real WebSocket client are left out.
+  hosted-bridge client (`CloudLink`, `CloudConfig`), the hardware drivers
+  (display, stepper, LED ring, touch, IMU, sound, mic) and the real
+  WebSocket client are left out.
 - **The sprite is pixel-faithful.** `stubs/TFT_eSPI.h` ports TFT_eSPI's
   sprite primitives (lines, circles, the anti-aliased `fillSmoothCircle`)
   so edges land on the same pixels as the panel. Text drawing is a no-op;
@@ -113,8 +114,9 @@ fixtures/     recorded logs, golden traces, the scenario script that made them
   does not model the motor, so it says nothing about whether the speed and
   acceleration limits suit the real arm.
 
-Adding a firmware source file means adding it to `FIRMWARE_SRCS` here. If it
-needs a new Arduino or ESP-IDF API, extend the matching stub; if it is a
+Adding a firmware source file means adding it to `FIRMWARE_SRCS` here and to
+the `SultanaCore` target in `sultana-app/macos/`, which compiles the same
+list. If it needs a new Arduino or ESP-IDF API, extend the matching stub; if it is a
 hardware driver, give it a host version under `hal/` instead.
 
 ## What matches the robot

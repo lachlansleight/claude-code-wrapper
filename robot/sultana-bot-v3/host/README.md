@@ -88,7 +88,8 @@ fixtures/     recorded logs, golden traces, the scenario script that made them
   `Makefile` lists them: everything under `agents/`, `app/`, `behaviour/`,
   `core/` and `face/`, plus `hal/Motion.cpp`, `MotionBehaviors.cpp` and
   `Settings.cpp`. WiFi, provisioning, serial debugging, bridge discovery, the
-  real display driver and the real WebSocket client are left out.
+  hosted-bridge client (`CloudLink`, `CloudConfig`), the real display driver
+  and the real WebSocket client are left out.
 - **The sprite is pixel-faithful.** `stubs/TFT_eSPI.h` ports TFT_eSPI's
   sprite primitives (lines, circles, the anti-aliased `fillSmoothCircle`)
   so edges land on the same pixels as the panel. Text drawing is a no-op;
@@ -102,9 +103,9 @@ fixtures/     recorded logs, golden traces, the scenario script that made them
   face throttles itself to 33 ms (16 ms while code streams show), so ticking
   faster changes nothing.
 
-Adding a firmware source file means adding it to `FIRMWARE_SRCS` here and to
-the `SultanaCore` target in `sultana-app/macos/`. If it needs a new Arduino or
-ESP-IDF API, extend the matching stub.
+Adding a firmware source file means adding it to `FIRMWARE_SRCS` here. If it
+needs a new Arduino or ESP-IDF API, extend the matching stub. (The Sultana
+app builds `sultana-bot-v4`'s copy of this folder, not this one.)
 
 ## What matches the robot
 

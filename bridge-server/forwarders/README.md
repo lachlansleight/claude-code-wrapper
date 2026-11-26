@@ -2,7 +2,7 @@
 
 Small scripts that pass an agent's hooks to the bridge, for agents that
 can't post them over HTTP themselves. Claude Code doesn't need one: the
-`sultana` plugin ([`../../claude-plugin/`](../../sultana-app/common/claude-plugin/README.md))
+`sultana` plugin ([`sultana-app/common/claude-plugin/`](../../sultana-app/common/claude-plugin/README.md))
 uses Claude Code's HTTP hooks.
 
 | File | Agent | Wired in | Guide |
@@ -17,7 +17,7 @@ always exits 0, so a down or slow bridge never holds up the agent. The
 Codex, Cursor and Claude scripts run under Node 20+ and read the hook from
 stdin; the OpenCode plugin runs inside OpenCode. `claude-hook-forward.mjs`
 also reads Claude's session transcript and sends the assistant's text along
-(keeping its place per session in `$TMPDIR/claude-code-bridge-hook-state.json`),
+(keeping its place per session in `$TMPDIR/sultana-claude-hook-state.json`),
 since a bridge on another machine can't read it.
 
 | Variable | Default | Purpose |

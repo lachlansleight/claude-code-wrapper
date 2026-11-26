@@ -125,7 +125,7 @@ arm); tune arm per verb in the timeline or by editing generated data.
 | Static face override   | **Static mode** panel ([`StaticModePanel.tsx`](src/app/_components/face-editor/StaticModePanel.tsx)) | `staticOverride` for preview + C++ copy snippet; does **not** patch `kBaseTargets` |
 | Read/write code streams | [`StreamEffectPanel.tsx`](src/app/_components/face-editor/StreamEffectPanel.tsx)                    | Previews the effects drawn while the agent reads or writes                          |
 | Emotion / verb buttons | [`EmotionButtons.tsx`](src/app/_components/face-editor/EmotionButtons.tsx), [`VerbButtons.tsx`](src/app/_components/face-editor/VerbButtons.tsx) | Send V/A or a verb to the robot through the bridge; do not edit stored tables      |
-| Logs, Control pages    | [`LogReplayPanel.tsx`](src/app/_components/face-editor/LogReplayPanel.tsx), [`SettingsPanel.tsx`](src/app/_components/face-editor/SettingsPanel.tsx) | Runtime only: replay turn logs, robot display mode, arm motors on/off             |
+| Logs, Control pages    | [`LogReplayPanel.tsx`](src/app/_components/face-editor/LogReplayPanel.tsx), [`control/`](src/app/_components/control/) | Runtime only: replay turn logs; simulated agent, arm hold, emotion drivers, custom broadcast. Robot settings are in the bridge's dashboard |
 
 ---
 
@@ -144,9 +144,9 @@ unless you edit the generated files by hand.
 **Still read at runtime**, but **not exposed in the editor UI**; verbs get their
 geometry from timelines.
 
-Firmware comment ([`FACE_CONFIG_DATA.h`](../robot/sultana-bot-v4/src/face/FACE_CONFIG_DATA.h)):
-
-> Verb / overlay rows are zero-filled; geometry and arm come from `kVerbTimelines`.
+In [`FACE_CONFIG_DATA.h`](../robot/sultana-bot-v4/src/face/FACE_CONFIG_DATA.h)
+verb rows are emitted as `FACE_ROW_EMPTY`; their geometry and arm come from
+`kVerbTimelines`.
 
 Runtime behaviour (firmware [`FrameEffective.cpp`](../robot/sultana-bot-v4/src/face/FrameEffective.cpp),
 editor [`frameController.ts`](src/app/_lib/face-engine/frameController.ts)):
@@ -221,8 +221,8 @@ separate `kArmPresets` / `kMotion` tables.
 │    VerbSchemaPanel: add / remove verbs                       │
 │                                                              │
 │  LOGS       replay bridge turn logs to the robot             │
-│  CONTROL    simulated agent, arm, colours, display mode,     │
-│             motors, live bridge feed (runtime only)          │
+│  CONTROL    simulated agent, arm hold, emotion drivers,      │
+│             custom broadcast, live bridge feed (runtime)     │
 └──────────────────────────────────────────────────────────────┘
 ```
 
@@ -243,5 +243,5 @@ separate `kArmPresets` / `kMotion` tables.
 `sultana-bot-v3`.
 
 Codegen: [`src/app/_lib/face-config-codegen/`](src/app/_lib/face-config-codegen/) (Node,
-`delaunator`, no Python). Snapshot v2 configs migrate to v3 on load
-([`migrateSchemaV3.ts`](src/app/_lib/face-config-codegen/migrateSchemaV3.ts)).
+`delaunator`, no Python). Older snapshots (schema v2 to v4) migrate to v5 on
+load ([`migrateSchema.ts`](src/app/_lib/face-config-codegen/migrateSchema.ts)).

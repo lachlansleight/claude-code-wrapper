@@ -139,7 +139,7 @@ both firmwares; see
 [`face-editor/EDITOR_OUTPUT.md`](../../face-editor/EDITOR_OUTPUT.md). It
 contains:
 
-- The 13 anchors with their preset `Expression` slot.
+- The 13 anchors, each naming its emotion (`NamedEmotion`).
 - 15 Delaunay triangles, each named by three anchor indices.
 
 At runtime, `EmotionBlend::blendedFaceParams(v, a)`:

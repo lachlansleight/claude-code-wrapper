@@ -6,9 +6,9 @@ hardware layer.
 
 There are two firmwares, [`robot/sultana-bot-v3/`](../../robot/sultana-bot-v3/README.md)
 (the robot built today) and [`robot/sultana-bot-v4/`](../../robot/sultana-bot-v4/README.md)
-(the next body, the primary target). Their `src/agents/`, `src/app/`,
-`src/behaviour/` and `src/bridge/` folders are identical, so the behaviour
-docs (events, verbs, emotions, the bridge client) apply to both unchanged.
+(the next body, the primary target). Their `src/agents/`, `src/app/` and
+`src/behaviour/` folders are identical, and `src/bridge/` nearly so, so the
+behaviour docs (events, verbs, emotions, the bridge client) apply to both.
 The rendering, motion and HAL docs describe v3: 240-pixel sizes, the hobby
 servo, the GC9A01 panel. v4 draws the same face scaled by 1.5 to 360 pixels
 and has a stepper arm, an LED ring and more hardware; its

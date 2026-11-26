@@ -12,9 +12,9 @@ service that ingests lifecycle hooks from any agentic CLI (Claude Code, Codex,
 Cursor, OpenCode), parses them into a shared `AgentEvent` vocabulary, and
 broadcasts envelopes over WebSocket. It runs **local** (one person, one bus,
 `BRIDGE_TOKEN`; what the Mac app bundles) or **hosted** (accounts, many
-buses, device keys; `https://sultanabridge.of.glass`), and a local bridge
-can relay its events up to a hosted bus so a robot needn't be on the agent's
-network. The ESP32-S3 firmware in
+buses, device keys; deployed at `https://sultanabridge.of.glass`), and a
+local bridge can relay its events up to a hosted bus so a robot needn't be
+on the agent's network. The ESP32-S3 firmware in
 [`robot/`](robot/README.md) is the canonical consumer: `sultana-bot-v4` (the
 next body, now the primary target) and `sultana-bot-v3` (the robot built
 today). The robot is called Sultana;
@@ -33,10 +33,11 @@ of the bridge (built into the app by its "Embed Bridge and Plugin" build
 phase); otherwise start it separately
 (`node bridge-server/dist/index.js`).
 
-The hosted side is built but **not deployed, and the v4 cloud client has not
-run on a board**: [`docs/CLOUD_SETUP_AND_TESTING.md`](docs/CLOUD_SETUP_AND_TESTING.md)
-says what was tested and how to test the rest. Its design, and how the code
-differs from it, is [`docs/CLOUD_BRIDGE_PLAN.md`](docs/CLOUD_BRIDGE_PLAN.md).
+Using the hosted bridge is in
+[`docs/getting-started/CLOUD.md`](docs/getting-started/CLOUD.md); running one
+(the host, Firebase, how its two Firebase settings are encoded) is in
+[`docs/HOSTING.md`](docs/HOSTING.md). The plan it was built from is archived
+in [`docs/archive/cloud-bridge/`](docs/archive/cloud-bridge/PLAN.md).
 
 ## Repo layout
 
@@ -55,7 +56,7 @@ bridge-server/                # the bridge service (Node); local or hosted
     adapters/{claude,codex,cursor,opencode,index,types}.ts
     transcript.ts             # mid-turn assistant text from Claude transcripts (local mode)
     env-json.ts               # how the hosted bridge's Firebase settings are encoded in its environment
-    turn-logs.ts, rtdb-mirror.ts, logger.ts, types.ts, mojibake.ts, dotenv.ts
+    turn-logs.ts, logger.ts, types.ts, mojibake.ts, dotenv.ts
   dashboard/                  # the web dashboard (React), served by the bridge at /
   forwarders/                 # hook forwarders: Codex, Cursor, OpenCode; Claude Code with a remote bridge
   scripts/bundle.mjs          # esbuild: the bridge as one file plus the dashboard, for the app
@@ -97,11 +98,11 @@ to both need making in both. The firmware quick-map below describes
                                        │
                                   publish.ts ──► one Bus (buses.ts)
                                        │
-          ┌────────────────┬───────────┴──────┬──────────────────┐
-          ▼                ▼                  ▼                  ▼
-        ws.ts           relay.ts        rtdb-mirror.ts      the bus's state
-   (its subscribers)  (up to a hosted   (legacy, local)   (sessions, pending
-                       bus, local)                           permissions)
+          ┌────────────────────────────┼────────────────────────────┐
+          ▼                            ▼                            ▼
+        ws.ts                      relay.ts                  the bus's state
+   (its subscribers)        (up to a hosted bus;        (sessions, pending
+                             local mode only)              permissions)
 ```
 
 A **bus** is one stream with its own subscribers and memory. A local bridge
@@ -123,7 +124,7 @@ per-agent translation tables.
 
 `config.mode` decides. Things only a **local** bridge does: accept hooks from
 this machine without a token (`isTrustedLocalHook`), read Claude's transcript
-(`transcript.ts`), write turn logs, run the legacy mirror, relay upstream.
+(`transcript.ts`), write turn logs, relay upstream.
 A **hosted** bridge must never do the first two: behind a reverse proxy every
 request arrives from 127.0.0.1, and the transcript path comes from the
 request. `test/bridge.test.mjs` checks both.
@@ -193,10 +194,8 @@ all adapter memory) and infers the resolution
   (see `sultana-app/macos/README.md`, Developer aids).
 - The Claude Code plugin is `sultana-app/common/claude-plugin/` (HTTP hooks
   to the bridge on 127.0.0.1:8787; no Node, no token), listed in the
-  `sultana` marketplace at `.claude-plugin/marketplace.json`. The older
-  `claude-code-bridge` forwarder plugin has been removed; the app still
-  warns if someone has it enabled. Plugins are pinned by commit, so to pick
-  up plugin changes inside Claude Code:
+  `sultana` marketplace at `.claude-plugin/marketplace.json`. Plugins are
+  pinned by commit, so to pick up plugin changes inside Claude Code:
   ```
   /plugin marketplace remove sultana
   /plugin marketplace add /path/to/claude-code-wrapper
@@ -224,6 +223,13 @@ all adapter memory) and infers the resolution
 - When editing firmware, **test on-device**. Type-checking / Arduino
   compile aren't enough for servo or display work. If no hardware is
   available, say so explicitly.
+- Both firmwares build from the command line (`arduino-cli`, esp32 core
+  3.x), which also reports the sketch size; each robot's README has the
+  board options behind these:
+  ```
+  arduino-cli compile -b esp32:esp32:XIAO_ESP32S3:PSRAM=disabled,FlashSize=8M,PartitionScheme=default_8MB robot/sultana-bot-v3
+  arduino-cli compile -b esp32:esp32:waveshare_esp32_s3_touch_lcd_185:CDCOnBoot=cdc,PSRAM=enabled,PartitionScheme=app3M_fat9M_16MB robot/sultana-bot-v4
+  ```
 - Firmware behaviour has a regression test: `cd robot/sultana-bot-v4/host && make test`
   (and the same in `robot/sultana-bot-v3/host`) replays recorded bridge
   sessions through the unmodified firmware and diffs golden traces; v4's also
@@ -269,27 +275,29 @@ v3 detail is given and `robot/sultana-bot-v4/README.md` has v4's):
   host is only the last known good address; `BridgeDiscovery::find`
   probes it, then sweeps the local /24 on the bridge port, verifying
   candidates via `GET /api/health`. If nothing is found the robot runs
-  offline in idle until reboot — `Bridge::begin` is deliberately never
-  called (in v3 the WS client would block the loop for seconds per attempt
-  against an unreachable host).
+  offline in idle until reboot: `Bridge::begin` is never called, since
+  there is nowhere to point it.
 - **Body bob tracks arm position.** `FrameController` maps
   `Motion::currentOffsetDeg()` to vertical bob using effective `arm_min_deg` /
   `arm_max_deg` from `Face::effectiveFaceParams()` (32-field row, ms timing).
   Loop: `tickEffectiveParams` → `MotionBehaviors` → `Motion::tick` → `Face::tick`.
 - **TFT_eSPI bakes pins at compile time (v3).** `robot/sultana-bot-v3/User_Setup.h`
-  governs display wiring; `config.h` does not. v4 only uses TFT_eSPI to draw
-  into memory and drives its panel itself.
+  governs display wiring; `config.h` does not. The same file holds v3's
+  `DISABLE_MOTORS` build switch (the servo is then never attached). v4 only
+  uses TFT_eSPI to draw into memory and drives its panel itself.
 - **v3's sprite framebuffer must be in internal SRAM, not PSRAM** —
   PSRAM is not DMA-safe for SPI master writes on ESP32-S3. v4's 360×360
   sprite is too big for that: it lives in PSRAM and is pushed through a DMA
   band buffer in internal SRAM.
-- **v4 can reach a hosted bridge; v3 can't.** v4's setup page offers
-  Sultana cloud: the robot pairs by showing a code, then connects over TLS
-  with its key, following the bus stored in NVS (`hal/CloudConfig`,
-  `bridge/CloudLink`). v4's `BridgeClient` runs the socket on its own task
-  and hands frames to `Bridge::tick()` on the main loop, so a slow connect
-  never stalls the face; `EventRouter` is untouched and still
-  single-threaded. v3's `bridge/` no longer matches v4's.
+- **Both robots can reach a hosted bridge.** The setup page offers Sultana
+  cloud: the robot pairs by showing a code, then connects over TLS with its
+  key, following the bus stored in NVS (`hal/CloudConfig`,
+  `bridge/CloudLink`). `BridgeClient` runs the socket on its own task and
+  hands frames to `Bridge::tick()` on the main loop, so a slow connect never
+  stalls the face; `EventRouter` is untouched and still single-threaded.
+  The two `bridge/` folders differ only where the hardware does: v3 has no
+  PSRAM in use, so its client caps the text waiting for the main loop. v3
+  needs the 3 MB app partition scheme (`PartitionScheme=default_8MB`).
 - **`activity-classify.ts` (bridge) ≠ `AgentEvents::classifyActivity`
   (firmware).** The bridge classifies tool names → ActivityKind; the
   firmware classifies ActivityKind + shell-command shape → READ vs WRITE.

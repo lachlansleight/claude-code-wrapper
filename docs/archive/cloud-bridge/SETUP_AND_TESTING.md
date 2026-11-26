@@ -1,6 +1,12 @@
 # Cloud bridge: setting it up and testing it end to end
 
-Everything in [`CLOUD_BRIDGE_PLAN.md`](CLOUD_BRIDGE_PLAN.md) is written. This
+> **Archived 2026-11-26.** The checklist written before the hosted bridge
+> was first deployed: what had been tested by then, what to set up, and the
+> end-to-end tests. It has been set up and run since, so its "not tested"
+> statements are history. Setting up a hosted bridge is now in
+> [`docs/HOSTING.md`](../../HOSTING.md).
+
+Everything in [`CLOUD_BRIDGE_PLAN.md`](PLAN.md) is written. This
 page is what it takes to run the real thing and check all of it: what has
 been tested already, what you need to set up, and the tests to run once you
 have, in order.
@@ -13,8 +19,8 @@ have, in order.
 | Dashboard | In a browser against a local hosted-mode bridge: sign-in by token, buses, live feed, devices, pairing, robot settings, moving a robot between buses; and on a local bridge | Firebase sign-in (Google, email link). Light mode and phone widths were not looked at |
 | Mac app | Builds. Run once against test bridges: its bridge relayed a hook to a hosted bus and its Dock robot, following that bus, reacted | Signing in by pairing code through the UI (the key came from an environment variable), sign-out, the pickers, a Release build |
 | Face editor | The Control page drove a hosted bus (key, bus picker, simulated agent, arm) and still talks to a 0.3.0 bridge | The Logs replay and home page against a hosted bridge |
-| Firmware v4 | Every changed file compiles against the ESP32 core's headers; `make test` passes | **Nothing has run on a board.** Not linked, so no flash size. TLS, the background task, pairing, the portal page and the pairing screen are all unproven |
-| Firmware v3 | One-line change (asks the bridge to trim text); `make test` passes | Not compiled or run |
+| Firmware v4 | Builds with `arduino-cli`: 1,404,523 bytes, 44% of its 3 MB app slot. `make test` passes | **Nothing has run on a board.** TLS, the background task, pairing, the portal page and the pairing screen are all unproven |
+| Firmware v3 | Has the same cloud client. Builds with `arduino-cli` for the XIAO ESP32-S3 with the 3 MB app scheme: 1,330,855 bytes, 39% of the slot. `make test` passes | **Nothing has run on a board**, as for v4. Also unproven: that there is enough internal RAM for TLS beside the framebuffer (no PSRAM in use), and that the pairing screen fits the round 240-pixel panel |
 | Deployment | — | Nothing is deployed. `sultanabridge.of.glass` has never served this |
 
 `scripts/fake-robot.mjs` stood in for the robot throughout: it speaks the
@@ -104,7 +110,7 @@ them). Nothing has been pushed yet.
 4. **Firestore Database:** create it (production mode), in a region near the
    host.
 5. **Firestore ▸ Rules:** replace the rules with the contents of
-   [`bridge-server/firestore.rules`](../bridge-server/firestore.rules) and
+   [`bridge-server/firestore.rules`](../../../bridge-server/firestore.rules) and
    publish. They deny everything: only the server reads and writes.
 6. **Project settings ▸ General ▸ Your apps:** add a **Web app**. Copy its
    config object and set it on the host as `FIREBASE_WEB_CONFIG`: one line
@@ -146,17 +152,17 @@ command line instead of pasting them:
 
 ### 2c. The robot's toolchain
 
-`arduino-cli` can't build on this Mac: its `ctags` is Intel-only and Rosetta
-isn't installed. Either:
+`arduino-cli` builds both firmwares on this Mac now that Rosetta is
+installed (its `ctags` is Intel-only), so I can build and flash a board on
+USB. To do it from the Arduino IDE instead, use the board options in each
+robot's README:
+[`sultana-bot-v4`](../../../robot/sultana-bot-v4/README.md) (USB CDC On Boot
+enabled, PSRAM enabled, the 3 MB app partition) and
+[`sultana-bot-v3`](../../../robot/sultana-bot-v3/README.md#build-and-flash) (PSRAM
+disabled, 8 MB flash, the 3 MB app partition).
 
-- install Rosetta (`softwareupdate --install-rosetta`), after which I can
-  build, report the sketch size and flash a board on USB; or
-- build and flash from the Arduino IDE yourself, with the board options in
-  [`robot/sultana-bot-v4/README.md`](../robot/sultana-bot-v4/README.md) (USB
-  CDC On Boot enabled, PSRAM enabled, the 3 MB app partition), and tell me
-  the "Sketch uses … bytes" line.
-
-A working v4 robot (screen at least) is needed for Part 3's robot tests.
+A working robot of either kind (screen at least) is needed for Part 3's
+robot tests. They are written for v4; a v3 runs the same steps.
 
 ### 2d. The Mac app
 
@@ -263,7 +269,7 @@ set and the certificate's root not being in the core's bundle.
 - From another machine (or this one, with a different session):
   `BRIDGE_URL=https://sultanabridge.of.glass BRIDGE_TOKEN=<key> BRIDGE_BUS=<bus>`
   with `forwarders/claude-hook-forward.mjs`, as
-  [`CLOUD.md`](getting-started/CLOUD.md#an-agent-on-another-machine) describes.
+  [`CLOUD.md`](../../getting-started/CLOUD.md#an-agent-on-another-machine) describes.
   Events appear on the bus.
 - The relaying bridge, the same way.
 
@@ -285,6 +291,6 @@ set and the certificate's root not being in the core's bundle.
 ## After the tests
 
 - Merge `cloud-bridge` and cut a release of the Mac app
-  ([`INSTALL.md`](INSTALL.md), `sultana-app/macos/release.sh`).
-- Move [`CLOUD_BRIDGE_PLAN.md`](CLOUD_BRIDGE_PLAN.md) to `archive/` and take
+  ([`INSTALL.md`](../../INSTALL.md), `sultana-app/macos/release.sh`).
+- Move [`CLOUD_BRIDGE_PLAN.md`](PLAN.md) to `archive/` and take
   the "not yet run" notes out of the roadmap and the v4 README.

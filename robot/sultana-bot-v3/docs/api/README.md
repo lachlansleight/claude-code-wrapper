@@ -5,7 +5,7 @@ inline using Doxygen comments. Run Doxygen from the `robot/sultana-bot-v3/`
 directory to generate browsable HTML:
 
 ```
-cd sultana-bot-v3
+cd robot/sultana-bot-v3
 doxygen Doxyfile
 ```
 

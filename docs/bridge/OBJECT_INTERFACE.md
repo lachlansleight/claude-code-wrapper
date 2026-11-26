@@ -21,10 +21,12 @@ How each agent's hooks and tools map onto this vocabulary is in
 
 1. **Classified, not raw.** The bridge emits a single normalised
    `AgentEvent` shape across all vendors. Vendor-native payloads are
-   parsed and never broadcast: consumers (firmware, browser clients) only
-   ever see the classified form. This keeps WebSocket frames small
-   enough for resource-constrained consumers and enforces the
-   abstraction boundary.
+   parsed, and the classified form is what consumers (firmware, browser
+   clients) act on. The payload itself goes only to subscribers that ask
+   for it, as a separate `raw_hook` frame (see the
+   [bridge README](../../bridge-server/README.md#raw-hook-payloads)). This
+   keeps `agent_event` frames small enough for resource-constrained
+   consumers and enforces the abstraction boundary.
 2. **Lifecycle, not state.** Events describe *things that happened*
    (prompt submitted, tool started, turn ended). They never describe
    *what state the agent is in* — that's the consumer's interpretation.
@@ -46,7 +48,7 @@ type AgentName = 'claude' | 'cursor' | 'codex' | 'opencode' | 'simulator'
 interface AgentEventEnvelope {
   type: 'agent_event'
   agent: AgentName
-  ts: number                  // bridge wall-clock at emit, ms since epoch
+  ts: number                  // ms since epoch: the bridge's clock, or the publisher's when it sent one (a relay)
   session_id?: string         // agent's own session/conversation id, if known
   turn_id?: string            // per-turn id when the platform exposes one
   event: AgentEvent           // the classified event (below)
@@ -62,8 +64,8 @@ shortened to at most `n` characters, ending in `…`. The robot asks for 1500.
 discriminate the union first.
 
 `simulator` is for synthetic events: the WebSocket `emit_agent_event`
-message and `POST /hooksRaw/simulator`, used by the face editor's Bridge
-control page (see [`CONTROL.md`](CONTROL.md)). Its parser turns real hooks
+message and `POST /hooksRaw/simulator`, used by the face editor's Control
+page (see [`CONTROL.md`](CONTROL.md)). Its parser turns real hooks
 into nothing.
 
 ## AgentEvent — the classified event
@@ -330,10 +332,10 @@ interface UnknownEvent {
 ## Status
 
 The bridge emits a single typed WebSocket frame for agent activity,
-`agent_event`, matching the `AgentEventEnvelope` shape above. (The
-earlier `hook_event` and `state_event` frames are gone.) Personality
-derivation lives in consumers (the firmware in `robot/sultana-bot-v3/`
-and the Sultana app, which runs the same code), not the bridge.
+`agent_event`, matching the `AgentEventEnvelope` shape above. Personality
+derivation lives in consumers (the firmware in `robot/sultana-bot-v4/` and
+`robot/sultana-bot-v3/`, and the Sultana app, which runs the same code),
+not the bridge.
 
 Implemented by, in `bridge-server/src/`:
 
@@ -342,6 +344,7 @@ Implemented by, in `bridge-server/src/`:
 - [`activity-summary.ts`](../../bridge-server/src/activity-summary.ts) — `ActivityRef.summary` builder
 - [`adapters/`](../../bridge-server/src/adapters/) — per-agent
   parsers returning `ParsedEvent[]`
-- [`http.ts`](../../bridge-server/src/http.ts) /
-  [`ws.ts`](../../bridge-server/src/ws.ts) — wrap each parsed
-  event in an envelope and broadcast it
+- [`publish.ts`](../../bridge-server/src/publish.ts) — wraps each parsed
+  event in an envelope and puts it on a bus;
+  [`ws.ts`](../../bridge-server/src/ws.ts) broadcasts it to the bus's
+  subscribers

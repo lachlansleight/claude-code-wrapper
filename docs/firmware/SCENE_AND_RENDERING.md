@@ -260,7 +260,7 @@ This is the easiest way to read live behaviour state off the device.
   - `NamedEmotion` enum (13), `kNamedEmotionToExpression[]`, the name
     tables, `kExpressionIsEmotion[]`.
   - `kEmotionPoints[]` (the 13 anchors in (v, a)) and `kPickOrder[]`.
-  - `kBaseTargets[]` — one `FaceParams` row (28 `ParamI16`: face, ring and
+  - `kBaseTargets[]` — one `FaceParams` row (32 `ParamI16`: face, ring, LED ring and
     arm) per expression. Emotions carry full presets; verb rows are
     `FACE_ROW_EMPTY`.
   - `kVerbTimelines[]` — the verb keyframe timelines.

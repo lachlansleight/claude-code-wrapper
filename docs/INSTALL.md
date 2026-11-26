@@ -2,7 +2,8 @@
 
 Sultana is a little robot face that shows what Claude Code is doing. On a Mac
 it lives in your Dock, and can sit on your desktop. If you have the physical
-robot, the app is what it connects to.
+robot, it connects to the app, or through Sultana cloud when it's on another
+network.
 
 You need:
 - a Mac with Apple silicon (M1 or later), on macOS 14 Sonoma or newer;
@@ -26,13 +27,14 @@ Optional, on the **General** tab:
 - **Open at login**, so Sultana is always there.
 - **Show the robot on the desktop**: the whole robot, arms and all, floating
   on your desktop. Drag it to move it. Pick its size (Small, Medium, Large,
-  or any size in between with Custom) and its body and arm colours there
-  too, or pinch the robot to resize it.
+  or any size with Custom) and its body and arm colours there too, or pinch
+  the robot to resize it.
 - When the Dock icon bounces.
 
 If you have the physical robot, **Setup ▸ Robot** has the steps and the
 details to type into its setup page, and says when the robot has
-connected.
+connected. For a robot on a different network from your Mac, or agents on
+another machine, see [getting-started/CLOUD.md](getting-started/CLOUD.md).
 
 ### "Apple could not verify Sultana…"
 
@@ -55,8 +57,9 @@ thing.)
 
 - **"Couldn't find the claude command"**: install Claude Code first, or run
   the two commands Settings shows in a terminal.
-- **"Every hook will arrive twice"**: an older Sultana setup is still sending
-  hooks. Follow the message in Settings to remove it.
+- **"Every hook will arrive twice"**: hooks in your Claude Code settings
+  also send to the bridge, as well as the plugin's. Follow the message in
+  Settings to remove them.
 - **Nothing happens in Claude Code**: plugins load when a session starts.
   Start a new session, or run `/reload-plugins`.
 - **Settings ▸ Bridge says port 8787 is in use**: something else, maybe
@@ -72,7 +75,8 @@ Download the new release and replace the app in Applications, then open it
 the same way as the first time (Open Anyway). Two more things the first
 time a new version runs:
 
-- macOS asks whether Sultana may use "Sultana bridge token" in your keychain.
+- macOS asks whether Sultana may use "Sultana bridge token" in your keychain
+  (and "Sultana cloud device key", if you signed in to Sultana cloud).
   Choose **Always Allow**. (Each unsigned version looks like a new app to
   the keychain.)
 - If Settings says the plugin is "Installed from another version of
@@ -81,11 +85,13 @@ time a new version runs:
 ## Uninstalling
 
 1. Settings ▸ Setup ▸ Claude Code ▸ **Remove**, and turn off Settings ▸
-   General ▸ Open at login.
+   General ▸ Open at login. If you signed in to Sultana cloud, remove this
+   Mac under Devices in the dashboard: signing out leaves it listed.
 2. Quit Sultana and move it to the Bin.
 3. To remove everything else it kept:
    ```bash
    rm -rf ~/Library/Logs/Sultana ~/Library/Application\ Support/Sultana
    defaults delete com.lachlansleight.sultana.dock
    security delete-generic-password -s com.lachlansleight.sultana.dock -a bridge-token
+   security delete-generic-password -s com.lachlansleight.sultana.dock -a cloud-device-key
    ```

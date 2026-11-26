@@ -1,61 +1,63 @@
 # Agent → Robot Pipeline
 
 End-to-end tour of how a single keystroke inside Claude Code (or Codex /
-Cursor / OpenCode) eventually moves a servo and changes a face on the
-240×240 GC9A01 panel, and the same face in the Sultana Mac app. Read this
-first if you want a single mental model of the whole system; the per-layer
-docs go deeper on each stage.
+Cursor / OpenCode) eventually moves an arm and changes a face on the robot's
+round screen, and the same face in the Sultana Mac app. Read this first if
+you want a single mental model of the whole system; the per-layer docs go
+deeper on each stage.
 
 ```
    ┌──────────────┐  Claude Code: plugin HTTP hook ┌──────────────────┐
-   │  Agent CLI   │ ─────────────────────────────► │      bridge      │
-   │ (Claude/...) │  others: forwarder or plugin   │  (Node HTTP+WS)  │
-   └──────────────┘ ─────────────────────────────► └────────┬─────────┘
-                       POST /hooks/<agent>                   │
-                                                    parse → AgentEvent
-                                                             │
-                                                         bus.emit
-                                                  ┌──────────┴──────────┐
-                                                  ▼                     ▼
-                                                ws.ts              firebase.ts
-                                             (broadcast)        (RTDB mirror, opt)
-                                                  │
-                                              WS frames
-                          ┌───────────────────────┴───────────────┐
-                          │                                       ▼
-                          │                         ┌──────────────────────────┐
-                          │                         │ Sultana app (macOS)      │
-                          │                         │ SultanaCore: the same    │
-                          │                         │ firmware code, built for │
-                          │                         │ the desktop              │
-                          │                         └──────────────────────────┘
-                          ▼
-   ┌────────────────────────────────────────────────────────────┐
-   │ ESP32-S3 (robot/sultana-bot-v3/)                           │
-   │                                                            │
-   │ boot: BridgeDiscovery finds the bridge                     │
-   │                                                            │
-   │ BridgeClient ──► EventRouter::onBridgeMessage              │
-   │                                                            │
-   │   dispatch ordering:                                       │
-   │     1) raw behaviour commands                              │
-   │     2) AgentEvents (semantic agent_event)                  │
-   │     3) BridgeControl (palette/mode/servo)                  │
-   │                                                            │
-   │ ┌─────────────── behaviour ───────────────┐                │
-   │ ▼                                         ▼                │
-   │ VerbSystem                            EmotionSystem        │
-   │ │                                         │                │
-   │ └──────────────► SceneContextFill ◄───────┘                │
-   │                 (effective Expression)                     │
-   │                                                            │
-   │ ┌──────────────── outputs ────────────────┐                │
-   │ ▼                                         ▼                │
-   │ MotionBehaviors(Expression)   Face::FrameController(ctx)   │
-   │ │                                         │                │
-   │ Motion (servo)               Display (TFT sprite + DMA)    │
-   └────────────────────────────────────────────────────────────┘
+   │  Agent CLI   │ ─────────────────────────────► │   local bridge   │
+   │ (Claude/...) │  others: forwarder or plugin   │  (Node HTTP+WS,  │
+   └──────────────┘ ─────────────────────────────► │  inside the app) │
+                       POST /hooks/<agent>         └────────┬─────────┘
+                                                   parse → AgentEvent
+                                                            │
+                                                  publish onto its bus
+                                          ┌─────────────────┴──────────────┐
+                                          ▼                                ▼
+                                        ws.ts                          relay.ts
+                                 (clients on this network)     (optional: up to a bus
+                                          │                     on the hosted bridge)
+                                          │                                │
+                                          │                     ┌──────────▼─────────┐
+                                          │                     │   hosted bridge    │
+                                          │                     │ (accounts, buses;  │
+                                          │                     │ sultanabridge.     │
+                                          │                     │ of.glass)          │
+                                          │                     └──────────┬─────────┘
+                                          │        WS frames               │
+                          ┌───────────────┴────────────────┬───────────────┘
+                          ▼                                ▼
+   ┌─────────────────────────────────────┐   ┌──────────────────────────┐
+   │ Robot (ESP32-S3)                    │   │ Sultana app (macOS)      │
+   │ robot/sultana-bot-v4, sultana-bot-v3│   │ SultanaCore: the same    │
+   │                                     │   │ firmware code, built for │
+   │ boot: find the bridge on this       │   │ the desktop              │
+   │ network, or connect to the hosted   │   └──────────────────────────┘
+   │ one with its key                    │
+   │                                     │
+   │ BridgeClient ──► EventRouter        │
+   │   1) raw behaviour commands         │
+   │   2) AgentEvents (agent_event)      │
+   │   3) BridgeControl (palette/mode/   │
+   │      arm)                           │
+   │                                     │
+   │ VerbSystem          EmotionSystem   │
+   │      └──► SceneContextFill ◄──┘     │
+   │         (effective Expression)      │
+   │                                     │
+   │ MotionBehaviors     FrameController │
+   │ Motion (arm)        Display         │
+   └─────────────────────────────────────┘
 ```
+
+A robot or the app listens to one bridge: the local one, when it is on the
+same network as the agent, or the hosted one, from anywhere. An agent's
+hooks always go to a bridge on its own machine first (or straight to the
+hosted bridge through a forwarder); only that local bridge reads Claude's
+transcript.
 
 ---
 
@@ -107,9 +109,10 @@ http.ts  →  getParser(agent).parse({ hook_type, payload })  →  ParsedEvent[]
 ```
 
 Claude's hooks don't carry the text Claude writes between tool calls, so
-for `/hooks/claude` the bridge first reads it from the session transcript
-(`transcript_path`, `transcript.ts`) on `PostToolUse` and `Stop`, and
-attaches whatever was written since the last read. The adapter turns it
+for `/hooks/claude` a local bridge first reads it from the session
+transcript (`transcript_path`, `transcript.ts`) on `PostToolUse` and `Stop`,
+and attaches whatever was written since the last read. (A hosted bridge
+never opens a path a request names; there the forwarder does the reading.) The adapter turns it
 into `thinking` events and, on `Stop`, the final `message.assistant`.
 
 Each parser is a thin translation layer that turns the agent-native hook
@@ -142,9 +145,10 @@ The full per-agent translation table is
 [`bridge/HOOK_MAPPING.md`](bridge/HOOK_MAPPING.md). The vocabulary spec is
 [`bridge/OBJECT_INTERFACE.md`](bridge/OBJECT_INTERFACE.md).
 
-## Stage 4 — Envelope onto the in-process bus
+## Stage 4 — Onto a bus
 
-http.ts wraps each ParsedEvent into an `AgentEventEnvelope`:
+`publishEvents` (`publish.ts`) wraps each ParsedEvent into an
+`AgentEventEnvelope`:
 
 ```ts
 {
@@ -153,65 +157,68 @@ http.ts wraps each ParsedEvent into an `AgentEventEnvelope`:
   ts: <ms since epoch>,
   session_id?: string,
   turn_id?: string,
+  device_id?: string,   // hosted: the device that published it
   event: AgentEvent,
 }
 ```
 
-…and emits it on the in-process bus (`bridge-server/src/bus.ts`).
-Two subscribers are attached at startup:
+…and emits it on the request's **bus** (`buses.ts`). A bus is one stream
+with its own subscribers and memory. A local bridge has one; a hosted bridge
+has one per account and bus ID, named by `?bus=` on each request. Two things
+listen:
 
-- **`ws.ts`** — broadcasts the envelope verbatim to every connected
-  WebSocket client.
-- **`firebase.ts`** — optional RTDB mirror. Off unless `BRIDGE_DATABASE_URL`
-  + `BRIDGE_AGENT_ID` are set.
+- **`ws.ts`** sends the envelope to every WebSocket client following that
+  bus, with long text shortened for clients that asked (`max_text`).
+- **`relay.ts`**, on a local bridge started with `--upstream`, sends it up
+  to a bus on a hosted bridge. This is what the Mac app's "Share this Mac's
+  agents" turns on.
 
-http.ts also keeps `state.ts`, the in-memory store behind the `/api/*`
-endpoints, up to date as it goes: every hook marks its session active
-(a change goes out as an `active_sessions` frame), and permission events
-add or remove pending entries and go out as separate `permission_request`
-/ `permission_resolved` frames as well as the `agent_event`. Each hook is
-also appended to a turn log, unless the bridge runs `--managed`.
+`publishEvents` also keeps the bus's memory (`BusState` in `buses.ts`),
+which is behind the `/api/*` endpoints: every hook marks its session active
+(a change goes out as an `active_sessions` frame), and permission events add
+or remove pending entries and go out as separate `permission_request` /
+`permission_resolved` frames as well as the `agent_event`. A local bridge
+also appends each hook to a turn log, unless it runs `--managed` without
+`--turn-logs`.
 
 ## Stage 5 — WebSocket frames to the consumers
 
-ws.ts hosts a token-authed WebSocket at `ws://<host>:<port>/ws?token=...`.
-On every `agent_event` bus message it sends the envelope JSON to every
-client. The robot is one client and the Sultana app another; the face
-editor's Bridge control page (`/control`) shows the live feed, and
-`bridge-server/scripts/record-ws.mjs` records it as JSONL for
-replay.
+`ws.ts` hosts the WebSocket at `/ws`. A client presents a credential (the
+local bridge's token, or on a hosted bridge its device key) and, on a hosted
+bridge, names the bus it follows. On every `agent_event` the bus emits, each
+of its clients is sent the envelope as JSON. The robot is one client and the
+Sultana app another; the bridge's own dashboard and the face editor's
+Control page (`/control`) show the live feed, and
+`bridge-server/scripts/record-ws.mjs` records it as JSONL for replay.
 
-Clients can also send messages **back** to the bridge:
+Clients can also send messages back: simulated agent events, robot settings
+and arm commands to relay, a robot's report of its own state. Raw verb and
+emotion commands (`startVerb`, `emotion.command`, …) go in over HTTP
+(`POST /api/raw/*`) and the bridge broadcasts them. The full surface is in
+the [bridge README](../bridge-server/README.md#websocket-api); how to drive
+the robot with it is in [`bridge/CONTROL.md`](bridge/CONTROL.md).
 
-- `emit_agent_event` — broadcast as an `agent_event` (the simulator path).
-- `config_change` / `setColor` / `set_servo_position` — relayed to all
-  clients. `set_servo_position` takes `{ angle, duration_ms? }` (fractional
-  degrees; `position` is accepted for `angle`).
-- `send_message` — appended to a chat log; broadcast as `inbound_message`.
-- `permission_verdict` — accepted, but nothing acts on it. See
-  "Permission verdicts" below.
+## Stage 6 — Firmware reaches a bridge and routes messages
 
-Raw verb and emotion commands (`startVerb`, `emotion.command`, …) can't be
-sent over the WebSocket; they go in over HTTP (`POST /api/raw/*`) and the
-bridge broadcasts them. The full surface is in the
-[bridge README](../bridge-server/README.md#websocket-api); how
-to drive the robot with it is in [`bridge/CONTROL.md`](bridge/CONTROL.md).
+The robot's setup page chooses how it reaches a bridge.
 
-## Stage 6 — Firmware finds the bridge and routes messages
-
-The robot doesn't keep a fixed bridge address. At boot,
+**On its own network**, it doesn't keep a fixed address. At boot,
 `BridgeDiscovery::find` probes the last host that worked, then sweeps
 every address of its own /24 on the bridge port, and only counts a host
 that answers `GET /api/health`. It remembers the address that answered.
-If nothing answers, the robot runs offline and idle until it's restarted
-(it never starts the WebSocket client, which would block the loop for
-seconds per attempt).
+If nothing answers, the robot runs offline and idle until it's restarted.
 
-`BridgeClient` is a thin wrapper over Markus Sattler's WebSocketsClient —
-auto-reconnect, 15 s heartbeat. While no session is latched, `EventRouter`
-asks the bridge for the active session list every 5 s. Every text frame is
-parsed into an `ArduinoJson::JsonDocument` and handed to
-`EventRouter::onBridgeMessage()`.
+**Through the hosted bridge** ("Sultana cloud"), it skips all that. It
+pairs once by showing a code, which someone enters in the dashboard; from
+then on it connects over TLS with its own device key and follows the bus it
+was given, which the dashboard can change while it runs (`CloudLink`).
+
+`BridgeClient` wraps Markus Sattler's WebSocketsClient (auto-reconnect,
+15 s heartbeat) and runs the socket on its own task, so a slow connect
+never stalls the face. While no session is latched, `EventRouter` asks the
+bridge for the active session list every 5 s. Every text frame is parsed
+into an `ArduinoJson::JsonDocument` on the main loop and handed, through
+`CloudLink`, to `EventRouter::onBridgeMessage()`.
 
 `EventRouter` applies three dispatch passes in deterministic order:
 
@@ -237,17 +244,17 @@ also clears any pending permission and the verb (unless asleep).
 
 ### The Sultana app: a second consumer
 
-The Sultana app (`sultana-app/macos/`) runs the bridge itself (or uses one
-you run) and listens to the same stream. Its face isn't a copy: it links
-SultanaCore, the firmware's own behaviour and face code built for the
-desktop (`robot/sultana-bot-v3/host/`), feeds it every frame in arrival
-order, and draws the screen it renders into the Dock tile and the desktop
-robot. Latching, verbs, emotions and the face behave exactly as on the
+The Sultana app (`sultana-app/macos/`) runs the local bridge itself (or
+uses one you run) and listens to the same stream, or to a bus on the hosted
+bridge. Its face isn't a copy: it links SultanaCore, the firmware's own
+behaviour and face code built for the desktop
+(`robot/sultana-bot-v4/host/`), feeds it every frame in arrival order, and
+draws the screen it renders into the Dock tile and the desktop robot. Latching, verbs, emotions and the face behave exactly as on the
 robot. See [`sultana-app/macos/README.md`](../sultana-app/macos/README.md).
 
 ## Stage 7 — Firmware composes behaviour into an expression
 
-`sultana-bot-v3` does not use the old monolithic `Personality` module. Instead:
+The firmware keeps behaviour in two systems and combines them:
 
 - `VerbSystem` holds a discrete “what it’s doing” verb (plus timed overlays).
 - `EmotionSystem` holds continuous valence/arousal and snaps to a named emotion.
@@ -271,30 +278,18 @@ Two output systems consume the same effective `Face::Expression`:
   dispatches to `Scene` (face mode) or `TextScene` (text mode), then
   pushes via `Display::pushFrame()`.
 
-`Motion::tick()` still runs every loop to slew the servo PWM toward the latest
-requested target.
+`Motion::tick()` runs every loop to move the arm (v3's servo, v4's stepper)
+toward the latest requested target.
 
 ---
 
 ## Permission verdicts: the asterisk
 
-The bridge exposes `POST /api/permissions/:id` and a WS
-`permission_verdict` message. **Neither of these can approve or deny a
-tool call inside the agent CLI**, because the bridge has no back-channel to
-the agent — it only consumes hooks, it can't reply to them. The user still
-has to answer the prompt in the agent's own terminal.
-
-What they do:
-
-- `POST /api/permissions/:id` removes the bridge's pending entry
-  (`applied: true` if there was one) and broadcasts a `permission_resolved`
-  frame. The robot and the app ignore that frame: they clear a pending
-  permission only on a `permission.resolved` `agent_event`.
-- WS `permission_verdict` does nothing at all: the bridge accepts it, but
-  nothing listens for it.
-
-Codex and OpenCode have hook-based permission flows that *could* be wired
-up to deliver verdicts but aren't today.
+The bridge only consumes hooks; it has no way to answer them. So nothing
+sent to it can approve or deny a tool call: the person still answers the
+prompt in the agent's own terminal. What `POST /api/permissions/:id` and the
+WebSocket `permission_verdict` do and don't do is in the
+[bridge README](../bridge-server/README.md#note-on-permission-verdicts).
 
 For Claude Code, which has no hook for the verdict, the bridge infers when
 a prompt has been answered (the tool ran, was denied, or the turn ended;
@@ -307,6 +302,7 @@ backstop the firmware clears any pending permission on `turn.started`,
 | Stage                         | Doc                                          |
 |-------------------------------|----------------------------------------------|
 | Per-agent setup               | [`getting-started/`](getting-started/CLAUDE_CODE.md) |
+| Robots and agents on different networks | [`getting-started/CLOUD.md`](getting-started/CLOUD.md) |
 | Hook forwarders               | [`bridge-server/forwarders/README.md`](../bridge-server/forwarders/README.md) |
 | Hook payloads → AgentEvent    | [`bridge/HOOK_MAPPING.md`](bridge/HOOK_MAPPING.md) |
 | AgentEvent vocabulary         | [`bridge/OBJECT_INTERFACE.md`](bridge/OBJECT_INTERFACE.md) |

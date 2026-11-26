@@ -24,10 +24,9 @@ should do. That's decided by the consumer.
 
 On a Mac, [the Sultana app](../sultana-app/macos/README.md#the-built-in-bridge) runs
 a bundled copy of this bridge for you. This page is for running it yourself
-or working on it. Using the hosted bridge is in
-[`docs/getting-started/CLOUD.md`](../docs/getting-started/CLOUD.md); setting
-one up and testing the whole system is in
-[`docs/CLOUD_SETUP_AND_TESTING.md`](../docs/CLOUD_SETUP_AND_TESTING.md).
+or working on it. Using the hosted bridge at `sultanabridge.of.glass` is in
+[`docs/getting-started/CLOUD.md`](../docs/getting-started/CLOUD.md); standing
+up your own, step by step, is in [`docs/HOSTING.md`](../docs/HOSTING.md).
 
 Related docs:
 
@@ -62,21 +61,21 @@ src/
   static.ts              # serves the dashboard
   turn-logs.ts           # per-turn hook logs (local mode)
   transcript.ts          # Claude's mid-turn assistant text, read from its transcript (local mode)
-  rtdb-mirror.ts         # legacy Firebase Realtime Database mirror (local mode)
+  env-json.ts            # JSON in environment variables (the Firebase settings)
   agent-event.ts         # the AgentEvent vocabulary
   activity-classify.ts   # tool name → ActivityKind, per agent
   activity-summary.ts    # ActivityRef.summary ("ls -la", "index.ts", ...)
   adapters/              # one parser per agent: claude, codex, cursor, opencode
   dotenv.ts, mojibake.ts, logger.ts, types.ts
 dashboard/               # the web dashboard (React), built into dist/dashboard
-forwarders/              # hook forwarders for Codex, Cursor, OpenCode (see forwarders/README.md)
+forwarders/              # hook forwarders for Codex, Cursor, OpenCode, and Claude Code with the bridge elsewhere (see forwarders/README.md)
 scripts/
   build-dashboard.mjs    # builds the dashboard
   bundle.mjs             # the bridge as one file plus the dashboard, for the Sultana app
   dev-bridges.mjs        # a throwaway hosted + local pair for trying things
   fake-robot.mjs         # stands in for a robot
   record-ws.mjs          # record the WebSocket stream as JSONL
-test/                    # node --test; each test runs real bridges on free ports
+test/                    # node --test; most tests run real bridges on free ports
 firestore.rules          # deny-all rules for the hosted bridge's database
 firebase.json            # where the rules are, and the emulators' ports for test:firebase
 ```
@@ -150,7 +149,8 @@ Secrets only come from the environment (`BRIDGE_TOKEN`,
 `BRIDGE_UPSTREAM_KEY`), never the command line, so they don't show up in `ps`.
 
 Exit statuses: 0 on SIGINT, SIGTERM or (with `--managed`) stdin closing; 1
-for a missing token or a bad port; 2 for bad options; 3 if the port is in
+for a configuration error (a missing token, a bad port, mode, auth or
+upstream) or a failure at start-up; 2 for bad options; 3 if the port is in
 use. The bridge checks for that before binding: if something already answers
 on its port over loopback it exits with 3, because macOS would otherwise let
 it bind `127.0.0.1` over another bridge's `0.0.0.0` and take that bridge's
@@ -161,18 +161,17 @@ local traffic.
 | Variable | Default | Purpose |
 |---|---|---|
 | `BRIDGE_TOKEN` | *(required in local mode)* | Shared secret for the API and WebSocket. |
-| `BRIDGE_PORT` | `8787` (else `PORT`) | HTTP and WebSocket port. |
+| `BRIDGE_PORT` | `PORT`, else `8787` | HTTP and WebSocket port. |
 | `BRIDGE_HOST` | `127.0.0.1`; `0.0.0.0` hosted | Bind address. `0.0.0.0` for LAN access. |
 | `BRIDGE_LOG_FILE` | *(unset)* | Also append the log (normally stderr only) to this file. |
 | `BRIDGE_UPSTREAM_URL`, `_BUS`, `_RAW` | *(unset)* | As the `--upstream` options. |
 | `BRIDGE_UPSTREAM_KEY` | *(unset)* | This device's key on the hosted bridge. Required with an upstream. |
 | `BRIDGE_MODE`, `BRIDGE_AUTH`, `BRIDGE_ACCOUNTS_FILE`, `BRIDGE_BEHIND_PROXY` | | As the hosted-mode options. |
-| `FIREBASE_SERVICE_ACCOUNT`, `GOOGLE_APPLICATION_CREDENTIALS`, `FIREBASE_PROJECT_ID`, `FIREBASE_WEB_CONFIG` | *(unset)* | Hosted mode with Firebase: see [Hosted mode](#hosted-mode). |
-| `BRIDGE_DATABASE_URL` | *(unset)* | Legacy Firebase RTDB URL; turns on [Firebase sync](#firebase-sync-optional-local-mode). |
-| `BRIDGE_AGENT_ID` | *(unset)* | Key under `<db>/agents/`. Needed with the URL. |
+| `FIREBASE_SERVICE_ACCOUNT`, `GOOGLE_APPLICATION_CREDENTIALS`, `FIREBASE_PROJECT_ID`, `FIREBASE_WEB_CONFIG` | *(unset)* | Hosted mode with Firebase: see [Accounts](#accounts). |
 
 The forwarders have their own (`BRIDGE_URL`, `BRIDGE_TOKEN`, `BRIDGE_BUS`,
-`BRIDGE_HOOK_TIMEOUT_MS`): see [`forwarders/README.md`](forwarders/README.md).
+`BRIDGE_RAW`, `BRIDGE_HOOK_TIMEOUT_MS`): see
+[`forwarders/README.md`](forwarders/README.md).
 
 ### Turn logs
 
@@ -199,8 +198,9 @@ A **bus** is one stream of events with its own subscribers and its own
 memory: active sessions and pending permissions. Publishing to a bus reaches
 only the clients following that bus.
 
-A local bridge has exactly one bus. Requests may name a bus (`?bus=`) but it
-is ignored, so clients that predate buses keep working.
+A local bridge has exactly one bus, called `local`. Requests needn't name
+it, and a `?bus=` on one is ignored, so the same client works against either
+kind of bridge.
 
 A hosted bridge has one per account and bus ID. Bus-scoped HTTP routes must
 name one (`?bus=<id>`, else `400 bus_required`; `404 bus_not_found` if the
@@ -208,7 +208,9 @@ account has no such bus). A WebSocket that names no bus, or one that isn't
 there, still connects but follows nothing until it sends `subscribe`. One
 WebSocket follows one bus at a time. Buses live in memory, so a hosted bridge
 must be a single process, and a restart forgets sessions and pending
-permissions.
+permissions. So does ten minutes with no client following a hosted bus and
+nothing published to it: the bus's memory is dropped until it is next used
+(the bus itself, a record in the account, stays).
 
 Everything published goes through `publishEvents` in `publish.ts`, whichever
 door it came in by, so sessions and permissions are tracked the same way for
@@ -262,20 +264,21 @@ parses nothing). The body is either:
 
 | Agent | How it posts | Guide |
 |---|---|---|
-| Claude Code | the `sultana` plugin's HTTP hooks ([`../claude-plugin/`](../sultana-app/common/claude-plugin/README.md)) | [CLAUDE_CODE.md](../docs/getting-started/CLAUDE_CODE.md) |
+| Claude Code | the `sultana` plugin's HTTP hooks ([`sultana-app/common/claude-plugin/`](../sultana-app/common/claude-plugin/README.md)) | [CLAUDE_CODE.md](../docs/getting-started/CLAUDE_CODE.md) |
 | Codex CLI | `forwarders/codex-hook-forward.mjs` | [CODEX.md](../docs/getting-started/CODEX.md) |
 | Cursor | `forwarders/cursor-hook-forward.mjs` | [CURSOR.md](../docs/getting-started/CURSOR.md) |
 | OpenCode | `forwarders/opencode-bridge-plugin.js` | [OPENCODE.md](../docs/getting-started/OPENCODE.md) |
 
 Claude Code's hooks don't carry the text Claude writes between tool calls.
-For `/hooks/claude`, the bridge reads it from the session transcript
+For `/hooks/claude`, a local bridge reads it from the session transcript
 (`transcript_path`) on `PostToolUse` and `Stop` (`transcript.ts`). That only
-works with the bridge on the same machine as Claude Code; for a bridge
-elsewhere, `forwarders/claude-hook-forward.mjs` reads the transcript on
-Claude's side instead.
+works with the bridge on the same machine as Claude Code, and a hosted
+bridge never does it; for a bridge elsewhere,
+`forwarders/claude-hook-forward.mjs` reads the transcript on Claude's side
+instead.
 
 An agent name the bridge doesn't know is accepted (`204`) and its session is
-tracked, but nothing is broadcast.
+tracked, but it produces no `agent_event`.
 
 ## HTTP API
 
@@ -310,7 +313,7 @@ Routes marked **bus** act on one bus: see [Buses](#buses).
 | GET | `/api/config` | `{ version, mode, auth, firebase? }`: what the dashboard needs before sign-in. No token. |
 | GET | `/api/me` | Who the credential is: `{ mode, account, kind, manage, device_id?, device? }`. |
 | POST | `/hooks/:agent` | **bus.** A hook, in either shape above → `204`. `400 hook_type_required` if it has neither `hook_type` nor `hook_event_name`. On a hosted bridge, `?raw=1` also passes the payload on as a `raw_hook`. |
-| POST | `/hooksRaw/:agent` | **bus.** Already-classified events, `{ events: [{ event, session_id?, turn_id? }] }` → `204`. Each is broadcast as an `agent_event` from `:agent` (`session_id` defaults to `debug`), with sessions and pending permissions tracked as for real hooks. The face editor's Bridge control page and Logs replay use it. |
+| POST | `/hooksRaw/:agent` | **bus.** Already-classified events, `{ events: [{ event, session_id?, turn_id? }] }` → `204`. Each is broadcast as an `agent_event` from `:agent` (`session_id` defaults to `debug`), with sessions and pending permissions tracked as for real hooks. The face editor's Control page and Logs replay use it. |
 | POST | `/api/messages` | **bus.** `{ content, chat_id?, meta? }` → `{ chat_id, status: "forwarded" }`. Appended to the chat log and broadcast as `inbound_message`. Nothing delivers it to an agent. |
 | GET | `/api/messages/:chat_id` | **bus.** `{ chat_id, messages }` |
 | GET | `/api/state` | **bus.** `{ chats, pending_permissions, uptime_seconds }` |
@@ -319,20 +322,27 @@ Routes marked **bus** act on one bus: see [Buses](#buses).
 | POST | `/api/clients/:id/send` | Any JSON object with a `type` → `{ ok, delivered }`: sent to that one client only. `:id` is a `client_id`, or on a hosted bridge a `device_id`. `409 offline` if it isn't connected. |
 | GET | `/api/permissions` | **bus.** Pending permission requests: `[{ request_id, activity?, description?, opened_at }]` |
 | POST | `/api/permissions/:id` | **bus.** `{ behavior: "allow" \| "deny" }` → `{ request_id, behavior, applied, note }`. See [below](#note-on-permission-verdicts). |
-| GET | `/api/buses` | `{ buses: [{ id, name, created_at }] }`. A local bridge lists its one bus, `local`. |
+| GET | `/api/buses` | `{ buses: [{ id, name, created_at }] }`. A local bridge lists its one bus, `local`. On a hosted bridge, a person's first call makes their account, with a bus called Main. |
 | POST | `/api/ws-ticket` | `{ ticket, expires_in }`: a single-use ticket for opening a WebSocket (`/ws?ticket=…`), so a browser needn't put its credential in an address. |
 | GET | `/api/relay` | Where this bridge's relay stands: see [Relaying](#relaying-to-a-hosted-bridge). |
-| GET | `/api/firebaseData` | Local mode. The agent's legacy Firebase record, trimmed to `{ working, lastMessage: { summary }, starting }`. `503` if it isn't configured. |
 | GET | `/api/raw/capabilities` | A catalogue of the `/api/raw/*` routes with example bodies. |
 | POST | `/api/raw/*` | **bus.** Behaviour and config commands, broadcast to every WebSocket client on the bus (table below) → `{ ok: true }`. |
 
 Hosted mode adds routes for accounts: see [Hosted mode](#hosted-mode).
 
+Errors are `{ error: "<code>" }`. Beyond those in the table: `401
+unauthorized`; `400 invalid_json`; `413 payload_too_large`; on a hosted
+bridge `400 bus_required`, `404 bus_not_found`, `403 sign_in_required` (a
+device key on a route only a signed-in person may use), `409 too_many_buses`
+/ `too_many_devices`, and `429 rate_limited`; on a local bridge
+`404 not_available_in_local_mode` for the pairing routes.
+
 ### Raw commands
 
 These send one frame to every WebSocket client and do nothing else in the
-bridge. They are the only way to send verb and emotion commands: the
-WebSocket rejects them from clients ([below](#client--server)). What the
+bridge. They are the only way to broadcast verb and emotion commands: the
+WebSocket rejects them from clients ([below](#client--server)). To send one
+to a single client instead, use `POST /api/clients/:id/send`. What the
 robot does with each is in [`docs/bridge/CONTROL.md`](../docs/bridge/CONTROL.md).
 
 | Path | Body | Frame broadcast |
@@ -378,7 +388,10 @@ Endpoint: `ws://127.0.0.1:8787/ws` (`wss://` on a hosted bridge), with the
 credential in an `Authorization: Bearer` or `X-Bridge-Token` header, or as
 `?token=<credential>`, or as a single-use `?ticket=` from
 `POST /api/ws-ticket`. A wrong credential is refused at the upgrade with
-`HTTP 401` (no WebSocket is opened); any other path drops the connection.
+`HTTP 401` (no WebSocket is opened); a hosted bridge answers `429` instead
+when the account already has its limit of connections open, or after
+repeated wrong credentials from one address. Any other path drops the
+connection.
 
 Query parameters:
 
@@ -418,7 +431,7 @@ Each `agent_event` looks like:
 {
   type: 'agent_event',
   agent: 'claude' | 'cursor' | 'codex' | 'opencode' | 'simulator',
-  ts: number,          // bridge clock, ms since epoch
+  ts: number,          // ms since epoch: this bridge's clock, or the publisher's when it sent one (a relay)
   session_id?: string,
   turn_id?: string,
   event: AgentEvent,   // see docs/bridge/OBJECT_INTERFACE.md
@@ -513,8 +526,8 @@ Stop the bridge with Ctrl-C.
 npm test
 ```
 
-builds the server and runs `test/*.test.mjs`. Each test starts real bridges on
-free ports with a clean environment and talks to them over HTTP and
+builds the server and runs `test/*.test.mjs`. Most start real bridges on
+free ports with a clean environment and talk to them over HTTP and
 WebSocket: buses kept apart, one account unable to reach another's, hosted
 mode ignoring loopback trust and transcript paths, pairing, revoking, the
 relay. They use the file-backed accounts.
@@ -581,27 +594,16 @@ and `PORT`. `GET /api/health` is the health check.
 | `file` | a token from the file | a JSON file |
 
 **Firebase.** The server uses the admin SDK, with the first credential that
-applies: `FIREBASE_SERVICE_ACCOUNT` (the service account key, encoded as
-below), `GOOGLE_APPLICATION_CREDENTIALS` (a path to the key file), or on
+applies: `FIREBASE_SERVICE_ACCOUNT` (the service account key),
+`GOOGLE_APPLICATION_CREDENTIALS` (a path to the key file), or on
 Google Cloud the host's own identity. `FIREBASE_PROJECT_ID` names the project
 when the credential doesn't. `FIREBASE_WEB_CONFIG` is the project's *web app*
 config, which the server hands to the dashboard; it is not a secret.
 
-How the two JSON values are written:
-
-| Variable | Value |
-|---|---|
-| `FIREBASE_WEB_CONFIG` | One line of JSON with each quotation mark escaped: `{\"apiKey\":\"…\",\"authDomain\":\"…\",\"projectId\":\"…\",\"appId\":\"…\"}` |
-| `FIREBASE_SERVICE_ACCOUNT` | Base64 of the key file's JSON on one line: quotation marks as they are, and each `\n` in `private_key` written `\\n` |
-
-```bash
-# FIREBASE_SERVICE_ACCOUNT from a downloaded key file
-node -e 'const j = JSON.stringify(require(require("path").resolve(process.argv[1]))); process.stdout.write(Buffer.from(j.replaceAll(`\\n`, `\\\\n`)).toString("base64"))' key.json
-```
-
-The server is forgiving about both ([`src/env-json.ts`](src/env-json.ts)):
-plain or escaped quotation marks, and `\n` or `\\n` in the key, all read
-the same. Only the server
+Both JSON values are encoded for the environment, the service account key
+in base64: the formats, a command that produces the key's, and the Firebase
+console steps are in [`docs/HOSTING.md`](../docs/HOSTING.md#firebase). The
+parsing is [`src/env-json.ts`](src/env-json.ts). Only the server
 touches Firestore, so deploy [`firestore.rules`](firestore.rules), which
 denies everything else. With `FIRESTORE_EMULATOR_HOST` and
 `FIREBASE_AUTH_EMULATOR_HOST` set, the SDK uses the local emulators and needs
@@ -677,28 +679,10 @@ the ones under way.
 - **No transcript reading.** `transcript.ts` opens the path a hook names; on
   a hosted bridge whoever sent the request chose that path.
 - **No turn logs**, and payloads never go in the server log.
-- **No legacy Firebase mirror.**
 - **Limits** (`limits.ts`): per account 10 buses, 20 devices and 20
-  WebSocket connections; 50 messages a second per connection; 4 MB per hook
-  POST; raw payloads over 1 MB passed on without their contents; pairing and
+  WebSocket connections; 50 messages a second per connection; 200 hook POSTs
+  a second per account; 4 MB per hook POST; raw payloads over 1 MB passed on without their contents; pairing and
   failed sign-ins rate-limited by address.
-
-## Firebase sync (optional, local mode)
-
-This is the old Realtime Database mirror, nothing to do with hosted mode's
-accounts. With `BRIDGE_DATABASE_URL` and `BRIDGE_AGENT_ID` set, a local
-bridge mirrors some state to `<db>/agents/<id>/` (`rtdb-mirror.ts`):
-
-- `lastAwake`: when the bridge started
-- `starting`: true from `session.started` until the first `turn.started`
-- `working`: true while a turn is in progress
-- `lastMessage`: `{ summary, blocks }` from the final assistant reply
-- `preToolUse` / `postToolUse`: `{ tool, kind, summary }` of the latest
-  activity
-- `permissionRequest`: the pending request, `null` once resolved
-
-`GET /api/firebaseData` proxies the record so low-powered LAN clients don't
-need to talk to Firebase over TLS.
 
 ## Security
 

@@ -28,9 +28,9 @@ Copy (or symlink) the plugin into the global directory, from your clone:
 
 ```bash
 mkdir -p ~/.config/opencode/plugins
-cp bridge-server/forwarders/opencode-bridge-plugin.js ~/.config/opencode/plugins/agent-bridge.js
+cp bridge-server/forwarders/opencode-bridge-plugin.js ~/.config/opencode/plugins/sultana-bridge.js
 # or symlink so future updates apply:
-# ln -s "$PWD/bridge-server/forwarders/opencode-bridge-plugin.js" ~/.config/opencode/plugins/agent-bridge.js
+# ln -s "$PWD/bridge-server/forwarders/opencode-bridge-plugin.js" ~/.config/opencode/plugins/sultana-bridge.js
 ```
 
 ## 2. Without the Sultana app: start a bridge
@@ -56,13 +56,13 @@ these when it loads. All its settings are in the
 Start OpenCode normally. You should see in its log:
 
 ```
-[agent-bridge] forwarding to http://127.0.0.1:8787
+[sultana-bridge] forwarding to http://127.0.0.1:8787
 ```
 
 With the Sultana app, send any prompt: the face starts working.
 
-To see the events, watch the bridge's stream on the face editor's Bridge
-control page ([`face-editor/README.md`](../../face-editor/README.md),
+To see the events, watch the bridge's stream on the face editor's
+Control page ([`face-editor/README.md`](../../face-editor/README.md),
 http://localhost:3999/control) or record it with
 `BRIDGE_TOKEN=<token> node bridge-server/scripts/record-ws.mjs /tmp/opencode.jsonl`
 (Node 22+). You should see `agent_event` frames with `agent: "opencode"`

@@ -62,7 +62,8 @@ Any WebSocket client may inject synthetic lifecycle events using:
 
 Over HTTP, `POST /hooksRaw/<agent>` with
 `{ "events": [{ "event": { "kind": "turn.started" }, "session_id": "s1", "turn_id": "t1" }] }`
-does the same, and also tracks permission requests and resolutions. The face
+does the same. Either way the bridge tracks sessions and pending
+permissions as it does for real hooks. The face
 editor's **Control** page (`/control`, see
 [`face-editor/README.md`](../../face-editor/README.md)) uses it to drive a
 simulated agent, and shows the bridge's live WebSocket feed.
@@ -88,14 +89,13 @@ sends it. Curl examples are in [`CURL_RECIPES.md`](CURL_RECIPES.md), and
 ```json
 { "type": "startVerb", "verb": "reading" }                    // POST /api/raw/verb/start   { verb }
 { "type": "clearVerb" }                                       // POST /api/raw/verb/clear
-{ "type": "setOverlay", "verb": "waking", "duration_ms": 1000 }  // POST /api/raw/verb/overlay { verb, duration_ms? }
+{ "type": "setOverlay", "verb": "waking", "duration_ms": 1000 }  // POST /api/raw/verb/overlay { verb, duration_ms?, after_verb? }
 ```
 
 Valid verbs: `none`, `thinking`, `reading`, `writing`, `executing`,
 `straining`, `sleeping`, `waking`, `attracting_attention`, `celebrating`
 (case-insensitive). An overlay lasts `duration_ms` (default 1500), then
-returns to the previous verb; the firmware also takes an `after_verb` to go
-to instead, which only `/api/raw/broadcast` can send.
+returns to the previous verb, or goes to `after_verb` if one is given.
 
 ### Emotion commands
 
@@ -124,8 +124,8 @@ actions, and the shorthand route for each:
 
 These are not behaviour, but are helpful for debugging. The robot
 handles them in `BridgeControl::dispatch()`. Unlike verb and emotion
-commands, clients may also send the first three over the WebSocket, and the
-bridge relays them.
+commands, clients may also send these over the WebSocket (all but `setColor`
+by index), and the bridge relays them.
 
 ```json
 { "type": "config_change", "display_mode": "face" }   // or "text" / "debug"

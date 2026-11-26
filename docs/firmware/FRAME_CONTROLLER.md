@@ -145,6 +145,8 @@ clock.
   (`Motion::emotionArmOscSinU()`).
 
 Changing `arm_period_ms` changes how fast the arm, and so the bob, moves.
+With the arm off (the `motors_disabled` setting, or a v3 built with
+`DISABLE_MOTORS`) the arm reads as still, so the bob holds one position.
 The bob amplitude switches with the expression; it isn't cross-faded. See
 [`MOTION.md`](MOTION.md) for the arm.
 

@@ -5,8 +5,9 @@ kept for the reasoning behind decisions, not as a description of the code:
 each starts with a note on what happened to it. What's still open from them is
 in [`../ROADMAP.md`](../ROADMAP.md).
 
-| Document | What it was | Status (2026-11-25) |
+| Document | What it was | Status (2026-11-26) |
 |---|---|---|
+| [`cloud-bridge/`](cloud-bridge/PLAN.md) | The hosted bridge with accounts and buses, so a robot needn't be on the agent's network: [PLAN](cloud-bridge/PLAN.md), and the [setup and test checklist](cloud-bridge/SETUP_AND_TESTING.md) from before its first deployment | Built and deployed as `bridge-server/` and `sultanabridge.of.glass` |
 | [`SULTANA_PLAN.md`](SULTANA_PLAN.md) | Shipping Sultana as a Claude Code plugin plus a Mac app with the bridge inside | Done, apart from Developer ID signing and notarisation |
 | [`mac-app/`](mac-app/README.md) | Discovery and plan for the Mac app: [README](mac-app/README.md) (brief), [PLAN](mac-app/PLAN.md), [BRIDGE](mac-app/BRIDGE.md), [ENGINE](mac-app/ENGINE.md), [MACOS](mac-app/MACOS.md) | Built as `sultana-app/macos/`; ENGINE §2's event rules moved to `docs/firmware/EVENT_RULES.md` |
 | [`DYNAMIC_EMOTION_AND_VERB_ARRAYS.md`](DYNAMIC_EMOTION_AND_VERB_ARRAYS.md) | Making the emotion and verb lists editable instead of hard-coded | Mostly built (the face editor adds and removes them); slug-based behaviour mapping still open |

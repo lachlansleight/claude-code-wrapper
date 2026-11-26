@@ -12,7 +12,7 @@ Claude carries on.
 
 ## Install
 
-With the Sultana app: Settings ▸ Claude Code ▸ **Install Plugin**. The app
+With the Sultana app: Settings ▸ Setup ▸ Claude Code ▸ **Install Plugin**. The app
 installs the copy it carries, so the hooks always match its bridge.
 
 Otherwise, in Claude Code:
@@ -35,9 +35,7 @@ Then run a bridge on port 8787: on a Mac, [the Sultana app](../../macos/README.m
 does this for you. Elsewhere, run the standalone bridge: see
 [`bridge-server/README.md`](../../../bridge-server/README.md).
 
-If you used the older `claude-code-bridge` plugin (since removed), uninstall
-it: with both on, every hook arrives twice. For a bridge on another machine,
-see [`docs/getting-started/CLAUDE_CODE.md`](../../../docs/getting-started/CLAUDE_CODE.md).
+For a bridge on another machine, see [`docs/getting-started/CLAUDE_CODE.md`](../../../docs/getting-started/CLAUDE_CODE.md).
 
 ## Hooks
 

@@ -13,11 +13,17 @@ export BRIDGE_TOKEN="your-token-here"
 export BRIDGE_URL="http://127.0.0.1:8787"
 ```
 
+These are written for a local bridge. On a hosted bridge, use a device key
+as the token and add `?bus=<id>` to every request below except the health
+check and `/api/raw/capabilities`; hooks always need the key there. The
+routes for buses, devices and pairing are in the
+[bridge README](../../bridge-server/README.md#hosted-mode).
+
 ## Health check (no token)
 
 ```bash
 curl "$BRIDGE_URL/api/health"
-# {"ok":true,"version":"0.3.0","uptime_seconds":16,"agents":["claude","codex","cursor","opencode","simulator"]}
+# {"ok":true,"version":"0.4.0","mode":"local","uptime_seconds":16,"agents":["claude","codex","cursor","opencode","simulator"]}
 ```
 
 ## Fire a hook
@@ -197,7 +203,7 @@ curl -H "Authorization: Bearer $BRIDGE_TOKEN" "$BRIDGE_URL/api/sessions"
 
 ```bash
 curl -H "Authorization: Bearer $BRIDGE_TOKEN" "$BRIDGE_URL/api/clients"
-# {"clients":[{"client_id":"ws_…","address":"192.168.1.42","user_agent":"arduino-WebSocket-Client","connected_at":1792834766375}]}
+# {"clients":[{"client_id":"ws_…","address":"192.168.1.42","user_agent":"arduino-WebSocket-Client","connected_at":1792834766375,"bus":"local","state":{…}}]}
 ```
 
 A robot's User-Agent is `arduino-WebSocket-Client`.
