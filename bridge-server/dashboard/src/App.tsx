@@ -14,6 +14,22 @@ import {
 } from './session'
 import { Empty, Link, Notice, Panel, useAction } from './ui'
 
+/**
+ * A sign-in failure that is the Firebase project's setup rather than anything
+ * the person did, in words that say what to change. Null for the rest.
+ */
+function setupProblem(err: unknown, method: 'Google' | 'Email link'): string | null {
+  const code = (err as { code?: unknown } | null)?.code
+  if (code === 'auth/operation-not-allowed') {
+    const where = method === 'Google' ? 'Google' : 'Email/Password, with Email link turned on'
+    return `${method} sign-in isn't turned on for this bridge. Whoever runs it needs to enable it in the Firebase console: Authentication ▸ Sign-in method ▸ ${where}.`
+  }
+  if (code === 'auth/unauthorized-domain' || code === 'auth/unauthorized-continue-uri') {
+    return `Firebase doesn't allow sign-in from ${location.hostname}. Whoever runs this bridge needs to add it in the Firebase console: Authentication ▸ Settings ▸ Authorised domains.`
+  }
+  return null
+}
+
 function SignIn(props: {
   config: ServerConfig
   firebase: FirebaseSignIn | null
@@ -41,8 +57,8 @@ function SignIn(props: {
       try {
         await firebase.emailLink(value.trim())
         setSentTo(value.trim())
-      } catch {
-        setFailed("Couldn't send the link. Check the address and try again.")
+      } catch (err) {
+        setFailed(setupProblem(err, 'Email link') ?? "Couldn't send the link. Check the address and try again.")
       }
     }
     const google = async (): Promise<void> => {
@@ -50,8 +66,8 @@ function SignIn(props: {
       rememberDestination()
       try {
         await firebase.google()
-      } catch {
-        setFailed('Sign-in with Google was cancelled or failed.')
+      } catch (err) {
+        setFailed(setupProblem(err, 'Google') ?? 'Sign-in with Google was cancelled or failed.')
       }
     }
     return (
