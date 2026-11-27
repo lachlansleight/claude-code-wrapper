@@ -610,7 +610,8 @@ function FaceSimulatorInner({ fc }: { fc: FrameController }) {
                     )}
                 </div>
 
-                <div className="col-span-6">
+                {/* data-fill-height: the piano roll stretches until this column reaches the window's bottom. */}
+                <div className="col-span-6" data-fill-height>
                     {logReplayMode ? (
                         <LogReplayPanel
                             selectedIndex={logSelectedIndex}

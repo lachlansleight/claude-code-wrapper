@@ -53,9 +53,10 @@ move between pages, so unsaved changes survive; Save is on Emotions and Verbs.
 The piano roll (Verbs ▸ Audio) holds the notes the robot's speaker plays
 with a verb: four octaves, C2 to C6, on the same 60 ms frames as the
 keyframes. Click an empty cell for a note (a triangle wave at half level
-with a short release), drag a note to move it in time, drag its right edge
-to change its length; Delete removes the selected note and the arrow keys
-nudge it. The right-hand column shapes the selected note: its envelope
+with a short release; an outline under the pointer shows where it would go,
+with its name beside it), drag a note to move it in time and pitch, drag its
+right edge to change its length; Delete removes the selected note and the
+arrow keys nudge it. The roll's rows stretch so the page fills the window. The right-hand column shapes the selected note: its envelope
 (drawn above four sliders for attack, decay, sustain and release), waveform,
 amplitude, and a noise level that adds pitched noise on a second voice. The
 robot has four voices; where the notes ask for more, the ruler is marked red.

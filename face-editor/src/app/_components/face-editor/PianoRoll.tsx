@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
     SoundWave,
     kSoundMidiMax,
@@ -15,16 +15,23 @@ import {
     createNote,
     deleteNote,
     moveNote,
+    noteGridEndMs,
     noteVoiceCount,
     resizeNote,
     setNotePitch,
     voiceOverloads,
 } from "../../_lib/face-engine/verbNoteEdit";
-import { VERB_PLAYHEAD_QUANT_MS } from "../../_lib/face-engine/verbTimelineEdit";
+import {
+    VERB_PLAYHEAD_QUANT_MS,
+    snapVerbPlayheadMs,
+} from "../../_lib/face-engine/verbTimelineEdit";
 import { isBlackKey, midiName } from "../../_lib/face-editor/verbSoundPreview";
 import { RULER_H, RulerTicks } from "./TimelineRuler";
 
-const ROW_H = 10;
+/** Smallest height of one pitch's row, in px. Rows grow from this to fill the window. */
+const MIN_ROW_H = 10;
+/** Space left under the page's last panel when the rows grow, in px. */
+const PAGE_BOTTOM_GAP = 12;
 const ROWS = kSoundMidiMax - kSoundMidiMin + 1;
 /** Width of the strip at a note's right end that resizes it, in px. */
 const EDGE_PX = 6;
@@ -44,17 +51,25 @@ type Drag = {
     index: number;
     /** Where the pointer went down, in ms along the timeline. */
     downMs: number;
+    /** The pitch under the pointer when it went down, and the note's own then. */
+    downMidi: number;
+    midi: number;
     startMs: number;
     durationMs: number;
     changed: boolean;
 };
 
+/** The note a click would make: shown under the pointer over an empty cell. */
+type Ghost = { startMs: number; durationMs: number; midi: number };
+
 /**
  * A verb's notes as a piano roll: time across (the same scale as the
  * keyframe tracks), pitch up, four octaves from C2 to C6. Click an empty cell
- * for a new note, drag a note to move it in time, drag its right edge to
- * change its length. With a note selected, Delete removes it and the arrow
- * keys nudge it (left/right a frame, up/down a semitone).
+ * for a new note (an outline shows where it would go, with its name), drag a
+ * note to move it in time and pitch, drag its right edge to change its
+ * length. With a note selected, Delete removes it and the arrow keys nudge it
+ * (left/right a frame, up/down a semitone). The rows stretch so the page
+ * fills the window.
  */
 export function PianoRoll({
     tab,
@@ -85,8 +100,37 @@ export function PianoRoll({
     const dragRef = useRef<Drag | null>(null);
     const lastDurationRef = useRef<number>(DEFAULT_NOTE_DURATION_MS);
     const [message, setMessage] = useState<string | null>(null);
+    const [ghost, setGhost] = useState<Ghost | null>(null);
+    const [rowH, setRowH] = useState(MIN_ROW_H);
 
     const loopMs = tab.loop_duration_ms;
+
+    /**
+     * Stretch the rows so that whatever sits below the roll in its column ends
+     * at the bottom of the window. What is above and below the grid does not
+     * depend on the row height, so one measurement settles it.
+     */
+    useLayoutEffect(() => {
+        const grid = gridRef.current;
+        if (!grid) return;
+        const column = grid.closest<HTMLElement>("[data-fill-height]");
+        const measure = () => {
+            const g = grid.getBoundingClientRect();
+            const below = column ? column.getBoundingClientRect().bottom - g.bottom : 0;
+            const top = g.top + window.scrollY;
+            const room = window.innerHeight - top - below - PAGE_BOTTOM_GAP;
+            // Quarter pixels: fine enough to fill the room, coarse enough to settle.
+            setRowH(Math.max(MIN_ROW_H, Math.floor((room / ROWS) * 4) / 4));
+        };
+        measure();
+        window.addEventListener("resize", measure);
+        const observer = new ResizeObserver(measure);
+        if (column) observer.observe(column);
+        return () => {
+            window.removeEventListener("resize", measure);
+            observer.disconnect();
+        };
+    }, []);
 
     const overloads = useMemo(
         () => voiceOverloads(tab),
@@ -104,12 +148,28 @@ export function PianoRoll({
         [displayMs]
     );
 
-    const midiAt = useCallback((clientY: number): number => {
-        const el = gridRef.current;
-        if (!el) return kSoundMidiMin;
-        const row = Math.floor((clientY - el.getBoundingClientRect().top) / ROW_H);
-        return kSoundMidiMax - Math.max(0, Math.min(ROWS - 1, row));
-    }, []);
+    const midiAt = useCallback(
+        (clientY: number): number => {
+            const el = gridRef.current;
+            if (!el) return kSoundMidiMin;
+            const row = Math.floor((clientY - el.getBoundingClientRect().top) / rowH);
+            return kSoundMidiMax - Math.max(0, Math.min(ROWS - 1, row));
+        },
+        [rowH]
+    );
+
+    /** The note a click at this point would make, or null if it could not make one. */
+    const ghostAt = (clientX: number, clientY: number): Ghost | null => {
+        if (tab.notes.length >= kVerbSoundNotesMax) return null;
+        const startMs = Math.max(0, Math.floor(msAt(gridRef.current, clientX) / Q) * Q);
+        const room = noteGridEndMs(tab) - startMs;
+        if (room < Q) return null;
+        return {
+            startMs,
+            durationMs: Math.max(Q, Math.min(lastDurationRef.current, room)),
+            midi: midiAt(clientY),
+        };
+    };
 
     const onGridPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
         if (e.button !== 0) return;
@@ -117,7 +177,9 @@ export function PianoRoll({
         if (!grid) return;
         const downMs = msAt(grid, e.clientX);
         const target = (e.target as HTMLElement).closest<HTMLElement>("[data-note]");
+        const downMidi = midiAt(e.clientY);
         setMessage(null);
+        setGhost(null);
 
         if (target) {
             const index = Number(target.dataset.note);
@@ -129,6 +191,8 @@ export function PianoRoll({
                 kind: fromRight <= edge ? "resize" : "move",
                 index,
                 downMs,
+                downMidi,
+                midi: n.midi,
                 startMs: n.start_ms,
                 durationMs: n.duration_ms,
                 changed: false,
@@ -136,7 +200,7 @@ export function PianoRoll({
             onSelectNote(index);
             onAudition(n);
         } else {
-            const made = createNote(tab, downMs, midiAt(e.clientY), lastDurationRef.current);
+            const made = createNote(tab, downMs, downMidi, lastDurationRef.current);
             if (!made.ok) {
                 setMessage(made.reason);
                 return;
@@ -146,6 +210,8 @@ export function PianoRoll({
                 kind: "create",
                 index: made.index,
                 downMs,
+                downMidi,
+                midi: n.midi,
                 startMs: n.start_ms,
                 durationMs: n.duration_ms,
                 changed: false,
@@ -160,13 +226,34 @@ export function PianoRoll({
 
     const onGridPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
         const drag = dragRef.current;
-        if (!drag || e.buttons !== 1) return;
+        if (!drag) {
+            // Just hovering: outline the note a click here would make.
+            const overNote = (e.target as HTMLElement).closest("[data-note]") !== null;
+            const next = e.buttons === 0 && !overNote ? ghostAt(e.clientX, e.clientY) : null;
+            setGhost(old =>
+                old?.startMs === next?.startMs &&
+                old?.midi === next?.midi &&
+                old?.durationMs === next?.durationMs
+                    ? old
+                    : next
+            );
+            return;
+        }
+        if (e.buttons !== 1) return;
         const n = tab.notes[drag.index];
         if (!n) return;
         const ms = msAt(gridRef.current, e.clientX);
         const before = `${n.start_ms}/${n.duration_ms}`;
         if (drag.kind === "move") {
             moveNote(tab, drag.index, drag.startMs + (ms - drag.downMs));
+            // Up and down the rows changes the pitch, heard as it goes.
+            const pitchBefore = n.midi;
+            setNotePitch(tab, drag.index, drag.midi + (midiAt(e.clientY) - drag.downMidi));
+            if (n.midi !== pitchBefore) {
+                drag.changed = true;
+                onNotesMutated();
+                onAudition(n);
+            }
         } else if (drag.kind === "resize") {
             resizeNote(tab, drag.index, drag.durationMs + (ms - drag.downMs));
         } else {
@@ -276,7 +363,7 @@ export function PianoRoll({
                                       ? "border-b border-face-border bg-face-panel-2 pl-1 font-mono text-face-text"
                                       : "bg-face-panel-2/60 pl-1 font-mono"
                             }
-                            style={{ height: ROW_H, lineHeight: `${ROW_H}px`, fontSize: 9 }}
+                            style={{ height: rowH, lineHeight: `${rowH}px`, fontSize: 9 }}
                         >
                             {m % 12 === 0 ? midiName(m) : ""}
                         </div>
@@ -299,6 +386,18 @@ export function PianoRoll({
                         }}
                     >
                         <RulerTicks displayMs={displayMs} />
+                        {/* The verb's keyframes, as on the keyframes view: something to line notes up with. */}
+                        {tab.keyframes.slice(0, tab.keyframe_count).map((kf, ki) => {
+                            const t = snapVerbPlayheadMs(kf.time_ms, loopMs);
+                            return (
+                                <div
+                                    key={ki}
+                                    className="pointer-events-none absolute z-[1] h-2.5 w-2.5 -translate-x-1/2 rounded-sm border border-face-border bg-face-accent shadow"
+                                    style={{ left: `${(t / displayMs) * 100}%`, bottom: 4 }}
+                                    title={`Keyframe ${ki} @ ${t}ms`}
+                                />
+                            );
+                        })}
                         {overloads.map(o => (
                             <div
                                 key={`${o.fromMs}-${o.toMs}`}
@@ -315,7 +414,7 @@ export function PianoRoll({
                         ref={gridRef}
                         className="relative cursor-cell touch-none"
                         style={{
-                            height: ROWS * ROW_H,
+                            height: ROWS * rowH,
                             backgroundImage:
                                 "linear-gradient(to right, rgba(255,255,255,0.10) 1px, transparent 1px), " +
                                 "linear-gradient(to right, rgba(255,255,255,0.035) 1px, transparent 1px)",
@@ -325,6 +424,7 @@ export function PianoRoll({
                         onPointerMove={onGridPointerMove}
                         onPointerUp={onGridPointerUp}
                         onPointerCancel={onGridPointerUp}
+                        onPointerLeave={() => setGhost(null)}
                     >
                         {rows.map((m, i) => (
                             <div
@@ -336,7 +436,7 @@ export function PianoRoll({
                                           ? "pointer-events-none absolute inset-x-0 border-b border-face-border/70"
                                           : "pointer-events-none absolute inset-x-0 border-b border-face-border/15"
                                 }
-                                style={{ top: i * ROW_H, height: ROW_H }}
+                                style={{ top: i * rowH, height: rowH }}
                             />
                         ))}
 
@@ -365,8 +465,8 @@ export function PianoRoll({
                                     style={{
                                         left: `${(n.start_ms / displayMs) * 100}%`,
                                         width: `${(n.duration_ms / displayMs) * 100}%`,
-                                        top: (kSoundMidiMax - n.midi) * ROW_H + 1,
-                                        height: ROW_H - 2,
+                                        top: (kSoundMidiMax - n.midi) * rowH + 1,
+                                        height: rowH - 2,
                                         backgroundColor: colour,
                                         opacity: voices === 0 ? 0.25 : 0.4 + 0.6 * level,
                                         // Stripes mark a note that also (or only) plays noise.
@@ -384,6 +484,26 @@ export function PianoRoll({
                                 </div>
                             );
                         })}
+
+                        {ghost ? (
+                            <div
+                                className="pointer-events-none absolute z-[2] rounded-[2px] border border-dashed border-white/70 bg-white/15"
+                                style={{
+                                    left: `${(ghost.startMs / displayMs) * 100}%`,
+                                    width: `${(ghost.durationMs / displayMs) * 100}%`,
+                                    top: (kSoundMidiMax - ghost.midi) * rowH + 1,
+                                    height: rowH - 2,
+                                }}
+                                aria-hidden
+                            >
+                                <span
+                                    className="absolute right-full top-1/2 mr-1 -translate-y-1/2 whitespace-nowrap rounded-sm bg-face-bg/90 px-1 font-mono text-face-text"
+                                    style={{ fontSize: 10, lineHeight: "12px" }}
+                                >
+                                    {midiName(ghost.midi)}
+                                </span>
+                            </div>
+                        ) : null}
                     </div>
 
                     <div className="pointer-events-none absolute inset-0 z-[3]" aria-hidden>
@@ -406,9 +526,9 @@ export function PianoRoll({
                     </span>
                 ) : (
                     <>
-                        Click to add a note, drag it to move it, drag its right edge to change its
-                        length. Delete removes the selected note. {tab.notes.length}/
-                        {kVerbSoundNotesMax} notes.
+                        Click to add a note, drag it to move it in time or pitch, drag its right
+                        edge to change its length. Delete removes the selected note.{" "}
+                        {tab.notes.length}/{kVerbSoundNotesMax} notes.
                     </>
                 )}
             </p>
