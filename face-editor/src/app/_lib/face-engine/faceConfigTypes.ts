@@ -66,12 +66,54 @@ export interface VerbKeyframe {
     overrides: readonly KeyframeOverride[];
 }
 
+/** Oscillator shape of a note's tone (firmware `FaceConfig::SoundWave`). */
+export enum SoundWave {
+    Sine = 0,
+    Triangle,
+    Square,
+    Saw,
+}
+
+/** Lowest and highest note the piano roll offers (C2 to C6). */
+export const kSoundMidiMin = 36 as const;
+export const kSoundMidiMax = 84 as const;
+/** Most notes one verb can hold (firmware `FaceConfig::kVerbSoundNotesMax`). */
+export const kVerbSoundNotesMax = 48 as const;
+/** Voices the robot's synth can sound at once. */
+export const kSoundVoiceCount = 4 as const;
+
+/**
+ * One note on a verb's timeline. Times are in ms and levels in percent, as
+ * the firmware stores them. A note sounds a tone at `amplitude` and, when
+ * `noise` is above zero, pitched noise at that level on a second voice; with
+ * `amplitude` at zero it is noise alone, on one voice.
+ */
+export interface VerbNote {
+    start_ms: number;
+    duration_ms: number;
+    /** MIDI note number, `kSoundMidiMin`..`kSoundMidiMax`. */
+    midi: number;
+    wave: SoundWave;
+    /** Tone level, 0..100. */
+    amplitude: number;
+    /** Noise level, 0..100. */
+    noise: number;
+    attack_ms: number;
+    decay_ms: number;
+    /** Level held after the decay, 0..100 (percent of the note's level). */
+    sustain: number;
+    release_ms: number;
+}
+
 export interface VerbTimeline {
     /** `Face::Expression` table index. */
     verb: number;
     loop_duration_ms: number;
     keyframe_count: number;
     keyframes: readonly VerbKeyframe[];
+    /** True: the notes repeat with the animation. False: they play once, when the verb starts. */
+    sound_loop: boolean;
+    notes: readonly VerbNote[];
 }
 
 /** Same sentinel as firmware `FaceConfig::kBobAmpFollowEmotionArm` (int16 0x8000). */

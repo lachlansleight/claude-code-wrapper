@@ -3,7 +3,7 @@
 #
 #   make            build build/libSultanaCore.a and build/sultana-replay
 #   make test       replay every fixture and diff its trace against the golden,
-#                   then run the stepper simulation
+#                   then run the stepper simulation and the sound test
 #   make golden     regenerate the golden traces (after an intended change)
 #   make clean
 #
@@ -28,6 +28,8 @@ FIRMWARE_SRCS := \
   agents/BridgeControl.cpp \
   app/EventRouter.cpp \
   app/SceneContextFill.cpp \
+  app/VerbSound.cpp \
+  audio/Synth.cpp \
   behaviour/EmotionBlend.cpp \
   behaviour/EmotionSystem.cpp \
   behaviour/VerbSystem.cpp \
@@ -51,6 +53,7 @@ HOST_SRCS := \
   hal/Display_host.cpp \
   hal/Bridge_host.cpp \
   hal/LedRing_host.cpp \
+  hal/Sound_host.cpp \
   hal/Stepper_host.cpp \
   core/sultana_core.cpp
 
@@ -79,13 +82,15 @@ LIB := $(BUILD)/libSultanaCore.a
 CLI := $(BUILD)/sultana-replay
 # The real hal/Stepper.cpp, built against stepper-sim/'s stand-in hardware.
 STEPPER_SIM := $(BUILD)/stepper-sim
+# The synth and the verb sound player, checked against the host build.
+SOUND_TEST := $(BUILD)/sound-test
 
 FIXTURES := $(wildcard $(HOST_DIR)/fixtures/*.jsonl)
 GOLDENS  := $(FIXTURES:.jsonl=.trace.txt)
 
 .PHONY: all test golden clean
 
-all: $(LIB) $(CLI) $(STEPPER_SIM)
+all: $(LIB) $(CLI) $(STEPPER_SIM) $(SOUND_TEST)
 
 $(BUILD)/fw/%.o: $(FW_DIR)/%.cpp
 	@mkdir -p $(dir $@)
@@ -109,8 +114,12 @@ $(STEPPER_SIM): $(HOST_DIR)/stepper-sim/stepper_sim.cpp $(FW_DIR)/hal/Stepper.cp
 	$(CXX) -std=gnu++17 -O1 -g -w -I$(HOST_DIR)/stepper-sim -I$(FW_DIR) \
 	  $(HOST_DIR)/stepper-sim/stepper_sim.cpp $(FW_DIR)/hal/Stepper.cpp -o $@
 
+$(SOUND_TEST): $(HOST_DIR)/sound-test/sound_test.cpp $(LIB)
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS_HOST) $(HOST_DIR)/sound-test/sound_test.cpp $(LIB) -o $@
+
 # Golden traces: the robot's behaviour for each fixture, seed 1.
-test: $(CLI) $(STEPPER_SIM)
+test: $(CLI) $(STEPPER_SIM) $(SOUND_TEST)
 	@status=0; \
 	for f in $(FIXTURES); do \
 	  g=$${f%.jsonl}.trace.txt; name=$$(basename $$f .jsonl); \
@@ -120,6 +129,7 @@ test: $(CLI) $(STEPPER_SIM)
 	  else echo "CHANGED $$name (see build/$$name.diff)"; status=1; fi; \
 	done; \
 	$(STEPPER_SIM) || status=1; \
+	$(SOUND_TEST) || status=1; \
 	exit $$status
 
 golden: $(CLI)

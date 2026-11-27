@@ -11,6 +11,7 @@ import {
   FieldIndex,
   GazeStyle,
   P,
+  SoundWave,
   type FaceParamsIndexed,
   type IdleAnimRow,
   type VerbTimeline,
@@ -980,6 +981,8 @@ export const kVerbTimelines: readonly VerbTimeline[] = [
         ],
       },
     ],
+    sound_loop: false,
+    notes: [],
   },
   {
     verb: Expression.VerbReading,
@@ -1042,6 +1045,8 @@ export const kVerbTimelines: readonly VerbTimeline[] = [
         ],
       },
     ],
+    sound_loop: false,
+    notes: [],
   },
   {
     verb: Expression.VerbWriting,
@@ -1087,6 +1092,8 @@ export const kVerbTimelines: readonly VerbTimeline[] = [
         ],
       },
     ],
+    sound_loop: false,
+    notes: [],
   },
   {
     verb: Expression.VerbExecuting,
@@ -1132,6 +1139,8 @@ export const kVerbTimelines: readonly VerbTimeline[] = [
         ],
       },
     ],
+    sound_loop: false,
+    notes: [],
   },
   {
     verb: Expression.VerbStraining,
@@ -1177,6 +1186,8 @@ export const kVerbTimelines: readonly VerbTimeline[] = [
         ],
       },
     ],
+    sound_loop: false,
+    notes: [],
   },
   {
     verb: Expression.VerbSleeping,
@@ -1220,6 +1231,8 @@ export const kVerbTimelines: readonly VerbTimeline[] = [
         ],
       },
     ],
+    sound_loop: false,
+    notes: [],
   },
   {
     verb: Expression.VerbWaking,
@@ -1263,6 +1276,8 @@ export const kVerbTimelines: readonly VerbTimeline[] = [
         ],
       },
     ],
+    sound_loop: false,
+    notes: [],
   },
   {
     verb: Expression.VerbAttractingAttention,
@@ -1296,6 +1311,8 @@ export const kVerbTimelines: readonly VerbTimeline[] = [
         ],
       },
     ],
+    sound_loop: false,
+    notes: [],
   },
   {
     verb: Expression.VerbCelebrating,
@@ -1399,6 +1416,8 @@ export const kVerbTimelines: readonly VerbTimeline[] = [
         ],
       },
     ],
+    sound_loop: false,
+    notes: [],
   },
 ] as const;
 

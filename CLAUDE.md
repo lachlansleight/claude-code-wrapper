@@ -239,6 +239,13 @@ all adapter memory) and infers the resolution
   for v4 also to the SultanaCore target in `sultana-app/macos/`. v4's hardware
   drivers get a host version under `robot/sultana-bot-v4/host/hal/` instead
   (also added to SultanaCore).
+- The robot's synth exists twice: `robot/sultana-bot-v4/src/audio/Synth.cpp`
+  and the face editor's preview, `face-editor/public/verb-synth.worklet.js`
+  (plain JavaScript, loaded by URL as an AudioWorklet). Change both. The rule
+  for when a verb's notes start and stop is likewise in
+  `robot/sultana-bot-v4/src/app/VerbSound.cpp` and the editor's
+  `_lib/face-editor/verbSoundPreview.ts`. `make test` in v4's `host/` covers
+  the firmware side.
 - The arm angle is a float in both robots' APIs (`Motion::holdPosition`,
   `currentOffsetDeg`, `sultana_core_arm_offset_deg`, `set_servo_position`);
   v3 rounds it to whole degrees for its servo.

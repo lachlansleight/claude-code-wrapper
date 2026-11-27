@@ -13,6 +13,7 @@
  *  - a single `face_mode` boolean (true = procedural face, false =
  *    minimal text mode);
  *  - a `motors_disabled` boolean (true = servo held centred);
+ *  - the speaker's volume (0..100) and a mute flag;
  *  - a schema version key — on mismatch the entire namespace is reset
  *    to the compiled-in defaults.
  *
@@ -84,6 +85,20 @@ bool motorsDisabled();
  * to NVS and bumps settingsVersion().
  */
 void setMotorsDisabled(bool disabled);
+
+/// Speaker volume, 0..100 (default 50).
+uint8_t soundVolume();
+
+/// Set the speaker volume. No-op if unchanged; otherwise persists to NVS.
+/// Applying it to the speaker is the caller's job. Sound settings leave
+/// settingsVersion() alone: nothing drawn depends on them.
+void setSoundVolume(uint8_t pct);
+
+/// True if the speaker is muted (the volume is kept).
+bool soundMuted();
+
+/// Mute or unmute. No-op if unchanged; otherwise persists.
+void setSoundMuted(bool muted);
 
 /**
  * Monotonic counter that increments on every successful palette change

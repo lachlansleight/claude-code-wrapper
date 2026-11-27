@@ -1,4 +1,4 @@
-import type { KeyframeOverride, VerbKeyframe, VerbTimeline } from "./FACE_CONFIG_DATA";
+import type { KeyframeOverride, VerbKeyframe, VerbNote, VerbTimeline } from "./FACE_CONFIG_DATA";
 import { kVerbTimelines } from "./FACE_CONFIG_DATA";
 
 /** Editor session copy — same shape as `VerbTimeline` but deep-mutable arrays. */
@@ -20,7 +20,15 @@ export type MutableVerbTimeline = {
     loop_duration_ms: number;
     keyframe_count: number;
     keyframes: MutableVerbKeyframe[];
+    /** True: the notes repeat with the animation. False: they play once, when the verb starts. */
+    sound_loop: boolean;
+    notes: VerbNote[];
 };
+
+/** Copies of a timeline's notes; an older config's timeline has none. */
+export function cloneVerbNotes(notes: readonly VerbNote[] | undefined): VerbNote[] {
+    return (notes ?? []).map(n => ({ ...n }));
+}
 
 function cloneOverride(o: KeyframeOverride): MutableKeyframeOverride {
     return { field: o.field, targetValue: o.targetValue, strength: o.strength };
@@ -41,5 +49,7 @@ export function cloneMutableVerbTimelines(): MutableVerbTimeline[] {
         loop_duration_ms: tab.loop_duration_ms,
         keyframe_count: tab.keyframe_count,
         keyframes: tab.keyframes.map(cloneKeyframe),
+        sound_loop: tab.sound_loop,
+        notes: cloneVerbNotes(tab.notes),
     }));
 }

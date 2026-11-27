@@ -45,6 +45,7 @@ at the bottom.
 | **Triangulation**       | Delaunay mesh over emotion anchors (computed at load/save, not stored as source of truth) |
 | **`kBaseTargets`**      | One 32-cell `ParamI16` row per expression (face + ring + arm + LED; value + strength per field) |
 | **`kVerbTimelines`**    | Per-verb keyframed override tracks (time → partial field overrides, including arm and LED) |
+| **`kVerbSounds`**       | Per-verb notes for the speaker (start, length, pitch, waveform, levels, envelope) and whether they loop |
 | **`kIdleAnim`**         | Per-expression blink, gaze, and face-bob **amplitude** policy (not arm period)            |
 | **Sim tunables**        | `kEmotionSim`, `kFrameAnim`, `kVerbSim`, `kVerbTransitionDurMs`                           |
 
@@ -114,6 +115,21 @@ three as short overlays (fired once, then back to the previous verb).
 
 Shipped verb rows in `FACE_CONFIG_DATA` use `FACE_ROW_EMPTY` (all zeros including
 arm); tune arm per verb in the timeline or by editing generated data.
+
+### Verb sound — `kVerbSounds`
+
+| What                                             | UI location                                                                                                                                                              |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Notes: start, length, pitch                      | **Verbs** page → **Audio** → [`PianoRoll.tsx`](src/app/_components/face-editor/PianoRoll.tsx)                                                                             |
+| A note's envelope, waveform, amplitude and noise | [`NoteInspector.tsx`](src/app/_components/face-editor/NoteInspector.tsx)                                                                                                  |
+| Once, or with every loop                         | **Sound plays** in the verb timeline panel                                                                                                                               |
+
+One entry per verb timeline, with the timeline's loop length. A note starts on
+a 60 ms frame, lasts a whole number of frames and ends inside the loop; up to
+48 per verb. Times are in ms, levels in percent. In the snapshot and the
+generated TypeScript the notes sit on the verb's timeline (`sound_loop`,
+`notes`); the firmware header keeps them in their own table so `VerbTimeline`
+is unchanged. Only `sultana-bot-v4` plays them.
 
 ---
 

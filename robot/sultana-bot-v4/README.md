@@ -17,11 +17,12 @@ is the primary target, and the Sultana Mac app builds `robot/sultana-bot-v4/host
 
 Nothing here has run on its board yet. What has been checked:
 
-- A full build with `arduino-cli` (core 3.3.2): 1,404,695 bytes, 44% of the
+- A full build with `arduino-cli` (core 3.3.2): 1,416,879 bytes, 45% of the
   3 MB app slot. It has not been uploaded.
 - `cd host && make test` passes: the behaviour traces match `sultana-bot-v3`'s
-  apart from one arm angle that now rounds instead of truncating, and the
-  stepper's step-pulse logic passes its simulation.
+  apart from one arm angle that now rounds instead of truncating, the
+  stepper's step-pulse logic passes its simulation, and the synth and the
+  verb sound player pass their test.
 - Frames rendered on the Mac at 360×360 match `sultana-bot-v3`'s 240×240 frames
   scaled up.
 
@@ -146,6 +147,45 @@ The boot log says how many frames were sent and how many the driver
 refused. An unchanged ring is resent once a second, so LEDs that were
 powered up late still pick up the colour.
 
+## Sound
+
+Each verb can carry notes, drawn in the face editor's piano roll (Verbs ▸
+Audio) and saved into `FACE_CONFIG_DATA.h` as `kVerbSounds`. Three parts play
+them:
+
+- [`src/audio/Synth`](src/audio/Synth.h): four voices, each a sine, triangle,
+  square, saw or pitched-noise oscillator with an attack/decay/sustain/release
+  envelope, summed through a soft limiter. No hardware in it. Attack, decay
+  and release are never shorter than 3 ms, so nothing clicks. A fifth note
+  takes over the quietest voice that is fading out, or else the oldest.
+- [`src/hal/Sound`](src/hal/Sound.h): streams the synth to the PCM5101 over
+  I2S (44.1 kHz) from its own task. A note is heard about 15 ms after it is
+  asked for.
+- [`src/app/VerbSound`](src/app/VerbSound.h): each loop, starts and stops the
+  notes that the verb's timeline crossed since the last loop. Notes follow
+  the face's clock, so they land on a frame, not between frames; envelopes
+  then run at audio rate.
+
+A note is a tone at its amplitude, plus pitched noise on a second voice if
+its noise level is above zero (zero amplitude makes it noise alone, on one
+voice). Notes run from MIDI 36 to 84 (C2 to C6). The small speaker will not
+give much of the bottom octave on a sine or triangle; the range may move
+once that has been heard.
+
+A verb's sound plays once each time the verb starts (starting the same verb
+again plays it again), unless it is set to loop, when it repeats with the
+animation. A verb change releases sounding notes over their own release
+times.
+
+Volume (0..100, default 50) and mute are stored on the robot and set from
+the bridge's dashboard, or with a `config_change` frame carrying
+`sound_volume` or `sound_muted` (`POST /api/raw/config/sound`). The board's
+volume pot multiplies whatever they give.
+
+The editor's preview runs a port of the synth
+(`face-editor/public/verb-synth.worklet.js`); a change to one belongs in
+both.
+
 ## The arm
 
 `hal/Motion` is the same choreography as before (jogs, waggle, thinking
@@ -187,7 +227,8 @@ Open the serial monitor (115200). The boot log reports each part as
 | `/backlight 30` | Backlight dimming |
 | `/touch` | Prints touch position and gesture as the screen is touched |
 | `/imu` | Prints one accelerometer + gyro sample (about 1 g on one axis at rest) |
-| `/beep`, `/beep 440 500`, `/tune`, `/volume 80` | Speaker (the board also has a volume pot) |
+| `/beep`, `/beep 440 500`, `/chord`, `/noise 72` | Speaker: one sine, four voices at once (one of each waveform), pitched noise at a note |
+| `/volume 80`, `/mute`, `/mute 0` | Stored volume and mute (the board also has a volume pot) |
 | `/mic` | Prints sound level for 2 s |
 | `/led`, `/led 255 80 0`, `/led-brightness 50` | LED ring: colour order (at 30%) and a cap on brightness (default 100%); `/led` also prints frames sent and failed |
 | `/led-boot` | Replays the boot animation: one LED runs round in red, green, blue, then a white flash |
@@ -206,5 +247,5 @@ make test
 ```
 
 Replays recorded bridge sessions through the firmware and diffs the
-behaviour traces, then runs the stepper simulation. See
+behaviour traces, then runs the stepper simulation and the sound test. See
 [`host/README.md`](host/README.md).

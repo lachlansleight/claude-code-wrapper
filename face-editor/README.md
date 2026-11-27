@@ -46,9 +46,24 @@ move between pages, so unsaved changes survive; Save is on Emotions and Verbs.
 | Page | What it does |
 |---|---|
 | **Emotions** (`/emotions`) | The blend diagram: drag emotion anchors, move the valence/arousal sample point, click an anchor to edit that emotion's values. Add or remove emotions. Emotion buttons send the robot to an emotion. |
-| **Verbs** (`/verbs`) | Pick a verb, edit its keyframes and loop length, play it back over any emotion. Add or remove verbs. |
+| **Verbs** (`/verbs`) | Pick a verb, edit its keyframes and loop length, play it back over any emotion. Add or remove verbs. **Audio** swaps the keyframe tracks for a piano roll of the verb's notes (below). |
 | **Logs** (`/logs`) | Load a bridge turn log (listed from `bridge-server/logs/`, where a bridge started in `bridge-server/` writes them; otherwise open the file), step through it, and replay it to the bridge so the robot and app act it out. |
 | **Control** (`/control`) | Drives the robot through the bridge without a real agent, and shows everything the bridge broadcasts (below). |
+
+The piano roll (Verbs ▸ Audio) holds the notes the robot's speaker plays
+with a verb: four octaves, C2 to C6, on the same 60 ms frames as the
+keyframes. Click an empty cell for a note (a triangle wave at half level
+with a short release), drag a note to move it in time, drag its right edge
+to change its length; Delete removes the selected note and the arrow keys
+nudge it. The right-hand column shapes the selected note: its envelope
+(drawn above four sliders for attack, decay, sustain and release), waveform,
+amplitude, and a noise level that adds pitched noise on a second voice. The
+robot has four voices; where the notes ask for more, the ruler is marked red.
+**Sound plays** sets whether the robot plays the notes once when the verb
+starts or with every loop of the animation. Playback here sounds the notes
+as the playhead crosses them, through a port of the robot's synth
+([`public/verb-synth.worklet.js`](public/verb-synth.worklet.js)); the
+speaker button silences the page only.
 
 Control's sections:
 
@@ -124,10 +139,13 @@ src/app/
   _components/home/           # the home page: RobotFigure (the Mac app's drawing) and the demo
   _lib/face-engine/           # TS port of the firmware face stack; no React (see its README)
   _lib/face-config-codegen/   # load, validate and emit the face config (.ts, .h, snapshot)
-  _lib/face-editor/           # UI helpers: pages, bridge client, blend diagram maths, log replay
+  _lib/face-editor/           # UI helpers: pages, bridge client, blend diagram maths, log replay, sound preview
+public/verb-synth.worklet.js  # the robot's synth for the preview: a port of robot/sultana-bot-v4/src/audio/Synth.cpp
 scripts/emit-face-config.ts   # npm run emit-config
 ```
 
 `_lib/face-engine/` is a hand port of the firmware's C++ (`FaceRenderer`,
 `FrameController`, `EmotionBlend`, `VerbTimeline`, …). When that firmware code
 changes, port the change here too, or the preview stops matching the robot.
+The same goes for the synth in `public/` and the note-following rule in
+`_lib/face-editor/verbSoundPreview.ts` (the firmware's `app/VerbSound.cpp`).

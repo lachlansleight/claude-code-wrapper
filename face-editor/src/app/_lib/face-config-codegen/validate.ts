@@ -1,5 +1,11 @@
 import type { FaceConfigState } from "../face-engine/faceConfigState";
-import { FieldIndex } from "../face-engine/faceConfigTypes";
+import {
+    FieldIndex,
+    SoundWave,
+    kSoundMidiMax,
+    kSoundMidiMin,
+    kVerbSoundNotesMax,
+} from "../face-engine/faceConfigTypes";
 import {
     SYSTEM_VERB_EXPRESSION_NAMES,
     validateUniqueSlugs,
@@ -93,6 +99,44 @@ export function validateFaceConfigState(config: FaceConfigState): string | null 
             }
             if (kf.overrides.length > config.verbKeyframeOverridesMax) {
                 return `verb ${exprName} @${kf.time_ms}ms: too many overrides`;
+            }
+        }
+        const notes = tab.notes ?? [];
+        if (notes.length > kVerbSoundNotesMax) {
+            return `verb ${exprName}: too many notes (max ${kVerbSoundNotesMax})`;
+        }
+        for (const n of notes) {
+            const where = `verb ${exprName} note @${n.start_ms}ms`;
+            const ints = [
+                n.start_ms,
+                n.duration_ms,
+                n.midi,
+                n.wave,
+                n.amplitude,
+                n.noise,
+                n.attack_ms,
+                n.decay_ms,
+                n.sustain,
+                n.release_ms,
+            ];
+            if (!ints.every(v => Number.isInteger(v) && v >= 0)) {
+                return `${where}: every field must be a whole number, zero or more`;
+            }
+            if (n.midi < kSoundMidiMin || n.midi > kSoundMidiMax) {
+                return `${where}: pitch must be ${kSoundMidiMin}..${kSoundMidiMax}`;
+            }
+            if (SoundWave[n.wave] === undefined) return `${where}: unknown waveform`;
+            if (n.duration_ms < 1 || n.start_ms + n.duration_ms > tab.loop_duration_ms) {
+                return `${where}: must end within the verb's loop (${tab.loop_duration_ms} ms)`;
+            }
+            if (n.amplitude > 100 || n.noise > 100 || n.sustain > 100) {
+                return `${where}: levels are 0..100`;
+            }
+            if (
+                Math.max(n.attack_ms, n.decay_ms, n.release_ms) > 65535 ||
+                tab.loop_duration_ms > 65535
+            ) {
+                return `${where}: times must fit in 65535 ms`;
             }
         }
     }

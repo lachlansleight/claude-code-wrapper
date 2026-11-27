@@ -713,6 +713,100 @@ static constexpr VerbTimeline kVerbTimelines[] = {
 static constexpr size_t kVerbTimelineCount =
     sizeof(kVerbTimelines) / sizeof(kVerbTimelines[0]);
 
+// ─── Verb sounds (the speaker; a robot without one ignores them) ──────────
+
+/// Oscillator shape of a note's tone.
+enum class SoundWave : uint8_t {
+  Sine = 0,
+  Triangle,
+  Square,
+  Saw,
+};
+
+static constexpr uint8_t kSoundMidiMin = 36;
+static constexpr uint8_t kSoundMidiMax = 84;
+static constexpr uint8_t kVerbSoundNotesMax = 48;
+
+/// One note on a verb's timeline. Times in ms, levels in percent. The tone
+/// plays at `amplitude`; `noise` above zero adds pitched noise at that
+/// level on a second voice.
+struct SoundNote {
+  uint16_t start_ms;
+  uint16_t duration_ms;
+  uint8_t midi;
+  SoundWave wave;
+  uint8_t amplitude;
+  uint8_t noise;
+  uint16_t attack_ms;
+  uint16_t decay_ms;
+  uint8_t sustain;
+  uint16_t release_ms;
+};
+
+/// A verb's notes. `loop` repeats them every `loop_duration_ms` (the
+/// verb timeline's loop); otherwise they play once when the verb starts.
+struct VerbSound {
+  Face::Expression verb;
+  uint32_t loop_duration_ms;
+  bool loop;
+  uint8_t note_count;
+  SoundNote notes[kVerbSoundNotesMax];
+};
+
+#define SN(START, DUR, MIDI, WAVE, AMP, NOISE, A, D, S, R) \
+  SoundNote{(uint16_t)(START), (uint16_t)(DUR), (uint8_t)(MIDI), (WAVE), (uint8_t)(AMP), (uint8_t)(NOISE), \
+            (uint16_t)(A), (uint16_t)(D), (uint8_t)(S), (uint16_t)(R)}
+static constexpr VerbSound kVerbSounds[] = {
+    {Face::Expression::VerbThinking,
+     7000u,
+     false,
+     0u,
+     {}},
+    {Face::Expression::VerbReading,
+     1620u,
+     false,
+     0u,
+     {}},
+    {Face::Expression::VerbWriting,
+     1000u,
+     false,
+     0u,
+     {}},
+    {Face::Expression::VerbExecuting,
+     3000u,
+     false,
+     0u,
+     {}},
+    {Face::Expression::VerbStraining,
+     1020u,
+     false,
+     0u,
+     {}},
+    {Face::Expression::VerbSleeping,
+     1000u,
+     false,
+     0u,
+     {}},
+    {Face::Expression::VerbWaking,
+     1000u,
+     false,
+     0u,
+     {}},
+    {Face::Expression::VerbAttractingAttention,
+     1000u,
+     false,
+     0u,
+     {}},
+    {Face::Expression::VerbCelebrating,
+     1500u,
+     false,
+     0u,
+     {}},
+};
+#undef SN
+
+static constexpr size_t kVerbSoundCount = sizeof(kVerbSounds) / sizeof(kVerbSounds[0]);
+
 inline constexpr int16_t kBobAmpFollowEmotionArm = (int16_t)(0x8000);
 
 enum class GazeStyle : uint8_t {

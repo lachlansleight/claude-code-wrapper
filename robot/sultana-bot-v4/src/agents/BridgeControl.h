@@ -43,6 +43,14 @@ using DisplayModeHandler = void (*)(DisplayMode mode);
 using MotorsDisabledHandler = void (*)(bool motorsDisabled);
 
 /**
+ * Fired on `config_change` frames that carry `sound_volume` (0..100) or
+ * `sound_muted` (boolean), at the top level or under `config`. A field the
+ * frame lacks arrives as -1; @p muted is otherwise 0 or 1. A robot with no
+ * speaker registers no handler.
+ */
+using SoundChangeHandler = void (*)(int volumePct, int muted);
+
+/**
  * Fired on `set_servo_position` frames. `angle` is the offset from
  * centre in degrees, fractional; `duration_ms` defaults to 1000. Typically wired
  * to Motion::holdPosition().
@@ -57,6 +65,8 @@ void onDisplayModeChange(DisplayModeHandler handler);
 void onMotorsDisabledChange(MotorsDisabledHandler handler);
 /// Register a servo-override handler. Single slot.
 void onServoOverride(ServoOverrideHandler handler);
+/// Register a speaker volume/mute handler. Single slot.
+void onSoundChange(SoundChangeHandler handler);
 
 /**
  * Inspect @p doc and route to the appropriate handler. Recognised

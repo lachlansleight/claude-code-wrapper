@@ -12,7 +12,7 @@
  * commanded arm angle.
  *
  * Threading: single instance, not thread-safe. Make every call from one
- * thread.
+ * thread, except sultana_core_audio_render(), which is for an audio callback.
  *
  * Time: every now_ms is the host's monotonic clock in milliseconds, from any
  * epoch (0 at start is fine). It must never go backwards. The core adds a
@@ -90,6 +90,19 @@ void sultana_core_led_ring_rgb(uint8_t* out);
  * i/8 of a turn from LED 0. out must hold SULTANA_LED_RING_COUNT * 3
  * floats. */
 void sultana_core_led_ring_light(float* out);
+
+/*
+ * Sound. The firmware plays each verb's notes through a four-voice synth
+ * (src/audio/Synth.h); the host turns its samples into sound. Output starts
+ * off, and notes are dropped while it is: a host that wants sound enables it,
+ * giving the rate its audio device runs at, and then pulls samples.
+ */
+void sultana_core_audio_enable(bool enabled, double sample_rate);
+
+/* The next `frames` mono samples, each -1..1 (silence while output is off).
+ * The one call that may be made from another thread, at the same time as any
+ * other: it is meant for an audio device's render callback. */
+void sultana_core_audio_render(float* out, size_t frames);
 
 /* Debug snapshot as a JSON object: verb, effective_verb, expression,
  * valence, activation, latched_session, pending_permission, read_tools,

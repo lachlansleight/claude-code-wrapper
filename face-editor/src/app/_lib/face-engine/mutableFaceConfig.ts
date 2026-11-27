@@ -13,7 +13,11 @@ import {
 import { FieldIndex } from "./faceConfigTypes";
 import { ensureSystemVerbTimelines } from "./faceConfigMutations";
 import { FACE_CONFIG_SCHEMA_VERSION, migrateFaceConfig } from "../face-config-codegen/migrateSchema";
-import { cloneMutableVerbTimelines, type MutableVerbTimeline } from "./mutableVerbTimelines";
+import {
+    cloneMutableVerbTimelines,
+    cloneVerbNotes,
+    type MutableVerbTimeline,
+} from "./mutableVerbTimelines";
 
 const FIELD_COUNT = FieldIndex.Count;
 
@@ -48,6 +52,8 @@ export function cloneFaceConfigState(src: FaceConfigState): FaceConfigState {
                 override_count: kf.override_count,
                 overrides: kf.overrides.map(o => ({ ...o })),
             })),
+            sound_loop: tab.sound_loop ?? false,
+            notes: cloneVerbNotes(tab.notes),
         })),
         bobAmpFollowEmotionArm: src.bobAmpFollowEmotionArm,
         idleAnim: cloneIdleAnim(src.idleAnim),

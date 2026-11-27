@@ -7,9 +7,10 @@ import {
 
 /**
  * Schema version this editor writes. 3 = arm fields in FaceParams; 4 = LED
- * fields; 5 = the spotlight brightness adds instead of multiplying.
+ * fields; 5 = the spotlight brightness adds instead of multiplying; 6 = verbs
+ * carry notes for the speaker.
  */
-export const FACE_CONFIG_SCHEMA_VERSION = 5;
+export const FACE_CONFIG_SCHEMA_VERSION = 6;
 
 /** Legacy v2 arm table row (removed from schema v3). */
 interface LegacyArmPreset {
@@ -123,8 +124,18 @@ function migrateToV5(config: FaceConfigState, wasV4: boolean): FaceConfigState {
     return { ...config, baseTargets, verbTimelines, schemaVersion: 5 };
 }
 
+/** v5 → v6: every verb gets an empty list of notes, played once. */
+function migrateToV6(config: FaceConfigState): FaceConfigState {
+    const verbTimelines = config.verbTimelines.map(tab => ({
+        ...tab,
+        sound_loop: tab.sound_loop ?? false,
+        notes: tab.notes ?? [],
+    }));
+    return { ...config, verbTimelines, schemaVersion: Math.max(6, config.schemaVersion ?? 2) };
+}
+
 /** Bring a config of any older schema up to `FACE_CONFIG_SCHEMA_VERSION`. */
 export function migrateFaceConfig(config: FaceConfigState): FaceConfigState {
     const wasV4 = config.schemaVersion === 4;
-    return migrateToV5(migrateToV4(migrateToV3(config)), wasV4);
+    return migrateToV6(migrateToV5(migrateToV4(migrateToV3(config)), wasV4));
 }

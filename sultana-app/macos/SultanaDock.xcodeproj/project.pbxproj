@@ -12,6 +12,9 @@
 		352CCDDA3C20FC75E3DDED04 /* FrameController.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 122FB3364128BE931D0C4A6B /* FrameController.cpp */; };
 		360DA1442228222C3D77B21E /* Bridge_host.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 50F9E8BF2F35F9352192B5F4 /* Bridge_host.cpp */; };
 		38CD2119D11B530E5C780D8F /* SceneContextFill.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4738D9DB8617726928908EAB /* SceneContextFill.cpp */; };
+		5A1D7C3E9B2F4860A1C3E5D2 /* VerbSound.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5A1D7C3E9B2F4860A1C3E5D1 /* VerbSound.cpp */; };
+		5A1D7C3E9B2F4860A1C3E5D4 /* Synth.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5A1D7C3E9B2F4860A1C3E5D3 /* Synth.cpp */; };
+		5A1D7C3E9B2F4860A1C3E5D6 /* Sound_host.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5A1D7C3E9B2F4860A1C3E5D5 /* Sound_host.cpp */; };
 		398D2276C241A5165EFEA902 /* AgentEvents.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 267612F7A7A9A1E78E8CFC07 /* AgentEvents.cpp */; };
 		45F9B997EE369B06BA002FCE /* TextScene.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8C73E5391B34A3E3220B2EB8 /* TextScene.cpp */; };
 		522A9365A1A9E4065E23BF77 /* ActivityDots.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D5BF01B63C781BB13BB6AF14 /* ActivityDots.cpp */; };
@@ -58,6 +61,9 @@
 		32F5D392ED2E3C314EABD5D5 /* EffectsRenderer.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = EffectsRenderer.cpp; sourceTree = "<group>"; };
 		3F8E25CE5657F90A6B7329AA /* MotionBehaviors.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = MotionBehaviors.cpp; sourceTree = "<group>"; };
 		4738D9DB8617726928908EAB /* SceneContextFill.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SceneContextFill.cpp; sourceTree = "<group>"; };
+		5A1D7C3E9B2F4860A1C3E5D1 /* VerbSound.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = VerbSound.cpp; sourceTree = "<group>"; };
+		5A1D7C3E9B2F4860A1C3E5D3 /* Synth.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Synth.cpp; sourceTree = "<group>"; };
+		5A1D7C3E9B2F4860A1C3E5D5 /* Sound_host.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Sound_host.cpp; sourceTree = "<group>"; };
 		505E78B68903EF65A4AACE71 /* VerbSystem.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = VerbSystem.cpp; sourceTree = "<group>"; };
 		50F9E8BF2F35F9352192B5F4 /* Bridge_host.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Bridge_host.cpp; sourceTree = "<group>"; };
 		5594CC64FB16FAB3DD14F686 /* EmotionBlend.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = EmotionBlend.cpp; sourceTree = "<group>"; };
@@ -136,6 +142,7 @@
 				50F9E8BF2F35F9352192B5F4 /* Bridge_host.cpp */,
 				8F927A45BA17C4260E9F9F11 /* Display_host.cpp */,
 				A1C3E5F7092B4D6F8A1C3E50 /* LedRing_host.cpp */,
+				5A1D7C3E9B2F4860A1C3E5D5 /* Sound_host.cpp */,
 				A1C3E5F7092B4D6F8A1C3E52 /* Stepper_host.cpp */,
 				A6B7B186852EE76D45B78D47 /* host_internal.h */,
 			);
@@ -231,6 +238,7 @@
 			children = (
 				7E931F454ECBFCC3B8304C2B /* agents */,
 				EB6F45655E64118EC9C97420 /* app */,
+				5A1D7C3E9B2F4860A1C3E5D7 /* audio */,
 				52E4974892871E753FA7AB9B /* behaviour */,
 				2B2AD026ADE32DC74EBE5E1B /* core */,
 				5404A0FE567A1223B1ECC875 /* face */,
@@ -245,8 +253,17 @@
 			children = (
 				ABBC0DF780142B66A03CC1AF /* EventRouter.cpp */,
 				4738D9DB8617726928908EAB /* SceneContextFill.cpp */,
+				5A1D7C3E9B2F4860A1C3E5D1 /* VerbSound.cpp */,
 			);
 			path = app;
+			sourceTree = "<group>";
+		};
+		5A1D7C3E9B2F4860A1C3E5D7 /* audio */ = {
+			isa = PBXGroup;
+			children = (
+				5A1D7C3E9B2F4860A1C3E5D3 /* Synth.cpp */,
+			);
+			path = audio;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -381,6 +398,8 @@
 				A925EFBCA55DD971F1463AD6 /* BridgeControl.cpp in Sources */,
 				E0EE88C1D52CD0F5128ED46F /* EventRouter.cpp in Sources */,
 				38CD2119D11B530E5C780D8F /* SceneContextFill.cpp in Sources */,
+				5A1D7C3E9B2F4860A1C3E5D2 /* VerbSound.cpp in Sources */,
+				5A1D7C3E9B2F4860A1C3E5D4 /* Synth.cpp in Sources */,
 				562F3EE0437C400034DDEB85 /* EmotionBlend.cpp in Sources */,
 				694F7BD3105C7D7CA504AE53 /* EmotionSystem.cpp in Sources */,
 				542591E49220E6B5CF88148D /* VerbSystem.cpp in Sources */,
@@ -401,6 +420,7 @@
 				F2C299DBB576405877E7AF81 /* Settings.cpp in Sources */,
 				918AA9FEDF898CB713AB270B /* Display_host.cpp in Sources */,
 				B2D4F6081A3C5E7092B4D6F1 /* LedRing_host.cpp in Sources */,
+				5A1D7C3E9B2F4860A1C3E5D6 /* Sound_host.cpp in Sources */,
 				B2D4F6081A3C5E7092B4D6F3 /* Stepper_host.cpp in Sources */,
 				360DA1442228222C3D77B21E /* Bridge_host.cpp in Sources */,
 				E5D82BFD9307E512B5733207 /* sultana_core.cpp in Sources */,

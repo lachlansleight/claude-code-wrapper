@@ -4,7 +4,6 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/queue.h>
 #include <freertos/task.h>
-#include <math.h>
 
 #include "../core/DebugLog.h"
 #include "Board.h"
@@ -16,85 +15,77 @@ namespace {
 // Format taken from Waveshare's example for this DAC: it has no MCLK pin
 // and derives its clock from BCLK, which this format is known to satisfy.
 constexpr uint32_t kSampleRate = 44100;
-constexpr size_t kBlockFrames = 256;
+// Samples made per pass of the task, and the size of one of the driver's
+// buffers. With four buffers a note is heard about 15 ms after it is asked
+// for: under one frame of the face.
+constexpr size_t kBlockFrames = 160;
+constexpr uint32_t kDmaBuffers = 4;
 
-// Linear fade at the start and end of every note.
-constexpr uint32_t kFadeMs = 4;
 // Peak output at 100% volume, as a fraction of full scale.
-constexpr float kFullScale = 0.7f;
+constexpr float kFullScale = 0.9f;
 
 constexpr uint16_t kPipHz = 1760;
 constexpr uint16_t kPipMs = 35;
+constexpr float kBeepLevel = 0.8f;
+constexpr float kBeepFadeMs = 4.0f;
 
-struct Tune {
-  Note notes[kMaxNotes];
-  uint8_t count;
+struct Command {
+  enum Kind : uint8_t { NoteOn, NoteOff, AllOff } kind;
+  uint16_t tag;
+  uint32_t holdMs;
+  Synth::NoteParams params;
 };
+constexpr UBaseType_t kQueueLength = 24;
 
 i2s_chan_handle_t tx = nullptr;
-QueueHandle_t tuneQueue = nullptr;
+QueueHandle_t commands = nullptr;
 bool started = false;
 volatile bool playing = false;
 volatile uint8_t volumePct = 50;
+volatile bool mutedFlag = false;
+
+Synth::Engine engine;
+
+void apply(const Command& c) {
+  switch (c.kind) {
+    case Command::NoteOn: engine.noteOn(c.params, c.tag, c.holdMs); break;
+    case Command::NoteOff: engine.noteOff(c.tag); break;
+    case Command::AllOff: engine.allNotesOff(); break;
+  }
+}
 
 void synthTask(void*) {
+  static int16_t mono[kBlockFrames];
   static int16_t block[kBlockFrames * 2];  // stereo, interleaved
-  Tune tune = {};
-  uint8_t noteIdx = 0;
-  uint32_t framesIntoNote = 0;
-  float phase = 0.0f;
-  bool active = false;
 
   for (;;) {
-    // Idle: sleep until a tune arrives. Busy: take a new one if it is there.
-    Tune incoming;
-    if (xQueueReceive(tuneQueue, &incoming, active ? 0 : portMAX_DELAY) == pdTRUE) {
-      tune = incoming;
-      noteIdx = 0;
-      framesIntoNote = 0;
-      phase = 0.0f;
-      active = tune.count > 0;
-      playing = active;
-      if (!active) continue;
+    // Silent: sleep until asked for something (the driver sends silence by
+    // itself). Sounding: take whatever has arrived and keep going.
+    Command c;
+    const bool got = xQueueReceive(commands, &c, engine.idle() ? portMAX_DELAY : 0) == pdTRUE;
+    // Before the note starts, so a change made in silence applies in full.
+    engine.setGain(mutedFlag ? 0.0f : kFullScale * (float)volumePct / 100.0f);
+    if (got) {
+      apply(c);
+      while (xQueueReceive(commands, &c, 0) == pdTRUE) apply(c);
     }
 
-    const float gain = kFullScale * 32767.0f * (float)volumePct / 100.0f;
-    const uint32_t fadeFrames = kSampleRate * kFadeMs / 1000;
-
+    engine.render(mono, kBlockFrames);
     for (size_t i = 0; i < kBlockFrames; ++i) {
-      int16_t sample = 0;
-      if (active) {
-        const Note& note = tune.notes[noteIdx];
-        const uint32_t noteFrames = (uint32_t)note.durationMs * kSampleRate / 1000;
-        if (note.freqHz != 0 && framesIntoNote < noteFrames) {
-          float env = 1.0f;
-          const uint32_t fromEnd = noteFrames - framesIntoNote;
-          if (framesIntoNote < fadeFrames) env = (float)framesIntoNote / (float)fadeFrames;
-          if (fromEnd < fadeFrames) env = fminf(env, (float)fromEnd / (float)fadeFrames);
-          sample = (int16_t)(sinf(phase) * gain * env);
-          phase += 2.0f * (float)M_PI * (float)note.freqHz / (float)kSampleRate;
-          if (phase > 2.0f * (float)M_PI) phase -= 2.0f * (float)M_PI;
-        }
-        if (++framesIntoNote >= noteFrames) {
-          framesIntoNote = 0;
-          phase = 0.0f;
-          if (++noteIdx >= tune.count) active = false;
-        }
-      }
-      block[i * 2] = sample;
-      block[i * 2 + 1] = sample;
+      block[i * 2] = mono[i];
+      block[i * 2 + 1] = mono[i];
     }
 
     size_t written = 0;
     i2s_channel_write(tx, block, sizeof(block), &written, portMAX_DELAY);
-    if (!active) playing = false;
+    playing = !engine.idle();
   }
 }
 
-void submit(const Tune& tune) {
+void submit(const Command& c) {
   if (!started) return;
-  xQueueOverwrite(tuneQueue, &tune);
-  if (tune.count > 0) playing = true;
+  // Never wait: the caller is the main loop. A full queue drops the request.
+  if (xQueueSend(commands, &c, 0) == pdTRUE && c.kind == Command::NoteOn) playing = true;
 }
 
 }  // namespace
@@ -104,6 +95,8 @@ bool begin() {
 
   i2s_chan_config_t chanCfg = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_0, I2S_ROLE_MASTER);
   chanCfg.auto_clear = true;  // send silence when the task has nothing queued
+  chanCfg.dma_desc_num = kDmaBuffers;
+  chanCfg.dma_frame_num = kBlockFrames;
   if (i2s_new_channel(&chanCfg, &tx, nullptr) != ESP_OK) {
     LOG_ERR("sound: i2s channel alloc failed");
     return false;
@@ -125,8 +118,9 @@ bool begin() {
     return false;
   }
 
-  tuneQueue = xQueueCreate(1, sizeof(Tune));
-  if (!tuneQueue ||
+  engine.begin((float)kSampleRate);
+  commands = xQueueCreate(kQueueLength, sizeof(Command));
+  if (!commands ||
       xTaskCreatePinnedToCore(synthTask, "sound", 4096, nullptr, 3, nullptr, 1) != pdPASS) {
     LOG_ERR("sound: task start failed");
     return false;
@@ -141,27 +135,40 @@ bool ready() { return started; }
 void setVolume(uint8_t pct) { volumePct = pct > 100 ? 100 : pct; }
 uint8_t volume() { return volumePct; }
 
-void play(const Note* notes, size_t count) {
-  Tune tune = {};
-  if (notes) {
-    if (count > kMaxNotes) count = kMaxNotes;
-    for (size_t i = 0; i < count; ++i) tune.notes[i] = notes[i];
-    tune.count = (uint8_t)count;
-  }
-  submit(tune);
+void setMuted(bool muted) { mutedFlag = muted; }
+bool muted() { return mutedFlag; }
+
+void noteOn(const Synth::NoteParams& params, uint16_t tag, uint32_t holdMs) {
+  Command c = {};
+  c.kind = Command::NoteOn;
+  c.tag = tag;
+  c.holdMs = holdMs;
+  c.params = params;
+  submit(c);
+}
+
+void noteOff(uint16_t tag) {
+  Command c = {};
+  c.kind = Command::NoteOff;
+  c.tag = tag;
+  submit(c);
+}
+
+void allNotesOff() {
+  Command c = {};
+  c.kind = Command::AllOff;
+  submit(c);
 }
 
 void beep(uint16_t freqHz, uint16_t durationMs) {
-  const Note note = {freqHz, durationMs};
-  play(&note, 1);
+  const Synth::NoteParams tone = {
+      Synth::Wave::Sine, (float)freqHz, kBeepLevel, kBeepFadeMs, 0.0f, 1.0f, kBeepFadeMs,
+  };
+  noteOff(kBeepTag);
+  noteOn(tone, kBeepTag, durationMs);
 }
 
 void pip() { beep(kPipHz, kPipMs); }
-
-void stop() {
-  const Tune silence = {};
-  submit(silence);
-}
 
 bool isPlaying() { return playing; }
 

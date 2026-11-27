@@ -12,11 +12,17 @@ static constexpr const char* kNamespace = "settings_v3";
 static constexpr const char* kKeySchema = "schema";
 static constexpr const char* kKeyFaceMode = "face_mode";
 static constexpr const char* kKeyMotorsDisabled = "motors_dis";
+// Added without a schema bump: a store from before them reads the defaults.
+static constexpr const char* kKeySoundVolume = "snd_vol";
+static constexpr const char* kKeySoundMuted = "snd_mute";
+static constexpr uint8_t kDefaultSoundVolume = 50;
 static constexpr const char* kColorKeyPrefix = "c";
 static constexpr uint16_t kSettingsSchemaVersion = 2;
 
 bool g_faceModeEnabled = true;
 bool g_motorsDisabled = false;
+uint8_t g_soundVolume = kDefaultSoundVolume;
+bool g_soundMuted = false;
 uint32_t g_settingsVersion = 1;
 
 Rgb888 g_defaultColors[(size_t)NamedColor::Count] = {
@@ -98,6 +104,9 @@ void begin() {
 
   g_faceModeEnabled = p.getBool(kKeyFaceMode, true);
   g_motorsDisabled = p.getBool(kKeyMotorsDisabled, false);
+  const uint8_t volume = p.getUChar(kKeySoundVolume, kDefaultSoundVolume);
+  g_soundVolume = volume > 100 ? 100 : volume;
+  g_soundMuted = p.getBool(kKeySoundMuted, false);
   for (size_t i = 0; i < (size_t)NamedColor::Count; ++i) {
     const uint32_t packed = p.getULong(colorKey(i).c_str(), packRgb(g_defaultColors[i]));
     g_colors[i] = unpackRgb(packed);
@@ -128,6 +137,31 @@ void setMotorsDisabled(bool disabled) {
   Preferences p;
   p.begin(kNamespace, false);
   p.putBool(kKeyMotorsDisabled, disabled);
+  p.end();
+}
+
+uint8_t soundVolume() { return g_soundVolume; }
+
+void setSoundVolume(uint8_t pct) {
+  if (pct > 100) pct = 100;
+  if (g_soundVolume == pct) return;
+  g_soundVolume = pct;
+
+  Preferences p;
+  p.begin(kNamespace, false);
+  p.putUChar(kKeySoundVolume, pct);
+  p.end();
+}
+
+bool soundMuted() { return g_soundMuted; }
+
+void setSoundMuted(bool muted) {
+  if (g_soundMuted == muted) return;
+  g_soundMuted = muted;
+
+  Preferences p;
+  p.begin(kNamespace, false);
+  p.putBool(kKeySoundMuted, muted);
   p.end();
 }
 

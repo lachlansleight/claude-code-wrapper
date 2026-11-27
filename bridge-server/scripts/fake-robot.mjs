@@ -31,6 +31,8 @@ const state = {
   bus,
   display_mode: 'face',
   motors_disabled: false,
+  sound_volume: 50,
+  sound_muted: false,
   colors: { background: '#000000', foreground: '#ffffff' },
 }
 
@@ -112,7 +114,12 @@ function connect() {
       case 'config_change':
         if (typeof m.display_mode === 'string') state.display_mode = m.display_mode
         if (typeof m.motors_disabled === 'boolean') state.motors_disabled = m.motors_disabled
-        log(`settings: display=${state.display_mode} arm=${state.motors_disabled ? 'off' : 'on'}`)
+        if (typeof m.sound_volume === 'number') state.sound_volume = m.sound_volume
+        if (typeof m.sound_muted === 'boolean') state.sound_muted = m.sound_muted
+        log(
+          `settings: display=${state.display_mode} arm=${state.motors_disabled ? 'off' : 'on'} ` +
+            `sound=${state.sound_muted ? 'muted' : state.sound_volume + '%'}`,
+        )
         report()
         break
       case 'setColor': {

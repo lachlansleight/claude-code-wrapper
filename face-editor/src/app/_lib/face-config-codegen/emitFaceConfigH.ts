@@ -1,4 +1,11 @@
-import { FieldIndex, GazeStyle } from "../face-engine/faceConfigTypes";
+import {
+    FieldIndex,
+    GazeStyle,
+    SoundWave,
+    kSoundMidiMax,
+    kSoundMidiMin,
+    kVerbSoundNotesMax,
+} from "../face-engine/faceConfigTypes";
 import type { FaceConfigState } from "../face-engine/faceConfigState";
 import type { IdleAnimRow } from "../face-engine/faceConfigTypes";
 import {
@@ -100,6 +107,29 @@ static constexpr VerbTimeline kVerbTimelines[] = {
 ${blocks.join(",\n")},
 };
 #undef KO`;
+}
+
+function emitVerbSounds(config: FaceConfigState): string {
+    const blocks: string[] = [];
+    for (const tab of config.verbTimelines) {
+        const verbName = config.expressions[tab.verb] ?? "Neutral";
+        const notes = tab.notes.map(
+            n =>
+                `         SN(${n.start_ms}, ${n.duration_ms}, ${n.midi}, SoundWave::${SoundWave[n.wave]}, ${n.amplitude}, ${n.noise}, ${n.attack_ms}, ${n.decay_ms}, ${n.sustain}, ${n.release_ms}),`
+        );
+        blocks.push(`    {Face::Expression::${verbName},
+     ${tab.loop_duration_ms}u,
+     ${tab.sound_loop ? "true" : "false"},
+     ${tab.notes.length}u,
+     {${notes.length ? "\n" + notes.join("\n") + "\n     " : ""}}}`);
+    }
+    return `#define SN(START, DUR, MIDI, WAVE, AMP, NOISE, A, D, S, R) \\
+  SoundNote{(uint16_t)(START), (uint16_t)(DUR), (uint8_t)(MIDI), (WAVE), (uint8_t)(AMP), (uint8_t)(NOISE), \\
+            (uint16_t)(A), (uint16_t)(D), (uint8_t)(S), (uint16_t)(R)}
+static constexpr VerbSound kVerbSounds[] = {
+${blocks.join(",\n")},
+};
+#undef SN`;
 }
 
 function emitIdleAnim(config: FaceConfigState): string {
@@ -257,6 +287,50 @@ ${emitVerbTimelines(config)}
 
 static constexpr size_t kVerbTimelineCount =
     sizeof(kVerbTimelines) / sizeof(kVerbTimelines[0]);
+
+// ─── Verb sounds (the speaker; a robot without one ignores them) ──────────
+
+/// Oscillator shape of a note's tone.
+enum class SoundWave : uint8_t {
+  Sine = 0,
+  Triangle,
+  Square,
+  Saw,
+};
+
+static constexpr uint8_t kSoundMidiMin = ${kSoundMidiMin};
+static constexpr uint8_t kSoundMidiMax = ${kSoundMidiMax};
+static constexpr uint8_t kVerbSoundNotesMax = ${kVerbSoundNotesMax};
+
+/// One note on a verb's timeline. Times in ms, levels in percent. The tone
+/// plays at \`amplitude\`; \`noise\` above zero adds pitched noise at that
+/// level on a second voice.
+struct SoundNote {
+  uint16_t start_ms;
+  uint16_t duration_ms;
+  uint8_t midi;
+  SoundWave wave;
+  uint8_t amplitude;
+  uint8_t noise;
+  uint16_t attack_ms;
+  uint16_t decay_ms;
+  uint8_t sustain;
+  uint16_t release_ms;
+};
+
+/// A verb's notes. \`loop\` repeats them every \`loop_duration_ms\` (the
+/// verb timeline's loop); otherwise they play once when the verb starts.
+struct VerbSound {
+  Face::Expression verb;
+  uint32_t loop_duration_ms;
+  bool loop;
+  uint8_t note_count;
+  SoundNote notes[kVerbSoundNotesMax];
+};
+
+${emitVerbSounds(config)}
+
+static constexpr size_t kVerbSoundCount = sizeof(kVerbSounds) / sizeof(kVerbSounds[0]);
 
 inline constexpr int16_t kBobAmpFollowEmotionArm = (int16_t)(0x8000);
 

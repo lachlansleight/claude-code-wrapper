@@ -1,6 +1,7 @@
 #include "src/core/DebugLog.h"
 #include "src/app/EventRouter.h"
 #include "src/app/SceneContextFill.h"
+#include "src/app/VerbSound.h"
 #include "src/bridge/BridgeClient.h"
 #include "src/bridge/BridgeDiscovery.h"
 #include "src/bridge/CloudLink.h"
@@ -122,11 +123,12 @@ void setup() {
   Display::begin();
   LedRing::begin();
   LedRing::bootAnimation();
-  // Nothing uses these three yet; starting them here means a missing or
-  // faulty part shows up in the boot log. The microphone stays off.
+  // Nothing uses touch or the IMU yet; starting them here means a missing
+  // or faulty part shows up in the boot log. The microphone stays off.
   Touch::begin();
   Imu::begin();
   Sound::begin();
+  VerbSound::begin();
   Motion::begin();
   MotionBehaviors::begin();
   Face::begin();
@@ -196,6 +198,7 @@ void loop() {
   SceneContextFill::fill(ctx);
   const uint32_t now = millis();
   Face::tickEffectiveParams(ctx, now);
+  VerbSound::tick(ctx);
   MotionBehaviors::tick(ctx);
   Motion::tick();
   Face::tick(ctx);

@@ -36,8 +36,15 @@ struct Reported {
   uint32_t version;
   int mode;
   bool motorsDisabled;
+  uint8_t soundVolume;
+  bool soundMuted;
 };
-Reported sReported{0, -1, false};
+Reported sReported{0, -1, false, 0, false};
+
+Reported currentSettings() {
+  return {Settings::settingsVersion(), (int)AgentEvents::renderMode(), Settings::motorsDisabled(),
+          Settings::soundVolume(), Settings::soundMuted()};
+}
 bool sReportDue = false;
 uint32_t sReportDueAt = 0;
 
@@ -102,6 +109,8 @@ void sendState() {
   else doc["bus"] = nullptr;
   doc["display_mode"] = modeName(AgentEvents::renderMode());
   doc["motors_disabled"] = Settings::motorsDisabled();
+  doc["sound_volume"] = Settings::soundVolume();
+  doc["sound_muted"] = Settings::soundMuted();
   char hex[8];
   hexColor(Settings::NamedColor::Background, hex);
   doc["colors"]["background"] = hex;
@@ -111,7 +120,7 @@ void sendState() {
   String json;
   serializeJson(doc, json);
   if (Bridge::sendRaw(json.c_str())) {
-    sReported = {Settings::settingsVersion(), (int)AgentEvents::renderMode(), Settings::motorsDisabled()};
+    sReported = currentSettings();
     sReportDue = false;
   }
 }
@@ -251,9 +260,10 @@ void begin(const CloudConfig::Config* cfg, Bridge::MessageHandler messages,
 
 void tick() {
   if (!Bridge::isConnected()) return;
-  const Reported now{Settings::settingsVersion(), (int)AgentEvents::renderMode(), Settings::motorsDisabled()};
+  const Reported now = currentSettings();
   if (now.version != sReported.version || now.mode != sReported.mode ||
-      now.motorsDisabled != sReported.motorsDisabled) {
+      now.motorsDisabled != sReported.motorsDisabled || now.soundVolume != sReported.soundVolume ||
+      now.soundMuted != sReported.soundMuted) {
     if (!sReportDue) {
       sReportDue = true;
       sReportDueAt = millis() + kReportSettleMs;

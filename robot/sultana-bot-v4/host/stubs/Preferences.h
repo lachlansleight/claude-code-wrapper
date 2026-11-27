@@ -19,6 +19,8 @@ class Preferences {
   }
   size_t putUShort(const char* k, uint16_t v) { return put(k, v, 2); }
   uint16_t getUShort(const char* k, uint16_t d) { return (uint16_t)get(k, d); }
+  size_t putUChar(const char* k, uint8_t v) { return put(k, v, 1); }
+  uint8_t getUChar(const char* k, uint8_t d) { return (uint8_t)get(k, d); }
   size_t putBool(const char* k, bool v) { return put(k, v ? 1 : 0, 1); }
   bool getBool(const char* k, bool d) { return get(k, d ? 1 : 0) != 0; }
   size_t putULong(const char* k, uint32_t v) { return put(k, v, 4); }
