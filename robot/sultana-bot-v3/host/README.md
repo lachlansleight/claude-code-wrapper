@@ -22,8 +22,11 @@ The firmware's per-machine `robot/sultana-bot-v3/src/config.h` must exist (copy
 `config.example.h`), because `hal/Motion.cpp` includes it by relative path.
 The host only uses its `SERVO_PIN`, which the servo stub ignores.
 
-On Windows, use clang or gcc from MSYS2 with its `make`; this has not been
-tried yet.
+On Windows, use a mingw-w64 gcc and its `make` (WinLibs:
+`winget install BrechtSanders.WinLibs.POSIX.UCRT`; or MSYS2), from Git Bash
+so `make` has a shell: `mingw32-make`, `mingw32-make test`. The traces come
+out the same as on a Mac. The tool is linked statically there, so it runs
+from any shell whatever other gcc runtime DLLs are on PATH.
 
 ## Replaying a log
 

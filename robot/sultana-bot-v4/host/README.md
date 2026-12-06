@@ -4,10 +4,12 @@ This folder builds the firmware's own behaviour, face and motion code for a
 desktop host, unmodified, and drives it through a small C API. Through the
 `sultana-replay` CLI it is the firmware's regression test suite.
 
-It is also the engine inside the Sultana Mac app (`sultana-app/macos/`),
-which compiles the same files. It renders at the panel's 360x360; the C API
-returns a fractional arm angle and has the LED ring's colour and per-LED
-light, which the app doesn't use.
+It is also the engine inside the Sultana apps: the Mac app
+(`sultana-app/macos/`) compiles the same files into a static library, and
+the Windows app (`sultana-app/windows/`) into a DLL. It renders at the
+panel's 360x360; the C API returns a fractional arm angle and has the LED
+ring's colour (the mood ring's, which the apps draw as their icon's outline)
+and per-LED light, which the apps don't use.
 
 Nothing here is compiled into the ESP32 build: Arduino only compiles the
 sketch's `src/` folder.
@@ -23,8 +25,15 @@ make test     # replay every fixture, diff against its golden trace,
               # then run the stepper simulation
 ```
 
-On Windows, use clang or gcc from MSYS2 with its `make`; this has not been
-tried yet.
+On Windows, use a mingw-w64 gcc and its `make` (WinLibs:
+`winget install BrechtSanders.WinLibs.POSIX.UCRT`; or MSYS2), from Git Bash
+so `make` has a shell: `mingw32-make`, `mingw32-make test`. The traces and
+the frame hash come out the same as on a Mac. The tools are linked
+statically there, so they run from any shell whatever other gcc runtime
+DLLs are on PATH. The Windows app doesn't use
+this Makefile: it builds the same files into a DLL with
+`sultana-app/windows/core/build-core.mjs`, which reads the file lists from
+it.
 
 ## Replaying a log
 
@@ -116,7 +125,8 @@ fixtures/     recorded logs, golden traces, the scenario script that made them
 
 Adding a firmware source file means adding it to `FIRMWARE_SRCS` here and to
 the `SultanaCore` target in `sultana-app/macos/`, which compiles the same
-list. If it needs a new Arduino or ESP-IDF API, extend the matching stub; if it is a
+list. (The Windows app reads `FIRMWARE_SRCS` and `HOST_SRCS` from this
+Makefile, so it needs nothing.) If it needs a new Arduino or ESP-IDF API, extend the matching stub; if it is a
 hardware driver, give it a host version under `hal/` instead.
 
 ## What matches the robot

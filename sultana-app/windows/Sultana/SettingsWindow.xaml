@@ -1,0 +1,269 @@
+<Window x:Class="Sultana.SettingsWindow" x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Sultana Settings" Width="540" SizeToContent="Height" ResizeMode="CanMinimize"
+        ShowInTaskbar="False" WindowStartupLocation="CenterScreen">
+  <Window.Resources>
+    <Style x:Key="Section" TargetType="TextBlock">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="Margin" Value="0,14,0,6" />
+    </Style>
+    <Style x:Key="Note" TargetType="TextBlock">
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Opacity" Value="0.7" />
+      <Setter Property="Margin" Value="0,4,0,4" />
+    </Style>
+    <Style x:Key="Problem" TargetType="TextBlock">
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Foreground" Value="#D13438" />
+      <Setter Property="Margin" Value="0,4,0,4" />
+    </Style>
+    <Style x:Key="Warning" TargetType="TextBlock">
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Foreground" Value="#C4691A" />
+      <Setter Property="Margin" Value="0,4,0,4" />
+    </Style>
+    <Style x:Key="Row" TargetType="DockPanel">
+      <Setter Property="Margin" Value="0,4,0,4" />
+      <Setter Property="LastChildFill" Value="False" />
+    </Style>
+    <Style x:Key="Label" TargetType="TextBlock">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="DockPanel.Dock" Value="Left" />
+    </Style>
+    <Style x:Key="Value" TargetType="TextBlock">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="DockPanel.Dock" Value="Right" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="TextAlignment" Value="Right" />
+      <Setter Property="MaxWidth" Value="330" />
+    </Style>
+    <Style x:Key="Code" TargetType="TextBlock" BasedOn="{StaticResource Value}">
+      <Setter Property="FontFamily" Value="Consolas" />
+    </Style>
+    <Style x:Key="Tab" TargetType="StackPanel">
+      <Setter Property="Margin" Value="18,2,18,18" />
+    </Style>
+  </Window.Resources>
+
+  <TabControl x:Name="Tabs" Margin="8">
+    <!-- General: start-up, the robot window, the taskbar. -->
+    <TabItem Header="General">
+      <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="640">
+        <StackPanel Style="{StaticResource Tab}">
+          <TextBlock Style="{StaticResource Section}" Text="Start-up" />
+          <CheckBox x:Name="OpenAtLogin" Content="Open when I sign in to Windows" />
+          <DockPanel x:Name="LoginApprovalRow" Style="{StaticResource Row}" LastChildFill="True">
+            <Button x:Name="OpenStartupApps" DockPanel.Dock="Right" Content="Open Startup Apps" />
+            <TextBlock Style="{StaticResource Note}" Text="Sultana is switched off under Startup apps in Windows. Switch it on there to finish." />
+          </DockPanel>
+          <TextBlock x:Name="LoginError" Style="{StaticResource Problem}" />
+
+          <TextBlock Style="{StaticResource Section}" Text="Robot window" />
+          <CheckBox x:Name="ShowRobot" Content="Show the robot on the desktop" />
+          <DockPanel Style="{StaticResource Row}">
+            <TextBlock Style="{StaticResource Label}" Text="Size" />
+            <ComboBox x:Name="SizeBox" DockPanel.Dock="Right" MinWidth="150" />
+          </DockPanel>
+          <Slider x:Name="SizeSlider" Minimum="110" Maximum="920" Ticks="220,320,460" TickPlacement="BottomRight"
+                  Margin="0,2,0,6" />
+          <CheckBox x:Name="KeepOnTop" Content="Keep the robot on top of other windows" />
+          <DockPanel Style="{StaticResource Row}">
+            <TextBlock Style="{StaticResource Label}" Text="Body colour" />
+            <Button x:Name="BodyColorButton" DockPanel.Dock="Right" Width="64" Height="28" ToolTip="Choose a colour" />
+            <Button x:Name="BodyColorReset" DockPanel.Dock="Right" Content="Reset" Margin="0,0,8,0" />
+          </DockPanel>
+          <DockPanel Style="{StaticResource Row}">
+            <TextBlock Style="{StaticResource Label}" Text="Arm colour" />
+            <Button x:Name="ArmColorButton" DockPanel.Dock="Right" Width="64" Height="28" ToolTip="Choose a colour" />
+            <Button x:Name="ArmColorReset" DockPanel.Dock="Right" Content="Reset" Margin="0,0,8,0" />
+          </DockPanel>
+
+          <TextBlock Style="{StaticResource Section}" Text="Taskbar" />
+          <DockPanel Style="{StaticResource Row}">
+            <TextBlock Style="{StaticResource Label}" Text="When a turn ends" />
+            <ComboBox x:Name="TurnEndBox" DockPanel.Dock="Right" MinWidth="200" />
+          </DockPanel>
+          <CheckBox x:Name="AttentionBox" Content="Flash when an agent needs permission" />
+          <DockPanel Style="{StaticResource Row}">
+            <TextBlock Style="{StaticResource Label}" Text="Taskbar icon frame rate" />
+            <ComboBox x:Name="FpsBox" DockPanel.Dock="Right" MinWidth="110" />
+          </DockPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </TabItem>
+
+    <!-- Setup: Claude Code's plugin, pairing a robot. -->
+    <TabItem Header="Setup">
+      <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="640">
+        <StackPanel Style="{StaticResource Tab}">
+          <TextBlock x:Name="TemporaryWarning" Style="{StaticResource Warning}" Margin="0,12,0,0"
+                     Text="Sultana is running from a temporary folder, probably straight out of a zip. Extract the whole folder somewhere permanent, open Sultana from there, then come back here." />
+
+          <TextBlock Style="{StaticResource Section}" Text="Claude Code" />
+          <DockPanel Style="{StaticResource Row}">
+            <TextBlock Style="{StaticResource Label}" Text="Sultana plugin" />
+            <TextBlock x:Name="PluginState" Style="{StaticResource Value}" />
+          </DockPanel>
+          <DockPanel Style="{StaticResource Row}">
+            <Button x:Name="PluginButton" DockPanel.Dock="Left" />
+            <ProgressBar x:Name="PluginBusy" DockPanel.Dock="Left" IsIndeterminate="True" Width="70" Height="6" Margin="10,0,0,0" />
+            <Button x:Name="PluginRemove" DockPanel.Dock="Right" Content="Remove" />
+          </DockPanel>
+          <TextBlock x:Name="HookNote" Style="{StaticResource Note}" />
+          <TextBlock x:Name="DuplicateNote" Style="{StaticResource Warning}" />
+          <TextBlock x:Name="PluginError" Style="{StaticResource Problem}" />
+          <StackPanel x:Name="ManualPanel">
+            <TextBlock x:Name="ManualNote" TextWrapping="Wrap" Margin="0,4,0,4" />
+            <TextBox x:Name="ManualCommands" IsReadOnly="True" FontFamily="Consolas" TextWrapping="Wrap" />
+            <Button x:Name="CopyCommands" Content="Copy Commands" HorizontalAlignment="Left" Margin="0,6,0,0" />
+          </StackPanel>
+
+          <TextBlock Style="{StaticResource Section}" Text="Robot" />
+          <CheckBox x:Name="AllowRobots" Content="Let robots on my network connect" />
+          <DockPanel Style="{StaticResource Row}">
+            <TextBlock Style="{StaticResource Label}" Text="Robot" />
+            <TextBlock x:Name="RobotStatus" Style="{StaticResource Value}" />
+          </DockPanel>
+          <Expander x:Name="RobotSteps" Header="How to set up a robot" Margin="0,4,0,0">
+            <StackPanel Margin="0,6,0,0">
+              <TextBlock x:Name="RobotStepsText" TextWrapping="Wrap" />
+              <DockPanel Style="{StaticResource Row}">
+                <TextBlock Style="{StaticResource Label}" Text="Bridge host" />
+                <Button x:Name="CopyHost" DockPanel.Dock="Right" Content="Copy" Margin="8,0,0,0" />
+                <TextBlock x:Name="RobotHost" Style="{StaticResource Code}" />
+              </DockPanel>
+              <DockPanel Style="{StaticResource Row}">
+                <TextBlock Style="{StaticResource Label}" Text="Port" />
+                <TextBlock x:Name="RobotPort" Style="{StaticResource Code}" />
+              </DockPanel>
+              <DockPanel x:Name="RobotTokenRow" Style="{StaticResource Row}">
+                <TextBlock Style="{StaticResource Label}" Text="Token" />
+                <Button x:Name="CopyToken" DockPanel.Dock="Right" Content="Copy" Margin="8,0,0,0" />
+                <Button x:Name="RevealToken" DockPanel.Dock="Right" Content="Show" Margin="8,0,0,0" />
+                <Grid DockPanel.Dock="Right" Width="230">
+                  <PasswordBox x:Name="TokenHidden" />
+                  <TextBox x:Name="TokenShown" FontFamily="Consolas" Visibility="Collapsed" />
+                </Grid>
+              </DockPanel>
+              <DockPanel x:Name="SaveTokenRow" Style="{StaticResource Row}" LastChildFill="True">
+                <Button x:Name="SaveToken" DockPanel.Dock="Right" Content="Save Token" Margin="8,0,0,0" />
+                <TextBlock Style="{StaticResource Note}" Text="To use your robot's existing token, paste it here." />
+              </DockPanel>
+              <DockPanel x:Name="ExternalTokenRow" Style="{StaticResource Row}">
+                <TextBlock Style="{StaticResource Label}" Text="Token" />
+                <Button x:Name="CopyExternalToken" DockPanel.Dock="Right" Content="Copy" Margin="8,0,0,0" />
+                <TextBlock Style="{StaticResource Value}" Opacity="0.7" Text="Your bridge's token (Bridge tab)" />
+              </DockPanel>
+            </StackPanel>
+          </Expander>
+          <Expander Header="A robot on another network" Margin="0,4,0,0">
+            <StackPanel Margin="0,6,0,0">
+              <TextBlock x:Name="CloudRobotStepsText" TextWrapping="Wrap" />
+              <Button x:Name="OpenDevices" Content="Open Devices in the Dashboard" HorizontalAlignment="Left" Margin="0,8,0,0" />
+            </StackPanel>
+          </Expander>
+        </StackPanel>
+      </ScrollViewer>
+    </TabItem>
+
+    <!-- Bridge: this PC's bridge, and signing in to a hosted one. -->
+    <TabItem Header="Bridge">
+      <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="640">
+        <StackPanel Style="{StaticResource Tab}">
+          <TextBlock Style="{StaticResource Section}" Text="Bridge" />
+          <DockPanel Style="{StaticResource Row}">
+            <TextBlock Style="{StaticResource Label}" Text="Use" />
+            <ComboBox x:Name="ModeBox" DockPanel.Dock="Right" MinWidth="170" />
+          </DockPanel>
+          <DockPanel x:Name="BridgeUrlRow" Style="{StaticResource Row}">
+            <TextBlock Style="{StaticResource Label}" Text="Bridge URL" />
+            <TextBlock x:Name="BridgeUrl" Style="{StaticResource Code}" />
+          </DockPanel>
+          <DockPanel Style="{StaticResource Row}">
+            <TextBlock Style="{StaticResource Label}" Text="Status" />
+            <TextBlock x:Name="StatusText" Style="{StaticResource Value}" />
+          </DockPanel>
+          <TextBlock x:Name="StatusDetail" Style="{StaticResource Note}" />
+
+          <StackPanel x:Name="BuiltInPanel">
+            <StackPanel Orientation="Horizontal" Margin="0,4,0,4">
+              <Button x:Name="OpenDashboard" Content="Open Dashboard" />
+              <Button x:Name="ShowLog" Content="Show Log" Margin="8,0,0,0" />
+            </StackPanel>
+            <TextBlock Style="{StaticResource Note}" Text="The dashboard shows this bridge's events and the settings of robots connected to it." />
+          </StackPanel>
+
+          <StackPanel x:Name="ExternalPanel">
+            <DockPanel Style="{StaticResource Row}">
+              <TextBlock Style="{StaticResource Label}" Text="Host" />
+              <TextBox x:Name="HostBox" DockPanel.Dock="Right" Width="260" />
+            </DockPanel>
+            <DockPanel Style="{StaticResource Row}">
+              <TextBlock Style="{StaticResource Label}" Text="Port" />
+              <TextBox x:Name="PortBox" DockPanel.Dock="Right" Width="260" />
+            </DockPanel>
+            <DockPanel Style="{StaticResource Row}">
+              <TextBlock Style="{StaticResource Label}" Text="Token" />
+              <PasswordBox x:Name="ExternalToken" DockPanel.Dock="Right" Width="260" />
+            </DockPanel>
+            <DockPanel Style="{StaticResource Row}">
+              <Button x:Name="ImportEnv" DockPanel.Dock="Left" Content="Import from .env…" />
+              <Button x:Name="SaveAndConnect" DockPanel.Dock="Right" Content="Save and Connect" IsDefault="True" />
+            </DockPanel>
+          </StackPanel>
+          <TextBlock x:Name="ImportError" Style="{StaticResource Problem}" />
+          <TextBlock x:Name="EnvironmentNote" Style="{StaticResource Note}"
+                     Text="SULTANA_BRIDGE_* environment variables are set and take precedence over these." />
+
+          <TextBlock Style="{StaticResource Section}" Text="Sultana cloud" />
+          <StackPanel x:Name="SignedOutPanel">
+            <TextBlock Style="{StaticResource Note}"
+                       Text="Sign in to share this PC's agents with robots on other networks, or to have the robot follow agents running somewhere else. Nothing leaves this PC until you do." />
+            <DockPanel Style="{StaticResource Row}">
+              <TextBlock Style="{StaticResource Label}" Text="Server" />
+              <TextBox x:Name="ServerBox" DockPanel.Dock="Right" Width="300" />
+            </DockPanel>
+            <Button x:Name="SignIn" Content="Sign In…" HorizontalAlignment="Left" Margin="0,4,0,0" />
+          </StackPanel>
+          <StackPanel x:Name="PairingPanel">
+            <DockPanel Style="{StaticResource Row}">
+              <TextBlock Style="{StaticResource Label}" Text="Code" />
+              <TextBlock x:Name="PairingCode" Style="{StaticResource Code}" FontSize="20" />
+            </DockPanel>
+            <TextBlock Style="{StaticResource Note}"
+                       Text="Confirm this code in the page that opened in your browser. This window carries on by itself once you have." />
+            <DockPanel Style="{StaticResource Row}">
+              <Button x:Name="ReopenPairing" DockPanel.Dock="Left" Content="Open the Page Again" />
+              <Button x:Name="CancelSignIn" DockPanel.Dock="Right" Content="Cancel" />
+            </DockPanel>
+          </StackPanel>
+          <StackPanel x:Name="SignedInPanel">
+            <DockPanel Style="{StaticResource Row}">
+              <TextBlock Style="{StaticResource Label}" Text="This PC" />
+              <TextBlock x:Name="CloudDevice" Style="{StaticResource Value}" />
+            </DockPanel>
+            <DockPanel Style="{StaticResource Row}">
+              <TextBlock Style="{StaticResource Label}" Text="Share this PC's agents to" />
+              <ComboBox x:Name="ShareBox" DockPanel.Dock="Right" MinWidth="190" />
+            </DockPanel>
+            <TextBlock x:Name="ShareNote" Style="{StaticResource Note}" />
+            <CheckBox x:Name="ShareRaw" Content="Include raw hook events" />
+            <TextBlock Style="{StaticResource Note}"
+                       Text="Raw events are the agents' whole hook payloads: prompts, file contents, command output. Nothing uses them yet, so leave this off unless you have something that does." />
+            <DockPanel Style="{StaticResource Row}">
+              <TextBlock Style="{StaticResource Label}" Text="Robot follows" />
+              <ComboBox x:Name="FollowBox" DockPanel.Dock="Right" MinWidth="190" />
+            </DockPanel>
+            <DockPanel Style="{StaticResource Row}">
+              <Button x:Name="OpenCloudDashboard" DockPanel.Dock="Left" Content="Open Cloud Dashboard" />
+              <Button x:Name="SignOut" DockPanel.Dock="Right" Content="Sign Out" />
+            </DockPanel>
+          </StackPanel>
+          <TextBlock x:Name="CloudError" Style="{StaticResource Problem}" />
+        </StackPanel>
+      </ScrollViewer>
+    </TabItem>
+  </TabControl>
+</Window>

@@ -5,6 +5,9 @@ it lives in your Dock, and can sit on your desktop. If you have the physical
 robot, it connects to the app, or through Sultana cloud when it's on another
 network.
 
+This page is about the Mac app; for Windows, see [On Windows](#on-windows)
+at the end.
+
 You need:
 - a Mac with Apple silicon (M1 or later), on macOS 14 Sonoma or newer;
 - [Claude Code](https://claude.com/claude-code), installed and working in a
@@ -95,3 +98,43 @@ time a new version runs:
    security delete-generic-password -s com.lachlansleight.sultana.dock -a bridge-token
    security delete-generic-password -s com.lachlansleight.sultana.dock -a cloud-device-key
    ```
+
+## On Windows
+
+There is a Windows app too: the same face on the taskbar and the same robot
+on your desktop, with the same Settings. It needs 64-bit Windows 10 or 11
+and [Claude Code](https://claude.com/claude-code). It was built and tested
+on Windows 10 and hasn't been run on Windows 11 yet.
+
+No release has a Windows download attached yet, so for now it's built from
+the source: [`sultana-app/windows/README.md`](../sultana-app/windows/README.md)
+has the three things to install and the one command,
+`sultana-app\windows\install.ps1`, that builds it and puts it in the Start
+menu.
+
+When a release does have `Sultana-<version>-win-x64.zip`:
+
+1. Download it, right-click it and choose **Extract All…**, and put the
+   `Sultana` folder somewhere it can stay (not Downloads, if you clear that
+   out).
+2. Open **Sultana** in that folder. Windows may say it "protected your PC",
+   because the app isn't signed: click **More info**, then **Run anyway**.
+   You only do this once per version.
+3. The robot appears in the bottom right corner of your screen, and Settings
+   opens on **Setup**. Under **Claude Code**, click **Install Plugin**.
+4. Start a new Claude Code session, or run `/reload-plugins` in one that's
+   already open.
+
+Right-click the robot, or Sultana's icon in the notification area (on
+Windows 11, behind the **^**), for its menu: Settings, Keep Robot on Top,
+Robot Size, Hide Robot, Quit. Drag the robot to move it.
+
+If the robot won't connect after you turn on *Let robots on my network
+connect*, check that you allowed `sultana-bridge` when Windows Firewall
+asked.
+
+To uninstall: Settings ▸ Setup ▸ Claude Code ▸ **Remove**, turn off Open
+when I sign in to Windows, quit Sultana from its menu, and delete its
+folder. To remove everything else it kept, delete `%APPDATA%\Sultana` and
+`%LOCALAPPDATA%\Sultana`, and in Credential Manager ▸ Windows Credentials
+remove `Sultana/bridge-token` and `Sultana/cloud-device-key`.

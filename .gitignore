@@ -20,3 +20,8 @@ sultana-app/macos/build/
 
 # Throwaway accounts and logs for scripts/dev-bridges.mjs
 bridge-server/.dev/
+
+# Sultana Windows app builds
+sultana-app/windows/build/
+sultana-app/windows/Sultana/bin/
+sultana-app/windows/Sultana/obj/

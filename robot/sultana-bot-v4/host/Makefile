@@ -71,6 +71,13 @@ CXXFLAGS_COMMON := -std=gnu++17 -O2 -g -D_USE_MATH_DEFINES -MMD -MP $(INCLUDES)
 CXXFLAGS_FW   := $(CXXFLAGS_COMMON) -w
 CXXFLAGS_HOST := $(CXXFLAGS_COMMON) -Wall -Wextra -Wno-unused-parameter
 
+# On Windows, link gcc's runtime into the tools so they run from any shell.
+# Left as DLLs, they load whichever libstdc++ and libwinpthread come first on
+# PATH, and other programs put older copies there.
+ifeq ($(OS),Windows_NT)
+LDFLAGS_HOST := -static
+endif
+
 FW_OBJS   := $(addprefix $(BUILD)/fw/,$(FIRMWARE_SRCS:.cpp=.o))
 HOST_OBJS := $(addprefix $(BUILD)/host/,$(HOST_SRCS:.cpp=.o))
 CLI_OBJS  := $(addprefix $(BUILD)/host/,$(CLI_SRCS:.cpp=.o))
@@ -100,14 +107,14 @@ $(LIB): $(FW_OBJS) $(HOST_OBJS)
 	$(AR) rcs $@ $^
 
 $(CLI): $(CLI_OBJS) $(LIB)
-	$(CXX) -o $@ $(CLI_OBJS) $(LIB)
+	$(CXX) -o $@ $(CLI_OBJS) $(LIB) $(LDFLAGS_HOST)
 
 $(STEPPER_SIM): $(HOST_DIR)/stepper-sim/stepper_sim.cpp $(FW_DIR)/hal/Stepper.cpp \
                 $(FW_DIR)/hal/Stepper.h $(FW_DIR)/hal/Board.h $(wildcard $(HOST_DIR)/stepper-sim/*.h) \
                 $(wildcard $(HOST_DIR)/stepper-sim/driver/*.h)
 	@mkdir -p $(dir $@)
 	$(CXX) -std=gnu++17 -O1 -g -w -I$(HOST_DIR)/stepper-sim -I$(FW_DIR) \
-	  $(HOST_DIR)/stepper-sim/stepper_sim.cpp $(FW_DIR)/hal/Stepper.cpp -o $@
+	  $(HOST_DIR)/stepper-sim/stepper_sim.cpp $(FW_DIR)/hal/Stepper.cpp -o $@ $(LDFLAGS_HOST)
 
 # Golden traces: the robot's behaviour for each fixture, seed 1.
 test: $(CLI) $(STEPPER_SIM)

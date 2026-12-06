@@ -42,17 +42,53 @@ purpose, in rough order of usefulness:
 - More than one server instance. Buses live in one process's memory.
 - Choosing a bus on v4's touch screen.
 
+## The Mac app: to check
+
+- The mood ring as the Dock icon's outline (rather than around the face in
+  it) was written on Windows, where the Windows app's half was built and
+  looked at. The Mac's half (`IconArt.swift`, `DockTile.swift`,
+  `SultanaEngine.moodRingColor`, `tools/make_app_icon.swift`) has not been
+  compiled or run. Build it, look at the Dock tile, and regenerate the
+  static icon set (the command is in the Mac README): the one checked in
+  still has the ring's slivers in its corners and no outline.
+
+## The Windows app: what's left
+
+[`sultana-app/windows/`](../sultana-app/windows/README.md) does what the Mac
+app does (its README lists where Windows makes it differ). Built and tested
+on Windows 10 only.
+
+- Run it on Windows 11. Nothing in it is specific to Windows 10, but the
+  robot window, the taskbar button's live icon and flashing, and the
+  Settings window's theme all want looking at there.
+- Make the self-contained release (`release.ps1`, the zip that needs nothing
+  installed). Only the smaller `-FrameworkDependent` zip has been built: the
+  .NET runtime packages wouldn't download from nuget.org on the day.
+  `bridge/fetch-node.mjs`, which downloads the pinned Node, hasn't been run
+  either.
+- Draw the robot window without WPF (a layered window composed by hand). A
+  redraw of a transparent WPF window costs about 2 ms, which makes the robot
+  window most of the app's CPU use; the README's Cost table has the numbers.
+- Sleep and wake, a second display at another scale, and the Windows
+  Firewall prompt for robots on the network haven't been exercised.
+- Put the robot on every virtual desktop (Windows has no public API for it),
+  and stop redrawing it while it's covered.
+- A code-signing certificate, so SmartScreen doesn't warn. An installer, if
+  a zip turns out not to be enough.
+- The Windows app's list of connected robots, like the Mac's, only shows
+  robots on this PC's own bridge.
+
 ## Shipping
 
 - A Developer ID build and notarisation (needs a paid individual Apple
   Developer membership). Releases are signed ad hoc until then; see
   [`INSTALL.md`](INSTALL.md).
-- The first GitHub release.
+- The first GitHub release, with the Windows zip beside the Mac disk image.
 - Listing the plugin in Anthropic's plugin directory.
 
 ## Later
 
-- Linux and Windows apps, as `sultana-app/<platform>/` beside `macos/`,
+- A Linux app, as `sultana-app/linux/` beside `macos/` and `windows/`,
   sharing `sultana-app/common/`.
 - HTTP-hook plugins for other agents, where they support HTTP hooks.
 - Pairing a robot on the local network without typing a token (a robot on

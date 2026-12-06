@@ -1,0 +1,16 @@
+; The C API in robot/sultana-bot-v4/host/core/sultana_core.h, and nothing else.
+LIBRARY SultanaCore
+EXPORTS
+  sultana_core_init
+  sultana_core_set_send_callback
+  sultana_core_set_log_callback
+  sultana_core_set_connected
+  sultana_core_inject
+  sultana_core_tick
+  sultana_core_frame565
+  sultana_core_frame_count
+  sultana_core_frame_rgba
+  sultana_core_arm_offset_deg
+  sultana_core_led_ring_rgb
+  sultana_core_led_ring_light
+  sultana_core_state_json

@@ -1,0 +1,64 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <AssemblyName>Sultana</AssemblyName>
+    <RootNamespace>Sultana</RootNamespace>
+    <!-- The app's version: keep it the same as MARKETING_VERSION in sultana-app/macos. -->
+    <Version>0.2.0</Version>
+    <Product>Sultana</Product>
+    <Description>The robot that shows what your coding agent is doing.</Description>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <UseWPF>true</UseWPF>
+    <!-- Windows Forms only for the notification-area icon and the colour dialog. -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon Condition="Exists('Assets\Sultana.ico')">Assets\Sultana.ico</ApplicationIcon>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <!-- WPF0001: the Fluent theme (ThemeMode) is still marked experimental.
+         WFO0003: Windows Forms wants DPI awareness set its way; this is a WPF app, and the manifest is. -->
+    <NoWarn>$(NoWarn);WPF0001;WFO0003</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- WPF's names win: Windows Forms and System.Drawing types are written out in full. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <!--
+    What the app carries besides its own code, made by two Node scripts and
+    copied beside Sultana.exe:
+      SultanaCore.dll            the firmware (core/build-core.mjs; needs a mingw-w64 g++)
+      bridge/, ClaudePlugin/,    the bridge, its Node runtime, the Claude Code plugin
+      Licenses/                  (bridge/embed.mjs; needs `npm install` in bridge-server/)
+    Both scripts do nothing when their outputs are up to date.
+  -->
+  <Target Name="MakeCoreBridgeAndPlugin" Condition="'$(DesignTimeBuild)' != 'true'">
+    <Exec Command="node &quot;$(MSBuildProjectDirectory)\..\core\build-core.mjs&quot;" />
+    <Exec Command="node &quot;$(MSBuildProjectDirectory)\..\bridge\embed.mjs&quot; --version $(Version)" />
+    <ItemGroup>
+      <_SultanaEmbedded Include="$(MSBuildProjectDirectory)\..\build\embed\**\*" />
+      <_SultanaEmbedded Include="$(MSBuildProjectDirectory)\..\build\core\SultanaCore.dll" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="EmbedCoreBridgeAndPlugin" AfterTargets="Build" DependsOnTargets="MakeCoreBridgeAndPlugin"
+          Condition="'$(DesignTimeBuild)' != 'true'">
+    <Copy SourceFiles="@(_SultanaEmbedded)" SkipUnchangedFiles="true"
+          DestinationFiles="@(_SultanaEmbedded->'$(OutDir)%(RecursiveDir)%(Filename)%(Extension)')" />
+  </Target>
+
+  <Target Name="PublishCoreBridgeAndPlugin" AfterTargets="Publish" DependsOnTargets="MakeCoreBridgeAndPlugin">
+    <Copy SourceFiles="@(_SultanaEmbedded)" SkipUnchangedFiles="true"
+          DestinationFiles="@(_SultanaEmbedded->'$(PublishDir)%(RecursiveDir)%(Filename)%(Extension)')" />
+  </Target>
+
+</Project>

@@ -6,7 +6,7 @@ The docs in the repo, by what you're trying to do. The top-level
 ## Using Sultana
 
 - [INSTALL.md](INSTALL.md): installing the Mac app from a release (the page
-  to send people to).
+  to send people to), and where the Windows app stands.
 - [getting-started/CLAUDE_CODE.md](getting-started/CLAUDE_CODE.md): hooking
   up Claude Code with the `sultana` plugin, including a bridge on another
   machine.
@@ -83,12 +83,16 @@ The docs in the repo, by what you're trying to do. The top-level
 - [../face-editor/src/app/_lib/face-engine/README.md](../face-editor/src/app/_lib/face-engine/README.md):
   the TypeScript port of the firmware's face code.
 
-## The Mac app
+## The desktop apps
 
 - [../sultana-app/README.md](../sultana-app/README.md): what's in
-  `sultana-app/` and why it's split into `common/` and `macos/`.
-- [../sultana-app/macos/README.md](../sultana-app/macos/README.md): building,
-  settings, the built-in bridge, replay, releases, developer aids.
+  `sultana-app/` and why it's split into `common/`, `macos/` and `windows/`.
+- [../sultana-app/macos/README.md](../sultana-app/macos/README.md): the Mac
+  app: building, settings, the built-in bridge, replay, releases, developer
+  aids.
+- [../sultana-app/windows/README.md](../sultana-app/windows/README.md): the
+  Windows app: building, the taskbar and the desktop robot, releases,
+  developer aids, its cost, and where it differs from the Mac app.
 
 ## Hardware
 

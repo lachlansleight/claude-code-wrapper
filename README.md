@@ -1,7 +1,7 @@
 # Sultana
 
-Sultana is a little desk robot, and a Mac app, that shows what your coding
-agent is doing. Its face thinks, reads, writes and runs commands along with
+Sultana is a little desk robot, and a Mac and Windows app, that shows what
+your coding agent is doing. Its face thinks, reads, writes and runs commands along with
 Claude Code (or Codex, Cursor, OpenCode), celebrates when a turn finishes,
 looks worried while the agent waits for your permission, and drifts between
 moods as the session goes.
@@ -19,9 +19,11 @@ moods as the session goes.
 The **bridge** turns each agent's hooks into one stream of events (turn
 started, reading a file, waiting for permission, …). It has no opinion about
 presentation: the robot's firmware decides how to react, and the Mac app runs
-that same firmware code so its face matches the robot's.
+that same firmware code so its face matches the robot's. The
+[Windows app](sultana-app/windows/README.md) does the same, with the face on
+the taskbar instead of in the Dock.
 
-Normally the bridge runs inside the Mac app and a robot on the same network
+Normally the bridge runs inside the app and a robot on the same network
 finds it by itself; none of that needs an account. When the robot and the
 agent are on different networks, the app's bridge also relays its events to
 a **hosted bridge** (`https://sultanabridge.of.glass`, or one you run), and
@@ -46,7 +48,7 @@ robots, or another Mac's Dock robot, follow a bus there.
 
 | Folder | What it is |
 |---|---|
-| [`sultana-app/`](sultana-app/README.md) | The desktop app and what it bundles: [`macos/`](sultana-app/macos/README.md) (the Mac app), [`common/claude-plugin/`](sultana-app/common/claude-plugin/README.md) (the Claude Code plugin) |
+| [`sultana-app/`](sultana-app/README.md) | The desktop app and what it bundles: [`macos/`](sultana-app/macos/README.md) (the Mac app), [`windows/`](sultana-app/windows/README.md) (the Windows app), [`common/claude-plugin/`](sultana-app/common/claude-plugin/README.md) (the Claude Code plugin) |
 | [`bridge-server/`](bridge-server/README.md) | The bridge: a Node service that takes hooks from coding agents and broadcasts them as events over WebSocket. The app bundles it; it also runs on its own and as the hosted server, with accounts, buses and a web dashboard. Holds the agents' hook forwarders |
 | [`robot/`](robot/README.md) | The physical robot: firmware for the next body ([`sultana-bot-v4/`](robot/sultana-bot-v4/README.md), the primary target) and the current one ([`sultana-bot-v3/`](robot/sultana-bot-v3/README.md)), and the body's [CAD](robot/cad/README.md) |
 | [`face-editor/`](face-editor/README.md) | Web app for designing the face's emotions and verbs; generates the firmware's face data. Its `/control` page drives the robot through the bridge. |

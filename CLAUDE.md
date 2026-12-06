@@ -19,7 +19,9 @@ on the agent's network. The ESP32-S3 firmware in
 next body, now the primary target) and `sultana-bot-v3` (the robot built
 today). The robot is called Sultana;
 [`sultana-app/macos/`](sultana-app/macos/README.md) is a macOS app that runs
-the same firmware code to show the robot in the Dock and on the desktop.
+the same firmware code to show the robot in the Dock and on the desktop, and
+[`sultana-app/windows/`](sultana-app/windows/README.md) is its Windows
+counterpart (the taskbar instead of the Dock).
 
 The bridge has **no opinion about presentation**. It emits lifecycle
 events (turn started, activity started/finished, permission requested),
@@ -70,6 +72,11 @@ sultana-app/                  # the desktop app and what it bundles
   macos/                      # the Sultana macOS app (Xcode project; links SultanaCore)
     bridge/                   # Embed Bridge and Plugin build phase, the pinned Node (node.env, fetch-node.sh), its entitlements
     install.sh, release.sh    # local install; signed + notarised DMG for others (docs/INSTALL.md)
+  windows/                    # the Sultana Windows app (.NET 10, WPF, C#); the Mac app's files, one for one
+    Sultana/                  # the app (Sultana.csproj); AppController.cs is the Mac's AppDelegate
+    core/                     # build-core.mjs: SultanaCore.dll from the host Makefile's file lists (mingw-w64 g++)
+    bridge/                   # embed.mjs (the Mac's embed-bridge.sh), the pinned Node (node.env, fetch-node.mjs)
+    install.ps1, release.ps1  # local install; zip for others
 robot/                        # the physical robot
   sultana-bot-v3/             # ESP32-S3 firmware for the robot that exists today (240 px GC9A01, servo)
     host/                     # SultanaCore: the firmware built for a desktop, replay CLI, fixtures, make test
@@ -192,6 +199,21 @@ all adapter memory) and infers the resolution
   own port and a test cloud: `SULTANA_BRIDGE_PORT=8796 SULTANA_BRIDGE_TOKEN=test
   SULTANA_CLOUD_URL=http://127.0.0.1:8798 SULTANA_CLOUD_KEY=sdk_dev_mac`
   (see `sultana-app/macos/README.md`, Developer aids).
+- The Windows app (`sultana-app/windows/`) is separate code that mirrors the
+  Mac app file for file (`AppController.cs` is `AppDelegate.swift`, and so
+  on), so a behaviour change in one app usually wants making in the other;
+  the robot's drawing numbers are in both (`RobotLayout`). Build it with
+  `dotnet build sultana-app/windows/Sultana` (needs the .NET 10 SDK, Node
+  and a mingw-w64 g++; its README says where each is looked for), and check
+  it the way its README's Developer aids describe: its own port and token
+  (`SULTANA_BRIDGE_PORT=8796 SULTANA_BRIDGE_TOKEN=test`),
+  `SULTANA_DEBUG_DIR` for pictures of the robot, icon and Settings, and
+  `SULTANA_REPLAY` with `SULTANA_REPLAY_CLOCK=log`, whose frame hash must
+  equal `sultana-replay`'s. It has been run on Windows 10 only: say so
+  rather than assume Windows 11.
+- On Windows, `env -i` isn't there for test bridges: `npm test` and
+  `scripts/dev-bridges.mjs` already start theirs with a clean environment,
+  and both work as they are.
 - The Claude Code plugin is `sultana-app/common/claude-plugin/` (HTTP hooks
   to the bridge on 127.0.0.1:8787; no Node, no token), listed in the
   `sultana` marketplace at `.claude-plugin/marketplace.json`. Plugins are
@@ -236,7 +258,8 @@ all adapter memory) and infers the resolution
   runs a stepper simulation. Run it after behaviour changes; if a change is
   intended, `make golden` and commit the new traces with it. A new firmware
   `.cpp` must be added to `FIRMWARE_SRCS` in each robot's `host/Makefile`, and
-  for v4 also to the SultanaCore target in `sultana-app/macos/`. v4's hardware
+  for v4 also to the SultanaCore target in `sultana-app/macos/` (the Windows
+  app reads the Makefile's lists, so it needs nothing). v4's hardware
   drivers get a host version under `robot/sultana-bot-v4/host/hal/` instead
   (also added to SultanaCore).
 - The arm angle is a float in both robots' APIs (`Motion::holdPosition`,
