@@ -22,13 +22,16 @@ final class DockTileController {
 
     func markDirty() { dirty = true }
 
-    /// Redraws the tile with the latest frame if it changed and the cap allows.
-    func pushIfDue(_ image: CGImage?) {
+    /// Redraws the tile with the latest frame if it changed and the cap
+    /// allows. `ring` is the mood ring's colour, drawn as the tile's
+    /// outline; nil for none.
+    func pushIfDue(_ image: CGImage?, ring: CGColor?) {
         guard dirty, let image else { return }
         let now = MonotonicClock.nowMs()
         let interval = UInt32(1000 / max(1, framesPerSecond))
         guard pushCount == 0 || now &- lastPushMs >= interval else { return }
         view.image = image
+        view.ring = ring
         NSApp.dockTile.display()
         lastPushMs = now
         dirty = false
@@ -46,9 +49,10 @@ final class DockTileController {
 /// The app icon, live: the firmware's screen filling a macOS squircle
 /// (IconArt.swift, shared with the static icon). The squircle and its
 /// shadow never change, so they're rendered once per tile size and only
-/// the screen is redrawn per frame.
+/// the screen and the mood ring's outline are redrawn per frame.
 final class FaceTileView: NSView {
     var image: CGImage?
+    var ring: CGColor?
     private var body: (pixels: Int, image: CGImage)?
 
     override func draw(_ dirtyRect: NSRect) {
@@ -64,6 +68,7 @@ final class FaceTileView: NSView {
         context.saveGState()
         context.translateBy(x: tile.minX, y: tile.minY)
         IconArt.drawFace(image, in: context, size: side, pixelScale: scale)
+        IconArt.drawOutline(ring, in: context, size: side, pixelScale: scale)
         context.restoreGState()
     }
 

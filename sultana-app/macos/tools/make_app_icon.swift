@@ -43,7 +43,8 @@ enum MakeAppIcon {
                 space: CGColorSpace(name: CGColorSpace.sRGB)!,
                 bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
             else { exit(1) }
-            IconArt.draw(face, in: context, size: CGFloat(pixels), pixelScale: 1)
+            IconArt.draw(
+                face, ring: IconArt.ringColor(in: face), in: context, size: CGFloat(pixels), pixelScale: 1)
             guard let image = context.makeImage(),
                 let destination = CGImageDestinationCreateWithURL(
                     outDir.appendingPathComponent(name) as CFURL, UTType.png.identifier as CFString, 1, nil)

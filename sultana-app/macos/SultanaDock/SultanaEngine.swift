@@ -114,6 +114,21 @@ final class SultanaEngine {
     /// fractional). The robot's gear mirrors it: one arm at +θ, the other at −θ.
     var armOffsetDegrees: Double { Double(sultana_core_arm_offset_deg()) }
 
+    /// The mood ring's colour as the screen shows it (rounded to the
+    /// panel's 5, 6 and 5 bits, like every pixel of the frame), or nil when
+    /// the firmware draws no ring (black).
+    var moodRingColor: CGColor? {
+        var rgb: [UInt8] = [0, 0, 0]
+        sultana_core_led_ring_rgb(&rgb)
+        if rgb[0] == 0 && rgb[1] == 0 && rgb[2] == 0 { return nil }
+        let red = (rgb[0] & 0xF8) | (rgb[0] >> 5)
+        let green = (rgb[1] & 0xFC) | (rgb[1] >> 6)
+        let blue = (rgb[2] & 0xF8) | (rgb[2] >> 5)
+        return CGColor(
+            colorSpace: CGColorSpace(name: CGColorSpace.sRGB)!,
+            components: [CGFloat(red) / 255, CGFloat(green) / 255, CGFloat(blue) / 255, 1])
+    }
+
     /// Debug snapshot: verb, expression, valence/activation, latch, …
     func stateJSON() -> String {
         var buffer = [CChar](repeating: 0, count: 1024)

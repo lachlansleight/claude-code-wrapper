@@ -208,7 +208,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             latestFrame = engine.makeImage()
             dockTile.markDirty()
         }
-        dockTile.pushIfDue(latestFrame)
+        dockTile.pushIfDue(latestFrame, ring: engine.moodRingColor)
 
         robotWindow.updateMousePassThrough()
         if robotWindow.needsUpdates {

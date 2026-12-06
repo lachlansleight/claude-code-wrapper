@@ -405,9 +405,12 @@ display link ──► engine.tick ──pixels changed──► Dock tile (≤ 
   frames before the firmware's latch drops them.
 - **The Dock tile** is the app icon, live: the firmware's screen filling a
   standard macOS squircle. The screen is drawn 1.285 times the squircle's
-  side and cropped by it, so its black reaches every edge and corner and
-  all that's lost is the rim (the mood ring, except for slivers in the
-  corners). It is redrawn only when the firmware's pixels change, at most
+  side and cropped by it, so its black reaches every edge and corner. The
+  mood ring isn't drawn around the face there, as it is on the robot: the
+  screen is cut off just inside the ring (at 90% of its radius), and the
+  ring's colour outlines the squircle instead (no outline when the firmware
+  draws no ring). The robot window still shows the ring where the robot has
+  it. The tile is redrawn only when the firmware's pixels change, at most
   at the frame-rate cap; the squircle and its shadow are rendered once and
   cached.
 
@@ -489,10 +492,11 @@ noisy. The code streams are the worst case: the firmware renders them at
   entitlements. The phase reads `bridge-server/` and Node from outside the project,
   so the app target has user script sandboxing off.
 - The icon art (squircle on Apple's 1024 grid, the screen's size and crop,
-  shadow) lives in `SultanaDock/IconArt.swift`, shared by the live
-  tile and the static icon. `tools/make_app_icon.swift` renders the static
-  icon set with it, around a frame the firmware drew. The current icon is
-  the thinking face, 3.5 s into the `claude-turn` fixture:
+  the mood ring's outline, shadow) lives in `SultanaDock/IconArt.swift`,
+  shared by the live tile and the static icon. `tools/make_app_icon.swift`
+  renders the static icon set with it, around a frame the firmware drew,
+  reading the outline's colour from the ring in that frame. The current icon
+  is the thinking face, 3.5 s into the `claude-turn` fixture:
 
   ```bash
   robot/sultana-bot-v4/host/build/sultana-replay robot/sultana-bot-v4/host/fixtures/claude-turn.jsonl --frames /tmp/f --frame-every 100
