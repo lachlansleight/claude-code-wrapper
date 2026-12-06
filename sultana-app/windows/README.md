@@ -69,8 +69,15 @@ The build runs two Node scripts before it copies their results beside
 ### Installing it as a normal app
 
 ```powershell
-sultana-app\windows\install.ps1
+powershell -ExecutionPolicy Bypass -File sultana-app\windows\install.ps1
 ```
+
+The scripts here aren't signed, and Windows doesn't run unsigned scripts
+unless its execution policy allows them (it says the file "is not digitally
+signed", or that running scripts is disabled). Starting them this way
+allows this one run and leaves the PC's policy as it is; the same goes for
+`release.ps1` below. Where the policy already allows local scripts,
+`sultana-app\windows\install.ps1` on its own does the same.
 
 That builds a Release copy into `sultana-app/windows/build/` (gitignored),
 copies it to `%LOCALAPPDATA%\Programs\Sultana` (quitting an older copy
@@ -86,7 +93,7 @@ installed copy, so the start-up entry points at it.
 ### Making a release
 
 ```powershell
-sultana-app\windows\release.ps1
+powershell -ExecutionPolicy Bypass -File sultana-app\windows\release.ps1
 ```
 
 builds `sultana-app/windows/build/release/Sultana-<version>-win-x64.zip` (and

@@ -108,8 +108,8 @@ on Windows 10 and hasn't been run on Windows 11 yet.
 
 No release has a Windows download attached yet, so for now it's built from
 the source: [`sultana-app/windows/README.md`](../sultana-app/windows/README.md)
-has the three things to install and the one command,
-`sultana-app\windows\install.ps1`, that builds it and puts it in the Start
+has the three things to install and the one command (it runs
+`sultana-app\windows\install.ps1`) that builds it and puts it in the Start
 menu.
 
 When a release does have `Sultana-<version>-win-x64.zip`:

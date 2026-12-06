@@ -12,6 +12,9 @@
 #                                                  zip (...-win-x64-needs-dotnet.zip) for PCs
 #                                                  that have the .NET 10 Desktop Runtime
 #
+# Not signed: where the execution policy refuses it, run it for this once with
+#   powershell -ExecutionPolicy Bypass -File sultana-app\windows\release.ps1
+#
 # The version is <Version> in Sultana\Sultana.csproj (keep it the same as the
 # Mac app's). The app isn't signed: there's no code-signing certificate yet,
 # so Windows SmartScreen warns the first time it's opened (docs/INSTALL.md

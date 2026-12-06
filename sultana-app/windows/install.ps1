@@ -10,6 +10,9 @@
 #                                                   do (otherwise the installed copy uses
 #                                                   the one that came with the .NET SDK)
 #
+# Not signed: where the execution policy refuses it, run it for this once with
+#   powershell -ExecutionPolicy Bypass -File sultana-app\windows\install.ps1
+#
 # Needs the .NET 10 SDK, Node.js 20+ (with `npm install` run in
 # bridge-server\) and a mingw-w64 g++; README.md has the details. Re-run it to
 # update after pulling changes: a copy running from the destination is quit
