@@ -69,10 +69,28 @@ export function FaceSimulator() {
         };
     }, []);
 
+    /** The running controller, and the loaded config it was first built from. */
+    const live = useRef<{ fc: FrameController; loaded: FaceConfigState } | null>(null);
+
     const fc = useMemo(() => {
         if (!faceConfig) return null;
-        return createFrameController({ faceConfig: cloneFaceConfigState(faceConfig) });
+        // This runs again without `faceConfig` changing when the dev server
+        // hot-reloads the engine, which every save causes by rewriting
+        // FACE_CONFIG_DATA.ts. Carry the session's config over then: going
+        // back to what was loaded would throw away everything edited since
+        // the page opened, and the next save would write that loss to disk.
+        const source =
+            live.current && live.current.loaded === faceConfig
+                ? live.current.fc.faceConfig()
+                : faceConfig;
+        return createFrameController({ faceConfig: cloneFaceConfigState(source) });
     }, [faceConfig]);
+
+    // Recorded once React has settled on a controller, so `live` is always
+    // the one the page is using.
+    useEffect(() => {
+        live.current = fc && faceConfig ? { fc, loaded: faceConfig } : null;
+    }, [fc, faceConfig]);
 
     if (loadError) {
         return (
