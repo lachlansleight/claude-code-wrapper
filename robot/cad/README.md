@@ -74,24 +74,28 @@ The ones you'll most likely want:
 | `sphere_d` | Body diameter. Everything else follows. |
 | `wall` | Shell wall thickness. |
 | `face_tilt_deg` | How far the face looks up when the robot sits on a table. |
-| `face_window_d`, `face_lip`, `face_rim_extra` | Visible opening, how much shell covers the glass edge, extra flat ring around the face. |
+| `face_window_d`, `face_window_up`, `face_lip`, `face_rim_extra` | Visible opening and how far its centre sits above the glass's (the display's active area sits low in its glass), how much shell covers the glass edge, extra flat ring around the face. |
 | `arm_rest_deg` | Arm angle above horizontal at offset 0. |
 | `arm_travel_deg` | Range of offsets the slots and checks cover. The firmware should clamp to the same range. |
 | `arm_len`, `arm_root_w`, `arm_tip_w`, `arm_t` | Visible arm length, taper (width at the root and tip, as seen from the front), and front-to-back depth. |
 | `arm_curve_deg` | Bend the arm upward along its length. |
 | `bottom_flat_d`, `back_flat_d` | The flat it sits on, and the flat that carries the USB-C port. |
 | `speaker_mode`, `speaker_size`, `speaker_round` | `"bottom"` (fires down through the LED ring), `"back"` or `"none"`; size as w, d, h (a round speaker uses w as its diameter). |
+| `speaker_rim_h`, `speaker_magnet_d` | The speaker's frame height at its rim (the clamp bears there) and the magnet cup standing up from its middle. |
+| `clamp_foam`, `clamp_foam_gap` | The foam gasket under the speaker clamp, and how far it's squeezed. If the speaker is loose or the clamp won't seat, change `speaker_rim_h` by the difference. |
 | `port` | `"socket"` (a panel-mount USB-C socket screwed on from inside, the default), `"pd"` (Adafruit HUSB238 board, held by a printed clamp; set `port_offset_x=4.5 port_roll_deg=90` with it) or `"fpc"` (a USB-C extension socket). |
 | `sock_board`, `sock_hole_pitch`, `sock_body` | The panel-mount socket: its board (length, height, thickness), the spacing of its two screw holes, and the receptacle behind the board. |
 | `sock_screw_len`, `sock_floor`, `sock_skin` | The socket's screws, the plastic left between their tips and the outside, and the wall left between the plug pocket and the board. |
 | `plug_recess` | The pocket on the outside for the cable's overmould: width, height. |
 | `gear_module`, `gear_teeth`, `pivot_z` | Gear size and pivot height; pivot spacing is module × teeth. |
-| `snap_angles`, `snap_t`, `snap_len`, `snap_engage`, `snap_hold_deg` | Where the catches sit, how stiff they are, how far they hook, and how hard they hold. |
+| `snap_angles`, `snap_w`, `snap_t`, `snap_tip_t`, `snap_len`, `snap_engage`, `snap_hold_deg` | Where the catches sit; their width, thickness at root and tip, and length; how far they hook, and how hard they hold. |
 | `lock_angles`, `lock_twist_deg`, `lock_draw`, `lug_bearing` | The display module's twist-lock: where the legs sit, how far it turns, how much the ramp pulls it in, and how much the lugs grip. |
 | `posts` | The three posts between the carriers. Keep their screws out from under the X27, which goes on first. |
 | `strap_posts` | Where each X27 ear strap screws down, in the motor's own frame. |
 | `clamp_arc`, `clamp_post_angles` | The arc of speaker rim the speaker clamp covers, and its three posts. Only the back-right half has room for it. |
 | `pd_post_u`, `pd_post_gap` | With `port="pd"`: the PD clamp's two posts, either side of the receptacle. |
+| `tongue_rib` | The crush ribs on each arm's tongue: raise it for a tighter press fit and reprint the arms. |
+| `wire_clips` | The wire clips inside the back shell: where each sits (azimuth, elevation, as the robot sits) and which way the wires run through it. |
 
 The rest (clearances, magnets, post positions, bought-part sizes) are in
 `Params` with a comment each.
@@ -105,11 +109,14 @@ Every run prints a JSON report (also saved as `out/report.json`):
   are skipped.
 - **arm_travel**: the gears and arms swept across `arm_travel_deg` every 5°, against everything else.
 - **back_shell_slide_on**: whether the back shell, with everything already fitted
-  in it, can slide on from behind without hitting anything inside.
+  in it, can slide on from behind without hitting anything inside, and whether
+  the snap hooks, bent in as they ride over the shell's blocks, hit anything.
 - **display_module_in**: the display module (board, USB plug, front carrier and its screws), turned to the twist-lock's start angle, pushed into the bezel from behind and then turned home, checked against the bezel at each step.
 - **back_shell_loading**: the back shell's bench work in order. The LED ring,
   speaker and speaker clamp drop in from above; the USB-C socket comes straight in
-  onto its pad. Each is checked against what's already there. Then a screwdriver
+  onto its pad. Each is checked against what's already there. The speaker is
+  pushed every way with its clamp on, to check it can't move more than 0.6 mm.
+  Then a screwdriver
   shaft is stood on each of the socket's screws, to check it has a straight path out
   of the shell's open side. (With `port="pd"` the PD board and its clamp are checked
   instead, and the board is pushed every way to check the clamp holds it.)
@@ -117,11 +124,13 @@ Every run prints a JSON report (also saved as `out/report.json`):
 
 A clean run reports `none` and then `clear` for the other four.
 
-`notes` lists anything the model adjusted for you. The front carrier, motor
-plate and straps come within half a millimetre of the speaker, so the model
-trims them to keep 0.4 mm clear of it and its clamp, and says how much it took
-(a few mm³ at the defaults). A big number there means a parameter change has
-pushed something into the speaker.
+`notes` lists anything the model adjusted or wants you to know. The front
+carrier, motor plate and straps sit close above the speaker, so the model trims
+them to keep 0.4 mm clear of it and its clamp, and says how much it took
+(nothing at the defaults). A big number there means a parameter change has
+pushed something into the speaker. It also warns when the snap hooks bend past
+2% strain going on (`summary.snap_strain_pct` gives the figure: 1.5% at the
+defaults).
 
 The overlap check only looks at parts where they end up. The path checks cover
 the moves that need room on the way in. Screwdriver access and wiring aren't
@@ -132,7 +141,7 @@ checked, so step through the viewer for those.
 Printed (STLs in `out/`): `bezel`, `back_shell`, `carrier_front`,
 `carrier_back`, `motor_strap` (two small straps in one file), `gear_left`,
 `gear_right`, `arm_left`, `arm_right`, `speaker_clamp` (and `pd_clamp` with
-`port="pd"`).
+`port="pd"`). The wire clips are part of `back_shell`.
 
 Bought:
 
@@ -153,8 +162,8 @@ Bought:
 - Speaker: Adafruit 1890 mini metal speaker (28 mm × 4.5 mm, 8 Ω, 0.25 W
   rated, 0.5 W max, wire leads); for a different one, set `speaker_size`. The
   board's amplifier can push about 1.3 W, several times what this speaker takes:
-  turn the board's volume trimmer well down and cap the volume in firmware.
-  Thin double-sided foam tape to seat it on the LED ring
+  turn the board's volume trimmer well down and cap the volume in firmware
+- 2 mm adhesive-backed foam (EVA or neoprene) for the speaker clamp's gasket
 - MR105ZZ ball bearing (5 × 10 × 4 mm, metal shields rather than rubber seals,
   which drag) for the right gear; set `bearing=false` to use a plain printed pin
 - M2 screws, all pan head unless noted:
@@ -226,16 +235,20 @@ The viewer animates these same steps.
    it into the epoxy, so it can't spin the way glue on a smooth shaft can.
 7. Slide that plate onto the three posts so the gears mesh, and screw it down (M2×5).
 8. On the bench, into the back shell: drop the LED ring onto the floor inside
-   its low wall, LEDs down into the windows, then the speaker face down on the
-   ring on thin foam tape. Lay `speaker_clamp` over the back half of the
-   speaker's rim and screw it into its three posts (countersunk M2×6). The
-   front carrier and motor plate stop the other half lifting once the shell is
-   on. Solder the wires to the USB-C socket first, then lay it mouth down on
+   its low wall, LEDs down, then the speaker face down on the ring. Stick 2 mm
+   foam under `speaker_clamp`, lay it over the speaker with its ring round the
+   magnet, and screw it into its three posts (countersunk M2×6). The clamp sits
+   on the posts and the foam squeezes to about 1.2 mm onto the speaker's frame;
+   the ring round the magnet stops it sliding. Solder the wires to the USB-C socket first, then lay it mouth down on
    the pad inside the back wall, over the opening, and screw it down through
    its two holes (M2×5), straight in from the shell's open side. Nothing shows
-   on the outside but the pocket and the socket's mouth. Wire everything.
+   on the outside but the pocket and the socket's mouth. Wire everything, and
+   press the wires into the four clips on the back shell's inner wall so they
+   stay against it.
 9. Slide the back shell on from behind until the three catches click.
-10. Push the arms through the slots into the gear stubs.
+10. Push the arms through the slots into the gear stubs, straight along each
+    arm. The ribs on the tongues make it a press fit; if an arm works loose over
+    time, raise `tongue_rib` and reprint the arm.
 
 **What holds it closed:** three snap catches around the seam (top, lower left,
 lower right). Each is a hook on the bezel that rides over a block inside the
@@ -253,8 +266,14 @@ display out, turn the module back 15° and lift it out.
 The arms carry no load. With the shell held by the catches, they sit in their
 slots with 0.6 mm clearance on each side.
 
-The hooks flex by about `snap_engage - snap_clear` going on. The model warns if
-that strain goes past what PLA takes; test-print a seam before trusting it.
+The hooks flex by about `snap_engage - snap_clear` going on. Each is fused to
+the bezel's lip for its first 1.5 mm behind the seam, so only the length behind
+the lip bends, and the barb bears about 2 mm short of the tip. On the first print
+that left about 4 mm bending, which strained the hooks to about 7% and they took
+a set. They're now 12 mm long, tapered from 1.6 to 1.0 mm thick and 8 mm wide:
+about 1.5% strain. The model warns past 2%. They print upright (bezel face
+down), so they bend across the layers: keep the strain low rather than making
+them thicker.
 
 Print the gears and arms flat; the arm tongues sit flush with one face so they
 print without support. I haven't worked out print orientations for the shells
@@ -273,9 +292,14 @@ update `Params` before printing anything that matters:
   overmould won't fit between the board's edge and the shell.
 - The X27's mounting ears (position and size) and rear pegs, which the sleeve
   notches and straps fit. Try the X27 in a printed `carrier_back` first.
-- The speaker as a plain 28 × 4.5 mm cylinder. The clamp presses its rim between
-  10 and 14 mm radius; if the real speaker's magnet cup stands proud of its rim,
-  raise `speaker_size`'s height to the cup and check the clamp still reaches the rim.
+- The speaker's frame height (`speaker_rim_h`, 2.3 mm): set from the 1.5–2.5 mm
+  gap the first print's clamp left over the frame, with the LED ring resting on
+  its LEDs. The 2 mm foam covers about ±0.5 mm of error; measure the gap again
+  with the new clamp and adjust `speaker_rim_h` if it's off.
+- `face_window_up` (1.75 mm): the picture looked 1–2 mm low in the first print's
+  window. With the smaller window there's only 0.5 mm of black border each side,
+  so if you can see the border at the top or bottom, measure the top and bottom
+  borders and move the window by half the difference.
 - The USB-C socket's receptacle behind its board (`sock_body`, assumed 9.2 ×
   3.5 × 7.5 mm deep) and that its screw holes are centred on the receptacle.
 - The plug pocket (`plug_recess`, 13 × 7.5 mm). The socket's mouth sits 5.2 mm
@@ -290,5 +314,6 @@ update `Params` before printing anything that matters:
   hold: print the bezel and front carrier and try them before the rest.
 
 Printed so far: the shells, carriers and gears from an earlier revision; the
-twist-lock works. The washers, ear straps, speaker clamp, pinion pocket and
-the USB-C socket's pad are new and untested.
+twist-lock works, the speaker clamp left a gap over the speaker, and the snap
+hooks bent. The new hooks, speaker clamp and foam, wire clips, arm tongue ribs,
+washers, ear straps, pinion pocket and the USB-C socket's pad are untested.
