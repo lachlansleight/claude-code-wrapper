@@ -1417,7 +1417,18 @@ export const kVerbTimelines: readonly VerbTimeline[] = [
       },
     ],
     sound_loop: false,
-    notes: [],
+    notes: [
+      { start_ms: 0, duration_ms: 60, midi: 48, wave: SoundWave.Square, amplitude: 50, noise: 0, attack_ms: 0, decay_ms: 0, sustain: 100, release_ms: 100 },
+      { start_ms: 60, duration_ms: 60, midi: 49, wave: SoundWave.Square, amplitude: 50, noise: 0, attack_ms: 0, decay_ms: 0, sustain: 100, release_ms: 100 },
+      { start_ms: 120, duration_ms: 60, midi: 50, wave: SoundWave.Square, amplitude: 50, noise: 0, attack_ms: 0, decay_ms: 0, sustain: 100, release_ms: 100 },
+      { start_ms: 180, duration_ms: 60, midi: 51, wave: SoundWave.Square, amplitude: 50, noise: 0, attack_ms: 0, decay_ms: 0, sustain: 100, release_ms: 100 },
+      { start_ms: 0, duration_ms: 60, midi: 81, wave: SoundWave.Triangle, amplitude: 50, noise: 0, attack_ms: 0, decay_ms: 0, sustain: 100, release_ms: 100 },
+      { start_ms: 480, duration_ms: 60, midi: 79, wave: SoundWave.Triangle, amplitude: 50, noise: 0, attack_ms: 0, decay_ms: 0, sustain: 100, release_ms: 100 },
+      { start_ms: 240, duration_ms: 60, midi: 50, wave: SoundWave.Triangle, amplitude: 50, noise: 0, attack_ms: 0, decay_ms: 0, sustain: 100, release_ms: 100 },
+      { start_ms: 360, duration_ms: 60, midi: 52, wave: SoundWave.Square, amplitude: 50, noise: 0, attack_ms: 0, decay_ms: 0, sustain: 100, release_ms: 100 },
+      { start_ms: 420, duration_ms: 60, midi: 51, wave: SoundWave.Square, amplitude: 50, noise: 0, attack_ms: 0, decay_ms: 0, sustain: 100, release_ms: 100 },
+      { start_ms: 240, duration_ms: 60, midi: 50, wave: SoundWave.Square, amplitude: 50, noise: 0, attack_ms: 0, decay_ms: 0, sustain: 100, release_ms: 100 },
+    ],
   },
 ] as const;
 

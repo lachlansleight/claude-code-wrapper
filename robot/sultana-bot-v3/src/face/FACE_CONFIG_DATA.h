@@ -800,8 +800,19 @@ static constexpr VerbSound kVerbSounds[] = {
     {Face::Expression::VerbCelebrating,
      1500u,
      false,
-     0u,
-     {}},
+     10u,
+     {
+         SN(0, 60, 48, SoundWave::Square, 50, 0, 0, 0, 100, 100),
+         SN(60, 60, 49, SoundWave::Square, 50, 0, 0, 0, 100, 100),
+         SN(120, 60, 50, SoundWave::Square, 50, 0, 0, 0, 100, 100),
+         SN(180, 60, 51, SoundWave::Square, 50, 0, 0, 0, 100, 100),
+         SN(0, 60, 81, SoundWave::Triangle, 50, 0, 0, 0, 100, 100),
+         SN(480, 60, 79, SoundWave::Triangle, 50, 0, 0, 0, 100, 100),
+         SN(240, 60, 50, SoundWave::Triangle, 50, 0, 0, 0, 100, 100),
+         SN(360, 60, 52, SoundWave::Square, 50, 0, 0, 0, 100, 100),
+         SN(420, 60, 51, SoundWave::Square, 50, 0, 0, 0, 100, 100),
+         SN(240, 60, 50, SoundWave::Square, 50, 0, 0, 0, 100, 100),
+     }},
 };
 #undef SN
 
