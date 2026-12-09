@@ -42,11 +42,20 @@ Board: **Waveshare ESP32-S3-Touch-LCD-1.85** (esp32 core 3.0.7 or newer).
 | PSRAM | Enabled | The 360×360 framebuffer (259 KB) lives in PSRAM. |
 | Partition Scheme | 16M Flash (3MB APP/9.9MB FATFS) | The sketch is 1.4 MB, more than a default 1.2 MB app slot holds. |
 
-The sketch refuses to compile if the first two are wrong.
+The sketch refuses to compile if the first two are wrong. The Arduino IDE
+starts this board on the ESP SR 16M partition scheme; uploading with it fails
+for want of `srmodels.bin`, a speech model this sketch doesn't build.
+
+From the command line, [`sketch.yaml`](sketch.yaml) holds these options, so
+no `-b` is needed. Build and flash (`arduino-cli board list` gives the port):
 
 ```
-arduino-cli compile -b esp32:esp32:waveshare_esp32_s3_touch_lcd_185:CDCOnBoot=cdc,PSRAM=enabled,PartitionScheme=app3M_fat9M_16MB robot/sultana-bot-v4
+arduino-cli compile robot/sultana-bot-v4
+arduino-cli compile --upload -p /dev/cu.usbmodemXXXX robot/sultana-bot-v4
 ```
+
+A `-b` overrides `sketch.yaml` and must then carry every option:
+`esp32:esp32:waveshare_esp32_s3_touch_lcd_185:CDCOnBoot=cdc,PSRAM=enabled,PartitionScheme=app3M_fat9M_16MB`.
 
 Libraries: TFT_eSPI, ArduinoJson 7, WebSockets (the same three as
 `sultana-bot-v3`). ESP32Servo is no longer needed.
