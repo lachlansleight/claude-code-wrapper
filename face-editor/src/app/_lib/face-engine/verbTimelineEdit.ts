@@ -35,7 +35,8 @@ const LOOP_DURATION_MS_MAX = 3_600_000;
 /**
  * Set `tab.loop_duration_ms`, snapped to `VERB_PLAYHEAD_QUANT_MS`.
  * With two or more keyframes, loop is forced strictly past the last keyframe time
- * so `sampleVerbTimelineFromTable` wrap segments stay valid.
+ * so `sampleVerbTimelineFromTable` wrap segments stay valid. It is also kept
+ * long enough to hold every note.
  */
 export function applyVerbLoopDurationMs(tab: MutableVerbTimeline, loopMsRaw: number): number {
     const q = VERB_PLAYHEAD_QUANT_MS;
@@ -46,6 +47,11 @@ export function applyVerbLoopDurationMs(tab: MutableVerbTimeline, loopMsRaw: num
         const last = tab.keyframes[tab.keyframe_count - 1]?.time_ms ?? 0;
         const minL = Math.max(q, Math.ceil((last + 1) / q) * q);
         if (L < minL) L = minL;
+    }
+    // Notes live inside the loop too: it cannot end before the last of them.
+    for (const n of tab.notes) {
+        const end = Math.ceil((n.start_ms + n.duration_ms) / q) * q;
+        if (L < end) L = end;
     }
     tab.loop_duration_ms = L;
     return L;

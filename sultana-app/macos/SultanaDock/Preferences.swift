@@ -51,6 +51,7 @@ final class AppPreferences: ObservableObject {
         static let bodyColorHex = "bodyColorHex"
         static let robotSize = "robotSize"
         static let robotCustomWidth = "robotCustomWidth"
+        static let soundEnabled = "soundEnabled"
         /// Where AppKit saved the robot window's frame, which held its size
         /// before the size was a setting.
         static let legacyRobotFrame = "NSWindow Frame SultanaRobotWindow"
@@ -104,6 +105,11 @@ final class AppPreferences: ObservableObject {
         didSet { defaults.set(bodyColorHex, forKey: Key.bodyColorHex) }
     }
 
+    /// Whether the robot's sounds play through this Mac. Off unless turned on.
+    @Published var soundEnabled: Bool {
+        didSet { defaults.set(soundEnabled, forKey: Key.soundEnabled) }
+    }
+
     let environmentMode: BridgeMode?
     let environmentHost: String?
     let environmentPort: Int?
@@ -150,6 +156,7 @@ final class AppPreferences: ObservableObject {
         }
         robotSize = size
         robotCustomWidth = customWidth
+        soundEnabled = defaults.bool(forKey: Key.soundEnabled)
 
         let env = ProcessInfo.processInfo.environment
         environmentMode = env["SULTANA_BRIDGE_MODE"].flatMap { BridgeMode(rawValue: $0) }

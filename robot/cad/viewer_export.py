@@ -28,6 +28,7 @@ LABELS = {
     "motor_strap": "Ear straps (two pieces)",
     "pd_clamp": "PD board clamp (fork)",
     "speaker_clamp": "Speaker clamp",
+    "speaker_foam": "Foam gasket under the speaker clamp (2 mm, squeezed)",
     "pinion_7t": "Brass pinion, 0.3 module, 7 teeth",
     "gear_left": "Left gear, on the X27 shaft",
     "gear_right": "Right gear, on the bearing",
@@ -51,6 +52,7 @@ COLOURS = {
     "motor_strap": "#4a86b5",
     "pd_clamp": "#8e6cc0",
     "speaker_clamp": "#86a8c8",
+    "speaker_foam": "#3d405b",
     "pinion_7t": "#c9a227",
     "gear_left": "#7ee0c3",
     "gear_right": "#6fd3b5",
@@ -156,7 +158,7 @@ def steps_for(m, names):
     board_bench = _mul(back, 70)
     motor_bench = _mul(back, 75)
     shell_bench = _mul(back, 135)
-    shell_parts = ["back_shell", *pick("magnet_back"), "led_ring", "speaker", "speaker_clamp",
+    shell_parts = ["back_shell", *pick("magnet_back"), "led_ring", "speaker", "speaker_clamp", "speaker_foam",
                    *pick("screw_m2x6_speaker"), "port_board", "pd_clamp", *pick("screw_m2x6_pd"), *port_screws]
     motor_parts = ["carrier_back", "x27", "pinion_7t", "motor_strap", *pick("screw_m2x6_strap"),
                    "vid6606_board", "gear_left"]
@@ -234,14 +236,16 @@ def steps_for(m, names):
         {
             "title": "Back shell, on the bench",
             "text": ("Magnets into the back shell's pads. " if pick("magnet_back") else "") +
-                    "Drop the LED ring onto the floor inside its low wall, LEDs down in the windows, and the speaker "
-                    "face down on the ring on a ring of thin foam tape. Lay the clamp over the back half of the "
-                    "speaker's rim and screw it into the three posts with countersunk M2×6s. " + (
+                    "Drop the LED ring onto the floor inside its low wall, LEDs down, and the speaker face down on "
+                    "the ring. Stick 2 mm adhesive foam under the clamp, lay it over the speaker with its ring round "
+                    "the magnet, and screw it into the three posts with countersunk M2×6s: the foam squeezes to "
+                    "about 1.2 mm and holds the speaker down. " + (
                         f"Solder the wires to the USB-C socket first. Lay it mouth down on the pad inside the back "
                         f"wall, over the opening, and screw it down through its two holes with M2×{m.p.sock_screw_len:g} "
                         "self-tappers, straight in from the shell's open side. Then wire across: the socket's 5 V "
                         "and GND to the capacitor, the VID6606, the LED ring (through the diode) and the USB-C "
-                        "plug; its D+ and D- to the plug; LED data to GPIO12; the speaker to J10."
+                        "plug; its D+ and D- to the plug; LED data to GPIO12; the speaker to J10. Press the wires "
+                        "into the clips on the shell's inner wall so they stay against it."
                         if port == "socket" else
                         "Put the PD board's "
                         "USB-C receptacle into the opening in the back, slide the fork down the board until it stops "
@@ -254,8 +258,8 @@ def steps_for(m, names):
                       mv(["led_ring"], at(shell_bench, _mul(up, 10)), shell_bench),
                       mv(["speaker"], at(shell_bench, _mul(front, 50), _mul(up, 12)), at(shell_bench, _mul(up, 12))),
                       mv(["speaker"], at(shell_bench, _mul(up, 12)), shell_bench),
-                      mv(["speaker_clamp"], at(shell_bench, _mul(front, 45), _mul(up, 15)), at(shell_bench, _mul(up, 15))),
-                      mv(["speaker_clamp"], at(shell_bench, _mul(up, 15)), shell_bench),
+                      mv(["speaker_clamp", "speaker_foam"], at(shell_bench, _mul(front, 45), _mul(up, 15)), at(shell_bench, _mul(up, 15))),
+                      mv(["speaker_clamp", "speaker_foam"], at(shell_bench, _mul(up, 15)), shell_bench),
                       mv(pick("screw_m2x6_speaker"), at(shell_bench, _mul(up, 18)), shell_bench),
                       *([mv(["port_board"], at(shell_bench, _mul(inward, 45)), shell_bench),
                          mv(port_screws, at(shell_bench, _mul(inward, 50)), shell_bench)]
@@ -267,15 +271,17 @@ def steps_for(m, names):
         },
         {
             "title": "Slide the back shell on",
-            "text": "Bring it straight on from behind until the three catches click; tuck the wires in as it goes. "
+            "text": "Bring it straight on from behind until the three catches click; the clips keep the wires against "
+                    "the wall, so tuck in only what's left. "
                     "The lip at the seam locates it. To open it, pull it "
                     "straight back firmly.",
             "moves": [mv(shell_parts, shell_bench)],
         },
         {
             "title": "Arms in",
-            "text": "Push each arm through its slot into its gear stub. The catches hold the shell, so the arms "
-                    "carry no load and swing clear of the slot edges.",
+            "text": "Push each arm through its slot into its gear stub, straight along the arm: the ribs on its "
+                    "tongue make it a press fit. The catches hold the shell, so the arms carry no load and swing "
+                    "clear of the slot edges.",
             "moves": [mv(["arm_left"], _mul(arm_dir("L"), 30)), mv(["arm_right"], _mul(arm_dir("R"), 30))],
         },
     ]

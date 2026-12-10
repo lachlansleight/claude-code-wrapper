@@ -26,6 +26,7 @@ COLOURS = {
     "led_ring": "#e63946",
     "speaker": "#495057",
     "speaker_clamp": "#86a8c8",
+    "speaker_foam": "#3d405b",
     "pd_clamp": "#8e6cc0",
     "pinion_7t": "#c9a227",
 }

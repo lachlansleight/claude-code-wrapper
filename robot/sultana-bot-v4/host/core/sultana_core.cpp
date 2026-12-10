@@ -13,6 +13,7 @@
 #include "agents/AgentEvents.h"
 #include "app/EventRouter.h"
 #include "app/SceneContextFill.h"
+#include "app/VerbSound.h"
 #include "behaviour/EmotionSystem.h"
 #include "behaviour/VerbSystem.h"
 #include "bridge/BridgeClient.h"
@@ -26,6 +27,7 @@
 #include "hal/Motion.h"
 #include "hal/MotionBehaviors.h"
 #include "hal/Settings.h"
+#include "hal/Sound.h"
 #include "core/DebugLog.h"
 #include "host_internal.h"
 
@@ -133,6 +135,8 @@ void sultana_core_init(uint32_t now_ms, uint32_t rng_seed) {
   Settings::begin();
   Display::begin();
   LedRing::begin();
+  Sound::begin();
+  VerbSound::begin();
   Motion::begin();
   MotionBehaviors::begin();
   Face::begin();
@@ -183,6 +187,7 @@ bool sultana_core_tick(uint32_t now_ms) {
   Face::SceneContext ctx;
   SceneContextFill::fill(ctx);
   Face::tickEffectiveParams(ctx, millis());
+  VerbSound::tick(ctx);
   MotionBehaviors::tick(ctx);
   Motion::tick();
   Face::tick(ctx);
@@ -235,6 +240,14 @@ void sultana_core_led_ring_light(float* out) {
   for (uint8_t i = 0; i < SULTANA_LED_RING_COUNT; ++i) {
     LedRing::light(i, out[i * 3], out[i * 3 + 1], out[i * 3 + 2]);
   }
+}
+
+void sultana_core_audio_enable(bool enabled, double sample_rate) {
+  SultanaHost::setAudioOutput(enabled, (float)sample_rate);
+}
+
+void sultana_core_audio_render(float* out, size_t frames) {
+  if (out) SultanaHost::renderAudio(out, frames);
 }
 
 size_t sultana_core_state_json(char* out, size_t cap) {

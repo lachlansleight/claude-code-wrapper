@@ -1,6 +1,7 @@
 import type { FaceConfigState } from "../face-engine/faceConfigState";
 import { ensureSystemVerbTimelines } from "../face-engine/faceConfigMutations";
 import { buildEmotionTriangulationFromPoints } from "../face-engine/emotionTriangulationLive";
+import { cloneVerbNotes } from "../face-engine/mutableVerbTimelines";
 import { migrateFaceConfig } from "./migrateSchema";
 
 /** JSON-safe snapshot (triangulation mesh rebuilt on load from emotionPoints). */
@@ -43,6 +44,8 @@ export function faceConfigFromSnapshot(snapshot: FaceConfigSnapshot): FaceConfig
                 ...kf,
                 overrides: kf.overrides.map(o => ({ ...o })),
             })),
+            sound_loop: tab.sound_loop ?? false,
+            notes: cloneVerbNotes(tab.notes),
         })),
         bobAmpFollowEmotionArm: snapshot.bobAmpFollowEmotionArm,
         idleAnim: snapshot.idleAnim.map(r => ({ ...r })),

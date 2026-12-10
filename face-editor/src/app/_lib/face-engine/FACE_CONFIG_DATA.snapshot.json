@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 5,
+  "schemaVersion": 6,
   "expressions": [
     "Neutral",
     "Happy",
@@ -3187,7 +3187,9 @@
             }
           ]
         }
-      ]
+      ],
+      "sound_loop": false,
+      "notes": []
     },
     {
       "verb": 6,
@@ -3349,7 +3351,9 @@
             }
           ]
         }
-      ]
+      ],
+      "sound_loop": false,
+      "notes": []
     },
     {
       "verb": 7,
@@ -3522,7 +3526,9 @@
             }
           ]
         }
-      ]
+      ],
+      "sound_loop": false,
+      "notes": []
     },
     {
       "verb": 8,
@@ -3695,7 +3701,9 @@
             }
           ]
         }
-      ]
+      ],
+      "sound_loop": false,
+      "notes": []
     },
     {
       "verb": 9,
@@ -3868,7 +3876,9 @@
             }
           ]
         }
-      ]
+      ],
+      "sound_loop": false,
+      "notes": []
     },
     {
       "verb": 10,
@@ -4031,7 +4041,9 @@
             }
           ]
         }
-      ]
+      ],
+      "sound_loop": false,
+      "notes": []
     },
     {
       "verb": 11,
@@ -4194,7 +4206,9 @@
             }
           ]
         }
-      ]
+      ],
+      "sound_loop": false,
+      "notes": []
     },
     {
       "verb": 12,
@@ -4307,7 +4321,9 @@
             }
           ]
         }
-      ]
+      ],
+      "sound_loop": false,
+      "notes": []
     },
     {
       "verb": 21,
@@ -4577,6 +4593,129 @@
               "strength": 100
             }
           ]
+        }
+      ],
+      "sound_loop": false,
+      "notes": [
+        {
+          "start_ms": 0,
+          "duration_ms": 60,
+          "midi": 48,
+          "wave": 2,
+          "amplitude": 50,
+          "noise": 0,
+          "attack_ms": 0,
+          "decay_ms": 0,
+          "sustain": 100,
+          "release_ms": 100
+        },
+        {
+          "start_ms": 60,
+          "duration_ms": 60,
+          "midi": 49,
+          "wave": 2,
+          "amplitude": 50,
+          "noise": 0,
+          "attack_ms": 0,
+          "decay_ms": 0,
+          "sustain": 100,
+          "release_ms": 100
+        },
+        {
+          "start_ms": 120,
+          "duration_ms": 60,
+          "midi": 50,
+          "wave": 2,
+          "amplitude": 50,
+          "noise": 0,
+          "attack_ms": 0,
+          "decay_ms": 0,
+          "sustain": 100,
+          "release_ms": 100
+        },
+        {
+          "start_ms": 180,
+          "duration_ms": 60,
+          "midi": 51,
+          "wave": 2,
+          "amplitude": 50,
+          "noise": 0,
+          "attack_ms": 0,
+          "decay_ms": 0,
+          "sustain": 100,
+          "release_ms": 0
+        },
+        {
+          "start_ms": 0,
+          "duration_ms": 60,
+          "midi": 81,
+          "wave": 3,
+          "amplitude": 50,
+          "noise": 0,
+          "attack_ms": 0,
+          "decay_ms": 0,
+          "sustain": 100,
+          "release_ms": 420
+        },
+        {
+          "start_ms": 480,
+          "duration_ms": 60,
+          "midi": 79,
+          "wave": 3,
+          "amplitude": 50,
+          "noise": 0,
+          "attack_ms": 0,
+          "decay_ms": 0,
+          "sustain": 100,
+          "release_ms": 1420
+        },
+        {
+          "start_ms": 240,
+          "duration_ms": 60,
+          "midi": 50,
+          "wave": 1,
+          "amplitude": 50,
+          "noise": 0,
+          "attack_ms": 0,
+          "decay_ms": 0,
+          "sustain": 100,
+          "release_ms": 100
+        },
+        {
+          "start_ms": 360,
+          "duration_ms": 60,
+          "midi": 52,
+          "wave": 2,
+          "amplitude": 50,
+          "noise": 0,
+          "attack_ms": 0,
+          "decay_ms": 0,
+          "sustain": 100,
+          "release_ms": 100
+        },
+        {
+          "start_ms": 420,
+          "duration_ms": 60,
+          "midi": 51,
+          "wave": 2,
+          "amplitude": 50,
+          "noise": 0,
+          "attack_ms": 0,
+          "decay_ms": 0,
+          "sustain": 100,
+          "release_ms": 100
+        },
+        {
+          "start_ms": 240,
+          "duration_ms": 60,
+          "midi": 50,
+          "wave": 2,
+          "amplitude": 50,
+          "noise": 0,
+          "attack_ms": 0,
+          "decay_ms": 0,
+          "sustain": 100,
+          "release_ms": 100
         }
       ]
     }

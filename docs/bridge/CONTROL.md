@@ -130,6 +130,7 @@ by index), and the bridge relays them.
 ```json
 { "type": "config_change", "display_mode": "face" }   // or "text" / "debug"
 { "type": "config_change", "motors_disabled": true }  // hold arm servo centred; false re-enables (persisted in device NVS)
+{ "type": "config_change", "sound_volume": 50, "sound_muted": false }  // speaker volume 0..100 and mute; either or both (persisted; a robot with no speaker ignores it)
 { "type": "setColor", "key": "background", "r": 0, "g": 0, "b": 0 }   // palette entry by name
 { "type": "setColor", "color": 0, "r": 0, "g": 0, "b": 0 }            // palette entry by index
 { "type": "set_servo_position", "angle": 0, "duration_ms": 2000 }     // hold the arm at -90..90
@@ -137,8 +138,10 @@ by index), and the bridge relays them.
 
 How to send each:
 
-- **`config_change`**: `POST /api/raw/config/display-mode` or
-  `/api/raw/config/motors-disabled`, or over the WebSocket as shown.
+- **`config_change`**: `POST /api/raw/config/display-mode`,
+  `/api/raw/config/motors-disabled` or `/api/raw/config/sound`, or over the
+  WebSocket as shown. To set one robot and not every client on the bus, use
+  the dashboard's device page (`POST /api/clients/:id/send`).
 - **`setColor` by index**: `POST /api/raw/config/set-color` with
   `{ color, r, g, b }`.
 - **`setColor` by name**: over the WebSocket, as

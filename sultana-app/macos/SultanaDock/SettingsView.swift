@@ -216,6 +216,14 @@ struct SettingsView: View {
                 colorRow("Arm colour", \.armColorHex, default: RobotLayout.defaultArmColorHex)
             }
 
+            Section {
+                Toggle("Play the robot's sounds", isOn: $preferences.soundEnabled)
+            } header: {
+                Text("Sound")
+            } footer: {
+                Text("The sounds its verbs make, through this Mac's speakers.")
+            }
+
             Section("Dock") {
                 Picker("When a turn ends", selection: $preferences.turnEndBounce) {
                     ForEach(TurnEndBounce.allCases) { Text($0.label).tag($0) }

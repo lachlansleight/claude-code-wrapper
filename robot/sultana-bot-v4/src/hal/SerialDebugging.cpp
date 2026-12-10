@@ -11,6 +11,7 @@
 #include "Mic.h"
 #include "Motion.h"
 #include "Provisioning.h"
+#include "Settings.h"
 #include "Sound.h"
 #include "Stepper.h"
 #include "Touch.h"
@@ -80,15 +81,39 @@ bool dispatchHardware(const String& cmd, const String& arg) {
     Sound::beep(hz, ms);
     return true;
   }
-  if (cmd == "/tune") {
-    static const Sound::Note kScale[] = {{523, 120}, {659, 120}, {784, 120}, {1047, 240}};
-    LOG_INFO("serial: /tune");
-    Sound::play(kScale, sizeof(kScale) / sizeof(kScale[0]));
+  if (cmd == "/chord") {
+    // Four voices at once, one of each waveform: C major 7th.
+    static const struct {
+      Synth::Wave wave;
+      uint8_t midi;
+    } kChord[] = {
+        {Synth::Wave::Sine, 60}, {Synth::Wave::Triangle, 64}, {Synth::Wave::Square, 67}, {Synth::Wave::Saw, 71}};
+    LOG_INFO("serial: /chord");
+    for (size_t i = 0; i < sizeof(kChord) / sizeof(kChord[0]); ++i) {
+      const Synth::NoteParams p = {kChord[i].wave, Synth::midiToHz(kChord[i].midi), 0.5f, 20.0f, 200.0f, 0.6f, 400.0f};
+      Sound::noteOn(p, Sound::kBeepTag, 800);
+    }
+    return true;
+  }
+  if (cmd == "/noise") {
+    const uint8_t midi = count >= 1 ? (uint8_t)constrain(n[0], 36L, 84L) : 72;
+    LOG_INFO("serial: /noise at note %u", (unsigned)midi);
+    const Synth::NoteParams p = {Synth::Wave::Noise, Synth::midiToHz(midi), 0.6f, 0.0f, 0.0f, 1.0f, 150.0f};
+    Sound::noteOn(p, Sound::kBeepTag, 400);
     return true;
   }
   if (cmd == "/volume") {
-    if (count >= 1) Sound::setVolume((uint8_t)constrain(n[0], 0L, 100L));
-    LOG_INFO("serial: volume %u%%", (unsigned)Sound::volume());
+    if (count >= 1) {
+      Settings::setSoundVolume((uint8_t)constrain(n[0], 0L, 100L));
+      Sound::setVolume(Settings::soundVolume());
+    }
+    LOG_INFO("serial: volume %u%%%s", (unsigned)Sound::volume(), Sound::muted() ? " (muted)" : "");
+    return true;
+  }
+  if (cmd == "/mute") {
+    Settings::setSoundMuted(count >= 1 ? n[0] != 0 : !Sound::muted());
+    Sound::setMuted(Settings::soundMuted());
+    LOG_INFO("serial: sound %s", Sound::muted() ? "muted" : "on");
     return true;
   }
   if (cmd == "/led") {
@@ -293,7 +318,7 @@ void displayStartMessage() {
   LOG_INFO("/cloud-off - Use a bridge on this network, /cloud-forget - Pair again");
   LOG_INFO("/set-cloud-key <key> [bus] - Set the key by hand (testing)");
   LOG_INFO("Hardware checks:");
-  LOG_INFO("/beep [hz] [ms], /tune, /volume [0-100] - Speaker");
+  LOG_INFO("/beep [hz] [ms], /chord, /noise [note], /volume [0-100], /mute [0|1] - Speaker");
   LOG_INFO("/led [r g b], /led-boot, /led-brightness [0-100] - LED ring");
   LOG_INFO("/backlight <0-100> - Screen backlight");
   LOG_INFO("/touch - Toggle touch reports, /imu - One IMU sample");

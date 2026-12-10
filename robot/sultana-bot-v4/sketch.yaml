@@ -1,0 +1,5 @@
+# The board options arduino-cli uses when no -b is given (README.md, Arduino
+# setup). Without them an upload falls back to the board's first partition
+# scheme, ESP SR 16M, which also flashes a speech model (srmodels.bin) this
+# sketch never builds, and fails.
+default_fqbn: esp32:esp32:waveshare_esp32_s3_touch_lcd_185:CDCOnBoot=cdc,PSRAM=enabled,PartitionScheme=app3M_fat9M_16MB

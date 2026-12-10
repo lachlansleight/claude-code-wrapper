@@ -361,6 +361,7 @@ robot does with each is in [`docs/bridge/CONTROL.md`](../docs/bridge/CONTROL.md)
 | `/api/raw/emotion/release-held` | `{ driver_id }` | `emotion.command` `releaseHeldValenceTarget` |
 | `/api/raw/config/display-mode` | `{ display_mode: "face" \| "text" \| "debug" }` | `{ type: "config_change", display_mode }` |
 | `/api/raw/config/motors-disabled` | `{ motors_disabled: boolean }` | `{ type: "config_change", motors_disabled }` |
+| `/api/raw/config/sound` | `{ sound_volume?: 0…100, sound_muted?: boolean }` (at least one) | `{ type: "config_change", sound_volume?, sound_muted? }` |
 | `/api/raw/config/set-color` | `{ color, r, g, b }` (`color` a palette index) | `{ type: "setColor", color, r, g, b }` |
 | `/api/raw/servo/hold` | `{ angle, duration_ms? }` (−90…90; default 1000, ≤ 60 000) | `{ type: "set_servo_position", angle, duration_ms }` |
 
@@ -452,7 +453,8 @@ These are the only types the bridge accepts; anything else gets
 { type: "send_message", content, chat_id?, meta? }       // → inbound_message to everyone
 { type: "emit_agent_event", agent?, session_id?, turn_id?, ts?, event }   // the simulator, and relays
 { type: "emit_raw_hook", agent?, hook_type, session_id?, ts?, payload? }  // relays
-{ type: "config_change", display_mode?: "face"|"text"|"debug", motors_disabled?: boolean }
+{ type: "config_change", display_mode?: "face"|"text"|"debug", motors_disabled?: boolean,
+  sound_volume?: 0..100, sound_muted?: boolean }
 { type: "setColor", key, r, g, b }                        // or color: { r, g, b }
 { type: "set_servo_position", angle, duration_ms? }       // degrees, fractional; default 5000 ms
 { type: "permission_verdict", request_id, behavior: "allow"|"deny" }   // see known bugs
@@ -463,14 +465,16 @@ These are the only types the bridge accepts; anything else gets
   `active_sessions`.
 - `device.state` is kept on the connection and shown by `GET /api/clients`
   and the dashboard. The robot sends `{ name, kind: "robot", model, fw, bus,
-  display_mode, motors_disabled, colors }`.
+  display_mode, motors_disabled, colors }`, and with a speaker
+  `sound_volume` and `sound_muted`.
 - A client following no bus may only send `ping`, `subscribe` and
   `device.state`; anything else gets `error` `no_bus`.
 - `emit_agent_event` broadcasts `event` as an `agent_event` (any `agent`
   other than the five names becomes `simulator`), tracking its session and
   pending permissions exactly as a hook does. A `ts` within five minutes of
   the bridge's clock is kept.
-- `config_change` takes either field or both, and is relayed as given.
+- `config_change` takes any of its fields, and is relayed as given (the
+  volume rounded to a whole number).
 - `setColor` needs a palette name in `key` (or `name`), such as
   `background` or `foreground`. To set a colour by index, use
   `POST /api/raw/config/set-color`.

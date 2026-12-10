@@ -1,4 +1,4 @@
-import { FieldIndex, GazeStyle, P } from "../face-engine/faceConfigTypes";
+import { FieldIndex, GazeStyle, P, SoundWave } from "../face-engine/faceConfigTypes";
 import type { FaceConfigState } from "../face-engine/faceConfigState";
 import { bobAmpTsLiteral, fieldIndexEnumName, fmtTsFloat } from "./format";
 
@@ -27,6 +27,10 @@ ${overrides}
         ],
       }`;
         });
+        const notes = tab.notes.map(
+            n =>
+                `      { start_ms: ${n.start_ms}, duration_ms: ${n.duration_ms}, midi: ${n.midi}, wave: SoundWave.${SoundWave[n.wave]}, amplitude: ${n.amplitude}, noise: ${n.noise}, attack_ms: ${n.attack_ms}, decay_ms: ${n.decay_ms}, sustain: ${n.sustain}, release_ms: ${n.release_ms} },`
+        );
         blocks.push(`  {
     verb: Expression.${verbName},
     loop_duration_ms: ${tab.loop_duration_ms},
@@ -34,6 +38,8 @@ ${overrides}
     keyframes: [
 ${kfBlocks.join(",\n")},
     ],
+    sound_loop: ${tab.sound_loop ? "true" : "false"},
+    notes: [${notes.length ? "\n" + notes.join("\n") + "\n    " : ""}],
   }`);
     }
     return `export const kVerbTimelines: readonly VerbTimeline[] = [
@@ -86,6 +92,7 @@ import {
   FieldIndex,
   GazeStyle,
   P,
+  SoundWave,
   type FaceParamsIndexed,
   type IdleAnimRow,
   type VerbTimeline,

@@ -289,7 +289,7 @@ agent activity:
 | Frame `type` | Payload | Effect |
 |---|---|---|
 | `setColor` | `{ key or name, r, g, b }`, or `{ color: <index>, r, g, b }` | Palette slot (`Settings::NamedColor`) |
-| `config_change` | `{ display_mode?, motors_disabled?, face_mode_enabled? }`, at the top level or under `config` | Display mode (`face`, `text`, `debug`); motors on/off |
+| `config_change` | `{ display_mode?, motors_disabled?, sound_volume?, sound_muted?, face_mode_enabled? }`, at the top level or under `config` | Display mode (`face`, `text`, `debug`); motors on/off; speaker volume (0..100) and mute |
 | `set_servo_position` | `{ angle, duration_ms }` (defaults 0 and 1000 ms) | Hold the arm at an angle |
 
 `setColor` keys are `background`, `foreground`, the verb names and the
@@ -306,6 +306,11 @@ Foreground slots are used for drawing; see
 - Apply motor enable via `Settings::setMotorsDisabled()` and
   `Motion::setEnabled()`.
 - Apply servo override via `Motion::holdPosition()`.
+
+Speaker volume and mute go to a handler that `VerbSound::begin()` registers
+(v4 only; v3 has no speaker and registers none), which stores them with
+`Settings::setSoundVolume()` / `setSoundMuted()` and applies them to
+`hal/Sound`. They do not bump the settings version below.
 
 Each of these that changes a stored setting bumps
 `Settings::settingsVersion()`. When the version moves, `FrameController`

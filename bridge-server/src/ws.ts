@@ -7,6 +7,7 @@ import { onBusCreated, setBusInUseCheck, type Bus } from './buses.js'
 import { allow, RateLimiter } from './limits.js'
 import { logger } from './logger.js'
 import { addRawInterest, asAgentName, publishEvents, publishRawHook, trimText } from './publish.js'
+import { soundVolume } from './raw-routes.js'
 import { VERSION, type BridgeConfig, type Principal } from './types.js'
 import type { AgentEvent } from './agent-event.js'
 
@@ -381,7 +382,9 @@ export function attachWebSocketServer(config: BridgeConfig, auth: Authenticator)
     if (m.type === 'config_change') {
       const hasDisplayMode = typeof m.display_mode === 'string'
       const hasMotorsDisabled = typeof m.motors_disabled === 'boolean'
-      if (!hasDisplayMode && !hasMotorsDisabled) {
+      const hasSoundVolume = m.sound_volume !== undefined
+      const hasSoundMuted = typeof m.sound_muted === 'boolean'
+      if (!hasDisplayMode && !hasMotorsDisabled && !hasSoundVolume && !hasSoundMuted) {
         send(c, { type: 'error', message: 'invalid_config_change' })
         return
       }
@@ -394,10 +397,17 @@ export function attachWebSocketServer(config: BridgeConfig, auth: Authenticator)
         send(c, { type: 'error', message: 'invalid_config_change' })
         return
       }
+      const volume = hasSoundVolume ? soundVolume(m.sound_volume) : null
+      if (hasSoundVolume && volume === null) {
+        send(c, { type: 'error', message: 'invalid_config_change' })
+        return
+      }
       broadcast(bus, {
         type: 'config_change',
         ...(hasDisplayMode ? { display_mode: m.display_mode } : {}),
         ...(hasMotorsDisabled ? { motors_disabled: m.motors_disabled } : {}),
+        ...(volume !== null ? { sound_volume: volume } : {}),
+        ...(hasSoundMuted ? { sound_muted: m.sound_muted } : {}),
         by: c.client_id,
         ts: Date.now(),
       })

@@ -30,8 +30,11 @@ import { EmotionButtons } from "./EmotionButtons";
 import { EmotionPointInspector } from "./EmotionPointInspector";
 import { FaceStage } from "./FaceStage";
 import { KeyframeInspector } from "./KeyframeInspector";
+import { NoteInspector } from "./NoteInspector";
 import { StaticModePanel } from "./StaticModePanel";
-import { VerbTimelinePanel } from "./VerbTimelinePanel";
+import { VerbTimelinePanel, type VerbEditMode } from "./VerbTimelinePanel";
+import { VerbSoundPreview } from "../../_lib/face-editor/verbSoundPreview";
+import type { VerbNote } from "../../_lib/face-engine/faceConfigTypes";
 import { EmotionSchemaPanel } from "./EmotionSchemaPanel";
 import { VerbSchemaPanel } from "./VerbSchemaPanel";
 import { VerbButtons } from "./VerbButtons";
@@ -66,10 +69,28 @@ export function FaceSimulator() {
         };
     }, []);
 
+    /** The running controller, and the loaded config it was first built from. */
+    const live = useRef<{ fc: FrameController; loaded: FaceConfigState } | null>(null);
+
     const fc = useMemo(() => {
         if (!faceConfig) return null;
-        return createFrameController({ faceConfig: cloneFaceConfigState(faceConfig) });
+        // This runs again without `faceConfig` changing when the dev server
+        // hot-reloads the engine, which every save causes by rewriting
+        // FACE_CONFIG_DATA.ts. Carry the session's config over then: going
+        // back to what was loaded would throw away everything edited since
+        // the page opened, and the next save would write that loss to disk.
+        const source =
+            live.current && live.current.loaded === faceConfig
+                ? live.current.fc.faceConfig()
+                : faceConfig;
+        return createFrameController({ faceConfig: cloneFaceConfigState(source) });
     }, [faceConfig]);
+
+    // Recorded once React has settled on a controller, so `live` is always
+    // the one the page is using.
+    useEffect(() => {
+        live.current = fc && faceConfig ? { fc, loaded: faceConfig } : null;
+    }, [fc, faceConfig]);
 
     if (loadError) {
         return (
@@ -128,6 +149,12 @@ function FaceSimulatorInner({ fc }: { fc: FrameController }) {
     const [verbPlaySpeed, setVerbPlaySpeed] = useState<0 | 0.25 | 0.5 | 1 | 2>(0);
     const [verbSelectedKeyframe, setVerbSelectedKeyframe] = useState<number | null>(null);
     const [timelineRev, setTimelineRev] = useState(0);
+    /** Whether the verb timeline shows keyframes or the piano roll. */
+    const [verbEditMode, setVerbEditMode] = useState<VerbEditMode>("keyframes");
+    const [verbSelectedNote, setVerbSelectedNote] = useState<number | null>(null);
+    const [verbSoundOn, setVerbSoundOn] = useState(true);
+    /** The verbs page's sound: the robot's synth, following the playhead. */
+    const soundPreview = useMemo(() => new VerbSoundPreview(), []);
     const [verbLiveParams, setVerbLiveParams] = useState<FaceParams>(() => ({
         ...fc.params(),
     }));
@@ -187,6 +214,36 @@ function FaceSimulatorInner({ fc }: { fc: FrameController }) {
             setVerbSelectedKeyframe(null);
         }
     }, [verbTab, verbSelectedKeyframe, timelineRev]);
+
+    useEffect(() => {
+        if (verbSelectedNote === null) return;
+        if (!verbTab || verbSelectedNote >= verbTab.notes.length) setVerbSelectedNote(null);
+    }, [verbTab, verbSelectedNote, timelineRev]);
+
+    const auditionNote = useCallback((note: VerbNote) => soundPreview.audition(note), [soundPreview]);
+
+    useEffect(() => () => soundPreview.dispose(), [soundPreview]);
+
+    /** Load the synth on the verbs page, so the first note clicked sounds at once. */
+    useEffect(() => {
+        if (verbTimelineMode) soundPreview.prepare();
+    }, [soundPreview, verbTimelineMode]);
+
+    useEffect(() => {
+        soundPreview.setEnabled(verbSoundOn);
+    }, [soundPreview, verbSoundOn]);
+
+    /** Paused, another verb, or another page: let the notes die away. */
+    useEffect(() => {
+        soundPreview.stop();
+        return () => soundPreview.stop();
+    }, [soundPreview, verbTimelineMode, verbTimelinePlaying, verbEnum]);
+
+    /** Playing: the notes follow the playhead, as they follow the face on the robot. */
+    useEffect(() => {
+        if (!verbTimelineMode || !verbTimelinePlaying || !verbTab) return;
+        soundPreview.follow(verbTab, verbPlayheadMs);
+    }, [soundPreview, verbTimelineMode, verbTimelinePlaying, verbTab, verbPlayheadMs]);
 
     const setModeBlend = useCallback(() => {
         verbDropdownAwaitingEngineRef.current = false;
@@ -321,6 +378,7 @@ function FaceSimulatorInner({ fc }: { fc: FrameController }) {
         const loop = t?.loop_duration_ms ?? 1000;
         setVerbPlayheadMs(snapVerbPlayheadMs(0, loop));
         setVerbSelectedKeyframe(null);
+        setVerbSelectedNote(null);
     }, [verbTimelineName, fc, schemaRev]);
 
     useEffect(() => {
@@ -570,7 +628,8 @@ function FaceSimulatorInner({ fc }: { fc: FrameController }) {
                     )}
                 </div>
 
-                <div className="col-span-6">
+                {/* data-fill-height: the piano roll stretches until this column reaches the window's bottom. */}
+                <div className="col-span-6" data-fill-height>
                     {logReplayMode ? (
                         <LogReplayPanel
                             selectedIndex={logSelectedIndex}
@@ -594,7 +653,11 @@ function FaceSimulatorInner({ fc }: { fc: FrameController }) {
                                 selectedKeyframeIndex={verbSelectedKeyframe}
                                 onSelectKeyframe={setVerbSelectedKeyframe}
                                 playSpeed={verbPlaySpeed}
-                                onPlaySpeed={setVerbPlaySpeed}
+                                onPlaySpeed={speed => {
+                                    // Sound can only start from a click, so start it on this one.
+                                    if (speed !== 0) soundPreview.wake();
+                                    setVerbPlaySpeed(speed);
+                                }}
                                 onJumpToStart={() => {
                                     setVerbPlayheadSnapped(0);
                                     setVerbPlaySpeed(0);
@@ -604,6 +667,17 @@ function FaceSimulatorInner({ fc }: { fc: FrameController }) {
                                     setVerbSelectedKeyframe(index);
                                     setVerbPlayheadSnapped(timeMs);
                                     bumpTimeline();
+                                }}
+                                editMode={verbEditMode}
+                                onEditMode={setVerbEditMode}
+                                selectedNote={verbSelectedNote}
+                                onSelectNote={setVerbSelectedNote}
+                                onNotesMutated={bumpTimeline}
+                                onAuditionNote={auditionNote}
+                                soundOn={verbSoundOn}
+                                onSoundOn={on => {
+                                    if (on) soundPreview.wake();
+                                    setVerbSoundOn(on);
                                 }}
                             />
                             <EmotionButtons fc={fc} />
@@ -635,7 +709,17 @@ function FaceSimulatorInner({ fc }: { fc: FrameController }) {
                                     : null
                             }
                         />
-                    ) : controlMode ? null : verbTimelineMode ? (
+                    ) : controlMode ? null : verbTimelineMode && verbEditMode === "audio" ? (
+                        <NoteInspector
+                            verbName={verbTimelineName}
+                            tab={verbTab}
+                            timelineRev={timelineRev}
+                            selectedNote={verbSelectedNote}
+                            onNotesMutated={bumpTimeline}
+                            onSelectNote={setVerbSelectedNote}
+                            onAudition={auditionNote}
+                        />
+                    ) : verbTimelineMode ? (
                         <KeyframeInspector
                             verbName={verbTimelineName}
                             tab={verbTab}

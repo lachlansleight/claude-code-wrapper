@@ -22,7 +22,7 @@ Needs a C++17 compiler (clang or gcc) and `make`.
 cd robot/sultana-bot-v4/host
 make          # build/libSultanaCore.a and build/sultana-replay
 make test     # replay every fixture, diff against its golden trace,
-              # then run the stepper simulation
+              # then run the stepper simulation and the sound test
 ```
 
 On Windows, use a mingw-w64 gcc and its `make` (WinLibs:
@@ -128,6 +128,19 @@ the `SultanaCore` target in `sultana-app/macos/`, which compiles the same
 list. (The Windows app reads `FIRMWARE_SRCS` and `HOST_SRCS` from this
 Makefile, so it needs nothing.) If it needs a new Arduino or ESP-IDF API, extend the matching stub; if it is a
 hardware driver, give it a host version under `hal/` instead.
+
+## Sound
+
+The synth and the verb sound player are the firmware's own files; only the
+speaker driver has a host version (`hal/Sound_host.cpp`). A host that wants
+sound calls `sultana_core_audio_enable(true, rate)` and then pulls samples
+with `sultana_core_audio_render()` from its audio callback, the one core
+call that may come from another thread. Until then notes are dropped, so the
+replay CLI and the traces are unaffected by them.
+
+`sound-test/` checks both parts: the synth by its samples (a note sounds,
+stays in range, starts and ends without a click, frees its voice), the
+player by counting what it asks the speaker for as a timeline is stepped.
 
 ## What matches the robot
 

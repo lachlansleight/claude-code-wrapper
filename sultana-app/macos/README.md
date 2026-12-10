@@ -260,6 +260,10 @@ is in [`docs/getting-started/CLOUD.md`](../../docs/getting-started/CLOUD.md).
   The body defaults to white and the arms to the design's green, #8EE270.
   The body's rim and the face's border are always shaded darker than the
   body colour, as the design's white body fades to grey.
+- **Play the robot's sounds** (General ▸ Sound), off by default. The notes
+  each verb carries (drawn in the face editor) play through this Mac's
+  speakers, from the same synth the robot runs. A volume or mute command
+  broadcast to the bus applies to the app too.
 - **When a turn ends** (General): bounce once (default), bounce until you
   switch to the app, or don't bounce.
 - **Bounce when an agent needs permission** (General): Claude's "Claude needs

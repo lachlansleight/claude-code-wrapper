@@ -69,11 +69,19 @@ function RobotSettings(props: { target: Target }): JSX.Element {
   const [armOff, setArmOff] = useState<boolean | undefined>(state?.motors_disabled)
   const [colours, setColours] = useState<Record<string, string>>({})
   const [angle, setAngle] = useState(0)
+  const [volume, setVolume] = useState<number>(state?.sound_volume ?? 50)
+  const [muted, setMuted] = useState<boolean | undefined>(state?.sound_muted)
+  // Only a robot that reports a volume has a speaker to set.
+  const hasSpeaker = typeof state?.sound_volume === 'number'
 
   useEffect(() => {
     if (state?.display_mode) setMode(state.display_mode)
     if (typeof state?.motors_disabled === 'boolean') setArmOff(state.motors_disabled)
   }, [state?.display_mode, state?.motors_disabled])
+  useEffect(() => {
+    if (typeof state?.sound_volume === 'number') setVolume(state.sound_volume)
+    if (typeof state?.sound_muted === 'boolean') setMuted(state.sound_muted)
+  }, [state?.sound_volume, state?.sound_muted])
 
   const send = (message: Record<string, unknown>, what: string): void => {
     setSent(null)
@@ -165,6 +173,50 @@ function RobotSettings(props: { target: Target }): JSX.Element {
             </button>
           </div>
         </div>
+
+        {hasSpeaker && (
+          <div className="setting">
+            <div>
+              <h3>Sound</h3>
+              <p>How loud the speaker is. Muting keeps the volume for later. The robot remembers both.</p>
+            </div>
+            <div className="arm-test">
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={1}
+                value={volume}
+                disabled={disabled}
+                aria-label="Speaker volume, percent"
+                onChange={(e) => setVolume(Number(e.target.value))}
+                // Sent when the slider is let go, not on every step of a drag.
+                onPointerUp={() => send({ type: 'config_change', sound_volume: volume }, `Volume set to ${volume}%.`)}
+                onKeyUp={() => send({ type: 'config_change', sound_volume: volume }, `Volume set to ${volume}%.`)}
+              />
+              <output>{volume}%</output>
+              <div className="segmented" role="group" aria-label="Sound">
+                {[
+                  { muted: false, label: 'On' },
+                  { muted: true, label: 'Muted' },
+                ].map((o) => (
+                  <button
+                    key={o.label}
+                    type="button"
+                    disabled={disabled}
+                    aria-pressed={muted === o.muted}
+                    onClick={() => {
+                      setMuted(o.muted)
+                      send({ type: 'config_change', sound_muted: o.muted }, o.muted ? 'Sound muted.' : 'Sound turned on.')
+                    }}
+                  >
+                    {o.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="setting">
           <div>

@@ -10,14 +10,28 @@ for its servo), the Mac app runs v4's core (360×360 frames), the face
 editor's previews render at 360×360, and the LED ring is driven by four
 keyframed face fields (brightness and a spotlight; see
 [`robot/sultana-bot-v4/README.md`](../robot/sultana-bot-v4/README.md#the-led-ring)),
-which the editor previews around the face. v4's firmware builds (1.40 MB of
-its 3 MB app slot), but none of it has run on the v4 board yet.
+which the editor previews around the face. Verbs carry notes for the
+speaker, drawn in the editor's piano roll and played by a four-voice synth
+([`robot/sultana-bot-v4/README.md`](../robot/sultana-bot-v4/README.md#sound));
+the Mac app can play them too, and volume and mute are set from the
+dashboard. v4's firmware builds (1.42 MB of its 3 MB app slot), but none of
+it has run on the v4 board yet.
 
 - Bring the v4 board up, part by part: its README lists the serial commands
   for checking each one. The hosted-bridge client is the same code that
   runs on v3.
-- The face editor gains speaker data. It already writes the same headers to
-  both robots; v3 ignores anything for hardware it lacks.
+- Hear the speaker. No verb has notes yet, and the synth has only been
+  checked as samples on a desktop. Once it has been heard on the board:
+  decide whether the note range (C2 to C6) should move up, since the small
+  speaker will not give much of the bottom octave; and check for hiss from
+  the amplifier and for clicks if the audio task is ever starved.
+- A verb's sound replays every time the verb restarts, which is every tool
+  call for Reading, Writing and Executing. If that proves too much, give
+  each verb a quiet time before its sound can play again
+  (`app/VerbSound.cpp`).
+- The dashboard on the hosted bridge needs deploying to show the new Sound
+  setting; until then `POST /api/clients/:id/send` or `/api/raw/config/sound`
+  set it.
 - Once the v4 body works, retire `robot/sultana-bot-v3/`. Until then, behaviour
   fixes go into both (their `agents/`, `app/` and `behaviour/` folders are
   identical, a candidate for a shared library; `bridge/` differs only in how

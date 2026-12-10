@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let preferences = AppPreferences()
     private let status = AppStatus()
     private let engine = SultanaEngine()
+    private let sound = SoundOutput()
     private let socket = BridgeSocket()
     private let builtInBridge = BuiltInBridge()
     private let cloud = CloudAccount()
@@ -53,6 +54,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .store(in: &cancellables)
         preferences.$robotWindowOnTop
             .sink { [weak self] onTop in self?.robotWindow.keepsOnTop = onTop }
+            .store(in: &cancellables)
+        preferences.$soundEnabled
+            .sink { [weak self] enabled in self?.sound.setEnabled(enabled) }
             .store(in: &cancellables)
         preferences.$armColorHex
             .compactMap { CGColor.fromHex($0) }

@@ -26,6 +26,9 @@ export interface DeviceState {
   bus?: string | null
   display_mode?: 'face' | 'text' | 'debug'
   motors_disabled?: boolean
+  /** Speaker volume, 0..100. Only a robot with a speaker reports it. */
+  sound_volume?: number
+  sound_muted?: boolean
   colors?: Record<string, string>
 }
 

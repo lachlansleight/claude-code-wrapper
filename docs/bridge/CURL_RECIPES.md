@@ -130,6 +130,16 @@ curl -X POST "$BRIDGE_URL/api/raw/config/motors-disabled" \
   -d '{"motors_disabled":true}'
 ```
 
+Set the speaker's volume (0 to 100) and mute; either field or both, and the
+robot remembers them:
+
+```bash
+curl -X POST "$BRIDGE_URL/api/raw/config/sound" \
+  -H "Authorization: Bearer $BRIDGE_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"sound_volume":40,"sound_muted":false}'
+```
+
 Hold the arm at an angle (−90 to 90) for a while:
 
 ```bash

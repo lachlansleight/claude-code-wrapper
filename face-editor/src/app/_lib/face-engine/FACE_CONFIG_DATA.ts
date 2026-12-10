@@ -11,6 +11,7 @@ import {
   FieldIndex,
   GazeStyle,
   P,
+  SoundWave,
   type FaceParamsIndexed,
   type IdleAnimRow,
   type VerbTimeline,
@@ -980,6 +981,8 @@ export const kVerbTimelines: readonly VerbTimeline[] = [
         ],
       },
     ],
+    sound_loop: false,
+    notes: [],
   },
   {
     verb: Expression.VerbReading,
@@ -1042,6 +1045,8 @@ export const kVerbTimelines: readonly VerbTimeline[] = [
         ],
       },
     ],
+    sound_loop: false,
+    notes: [],
   },
   {
     verb: Expression.VerbWriting,
@@ -1087,6 +1092,8 @@ export const kVerbTimelines: readonly VerbTimeline[] = [
         ],
       },
     ],
+    sound_loop: false,
+    notes: [],
   },
   {
     verb: Expression.VerbExecuting,
@@ -1132,6 +1139,8 @@ export const kVerbTimelines: readonly VerbTimeline[] = [
         ],
       },
     ],
+    sound_loop: false,
+    notes: [],
   },
   {
     verb: Expression.VerbStraining,
@@ -1177,6 +1186,8 @@ export const kVerbTimelines: readonly VerbTimeline[] = [
         ],
       },
     ],
+    sound_loop: false,
+    notes: [],
   },
   {
     verb: Expression.VerbSleeping,
@@ -1220,6 +1231,8 @@ export const kVerbTimelines: readonly VerbTimeline[] = [
         ],
       },
     ],
+    sound_loop: false,
+    notes: [],
   },
   {
     verb: Expression.VerbWaking,
@@ -1263,6 +1276,8 @@ export const kVerbTimelines: readonly VerbTimeline[] = [
         ],
       },
     ],
+    sound_loop: false,
+    notes: [],
   },
   {
     verb: Expression.VerbAttractingAttention,
@@ -1296,6 +1311,8 @@ export const kVerbTimelines: readonly VerbTimeline[] = [
         ],
       },
     ],
+    sound_loop: false,
+    notes: [],
   },
   {
     verb: Expression.VerbCelebrating,
@@ -1398,6 +1415,19 @@ export const kVerbTimelines: readonly VerbTimeline[] = [
           { field: FieldIndex.ArmIntervalMs, targetValue: 0, strength: 100 },
         ],
       },
+    ],
+    sound_loop: false,
+    notes: [
+      { start_ms: 0, duration_ms: 60, midi: 48, wave: SoundWave.Square, amplitude: 50, noise: 0, attack_ms: 0, decay_ms: 0, sustain: 100, release_ms: 100 },
+      { start_ms: 60, duration_ms: 60, midi: 49, wave: SoundWave.Square, amplitude: 50, noise: 0, attack_ms: 0, decay_ms: 0, sustain: 100, release_ms: 100 },
+      { start_ms: 120, duration_ms: 60, midi: 50, wave: SoundWave.Square, amplitude: 50, noise: 0, attack_ms: 0, decay_ms: 0, sustain: 100, release_ms: 100 },
+      { start_ms: 180, duration_ms: 60, midi: 51, wave: SoundWave.Square, amplitude: 50, noise: 0, attack_ms: 0, decay_ms: 0, sustain: 100, release_ms: 0 },
+      { start_ms: 0, duration_ms: 60, midi: 81, wave: SoundWave.Saw, amplitude: 50, noise: 0, attack_ms: 0, decay_ms: 0, sustain: 100, release_ms: 420 },
+      { start_ms: 480, duration_ms: 60, midi: 79, wave: SoundWave.Saw, amplitude: 50, noise: 0, attack_ms: 0, decay_ms: 0, sustain: 100, release_ms: 1420 },
+      { start_ms: 240, duration_ms: 60, midi: 50, wave: SoundWave.Triangle, amplitude: 50, noise: 0, attack_ms: 0, decay_ms: 0, sustain: 100, release_ms: 100 },
+      { start_ms: 360, duration_ms: 60, midi: 52, wave: SoundWave.Square, amplitude: 50, noise: 0, attack_ms: 0, decay_ms: 0, sustain: 100, release_ms: 100 },
+      { start_ms: 420, duration_ms: 60, midi: 51, wave: SoundWave.Square, amplitude: 50, noise: 0, attack_ms: 0, decay_ms: 0, sustain: 100, release_ms: 100 },
+      { start_ms: 240, duration_ms: 60, midi: 50, wave: SoundWave.Square, amplitude: 50, noise: 0, attack_ms: 0, decay_ms: 0, sustain: 100, release_ms: 100 },
     ],
   },
 ] as const;

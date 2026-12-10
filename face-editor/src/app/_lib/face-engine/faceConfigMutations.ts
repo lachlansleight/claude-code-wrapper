@@ -44,6 +44,8 @@ function defaultVerbTimeline(expressionIndex: number): MutableVerbTimeline {
                 overrides: [],
             },
         ],
+        sound_loop: false,
+        notes: [],
     };
 }
 

@@ -9,6 +9,7 @@ PaletteChangeHandler sPaletteHandler = nullptr;
 DisplayModeHandler sModeHandler = nullptr;
 MotorsDisabledHandler sMotorsDisabledHandler = nullptr;
 ServoOverrideHandler sServoHandler = nullptr;
+SoundChangeHandler sSoundHandler = nullptr;
 
 bool tryParseNamedColor(const char* key, Settings::NamedColor* out) {
   if (!key || !out) return false;
@@ -108,6 +109,7 @@ void onPaletteChange(PaletteChangeHandler handler) { sPaletteHandler = handler; 
 void onDisplayModeChange(DisplayModeHandler handler) { sModeHandler = handler; }
 void onMotorsDisabledChange(MotorsDisabledHandler handler) { sMotorsDisabledHandler = handler; }
 void onServoOverride(ServoOverrideHandler handler) { sServoHandler = handler; }
+void onSoundChange(SoundChangeHandler handler) { sSoundHandler = handler; }
 
 void dispatch(JsonDocument& doc) {
   const char* type = doc["type"] | "";
@@ -142,6 +144,19 @@ void dispatch(JsonDocument& doc) {
       if (!motorsVar.isNull() && motorsVar.is<bool>()) {
         sMotorsDisabledHandler(motorsVar.as<bool>());
       }
+    }
+    if (sSoundHandler) {
+      JsonVariantConst volumeVar = doc["sound_volume"];
+      if (volumeVar.isNull()) volumeVar = doc["config"]["sound_volume"];
+      JsonVariantConst mutedVar = doc["sound_muted"];
+      if (mutedVar.isNull()) mutedVar = doc["config"]["sound_muted"];
+      int volumePct = -1;
+      if (volumeVar.is<float>()) {
+        const float v = volumeVar.as<float>();
+        volumePct = v <= 0.0f ? 0 : (v >= 100.0f ? 100 : (int)(v + 0.5f));
+      }
+      const int muted = mutedVar.is<bool>() ? (mutedVar.as<bool>() ? 1 : 0) : -1;
+      if (volumePct >= 0 || muted >= 0) sSoundHandler(volumePct, muted);
     }
     if (!sModeHandler) return;
     JsonVariantConst modeVar = doc["display_mode"];

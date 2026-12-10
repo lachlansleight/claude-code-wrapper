@@ -141,6 +141,34 @@ describe('local mode', () => {
     assert.equal(gone.status, 409)
   })
 
+  test('carries the speaker\'s volume and mute to robots', async () => {
+    const bridge = await startBridge(LOCAL)
+    const robot = new Subscriber(bridge, { token: 'local-token' })
+    const app = new Subscriber(bridge, { token: 'local-token' })
+    await Promise.all([robot.ready(), app.ready()])
+
+    const set = await call(bridge, 'POST', '/api/raw/config/sound', {
+      token: 'local-token',
+      body: { sound_volume: 72.4, sound_muted: true },
+    })
+    assert.equal(set.status, 200)
+    const told = await robot.waitFor((m) => m.type === 'config_change')
+    assert.equal(told.sound_volume, 72)
+    assert.equal(told.sound_muted, true)
+
+    for (const body of [{}, { sound_volume: 101 }, { sound_volume: 'loud' }, { sound_muted: 'yes' }]) {
+      const res = await call(bridge, 'POST', '/api/raw/config/sound', { token: 'local-token', body })
+      assert.equal(res.status, 400, JSON.stringify(body))
+    }
+
+    // And from one client to the rest, over the WebSocket.
+    app.send({ type: 'config_change', sound_muted: false })
+    const unmuted = await robot.waitFor((m) => m.type === 'config_change' && m.sound_muted === false)
+    assert.equal(unmuted.sound_volume, undefined)
+    app.send({ type: 'config_change', sound_volume: -5 })
+    await app.waitFor((m) => m.type === 'error' && m.message === 'invalid_config_change')
+  })
+
   test('shows what a device says about itself', async () => {
     const bridge = await startBridge(LOCAL)
     const robot = new Subscriber(bridge, { token: 'local-token' })

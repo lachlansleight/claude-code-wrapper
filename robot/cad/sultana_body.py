@@ -91,7 +91,9 @@ class Params:
     glass_d: float = 55.0           # cover glass outline
     glass_clear: float = 0.25       # radial clearance around the glass
     face_lip: float = 1.2           # shell in front of the glass
-    face_window_d: float = 48.6     # visible opening (active area is 45.68)
+    face_window_d: float = 46.6     # visible opening (active area is 45.68)
+    face_window_up: float = 1.75    # window centre above the glass's centre: the active area sits about
+                                    # this much low in the glass (seen on the first print, glass snug)
     face_rim_extra: float = 0.0     # widen the flat face ring beyond the minimum
     display_rot_deg: float = 180.0  # board rotation; 0 = USB-C at the bottom as in Waveshare's drawing
     lcd_stack: float = 3.5          # glass + LCD in front of the PCB
@@ -114,11 +116,17 @@ class Params:
     # Snap catches hold the back shell on: hooks on the bezel ride over blocks
     # inside the back shell and drop into pockets. Pull the shell straight back
     # firmly to open it.
+    # The hook is fused to the bezel's lip for its first lip_h behind the seam, so only the
+    # part behind the lip bends. Keep that length long and the hook tapered: bending strain
+    # grows with thickness and falls with length squared (the first print's 8 mm hooks bent
+    # to ~7% and took a set).
     snap_angles: tuple = (90.0, 200.0, 340.0)  # around the seam, clear of the arm slots and twist-lock
-    snap_w: float = 6.0             # hook width
-    snap_t: float = 1.2             # hook thickness; thinner snaps easier and holds less
-    snap_len: float = 8.0           # hook length behind the seam
-    snap_engage: float = 0.9        # barb height; the hook flexes about this much going on
+    snap_w: float = 8.0             # hook width: hold and stiffness grow with it, strain doesn't
+    snap_t: float = 1.6             # hook thickness at the root
+    snap_tip_t: float = 1.0         # ... tapering to this at the tip
+    snap_root: float = 2.0          # how far in front of the seam the hook is rooted into the bezel wall
+    snap_len: float = 12.0          # hook length behind the seam
+    snap_engage: float = 0.8        # barb height; the hook flexes about this much going on
     snap_hold_deg: float = 50.0     # barb's holding face (90 = only opens by prying)
     snap_clear: float = 0.15
     magnets: bool = False           # two magnets at the bottom to pull the seam tight. Off: at this size
@@ -176,6 +184,8 @@ class Params:
     socket_t: float = 2.6
     socket_len: float = 6.0
     tongue_fit: float = 0.15        # tongue is this much smaller than the socket
+    tongue_rib: float = 0.25        # crush rib along each side of the tongue (press fit; 0 = none).
+                                    # Tighter fit: raise it and reprint the arms
     cw_r: float = 0.0               # counterweight lobe radius from the pivot (0 = none)
     cw_d: float = 7.0               # lobe diameter
     cw_insert_g: float = 0.0        # extra mass glued into the lobe
@@ -273,6 +283,9 @@ class Params:
     speaker_mode: str = "bottom"    # "bottom" (fires down through the LED ring), "back", "none"
     speaker_size: tuple = (28.0, 28.0, 4.5)  # box w, d, h; set speaker_round to use w as a diameter.
                                              # Default: Adafruit 1890 (28 x 4.5 mm, 8 ohm, 0.25 W rated)
+    speaker_rim_h: float = 2.3      # height of the speaker's frame at its rim; the rest of speaker_size's
+                                    # height is the magnet cup on its back (set from the first print's gap)
+    speaker_magnet_d: float = 12.8  # the magnet cup's diameter (0 = a plain cylinder)
     speaker_round: bool = True
     speaker_rot_deg: float = 45.0
     speaker_lift: float = 0.5       # foam tape between the LED ring and the speaker
@@ -280,18 +293,34 @@ class Params:
     grille_hole_d: float = 1.6
     grille_pitch: float = 3.0
     # The LED ring drops onto the floor, the speaker onto the ring, and a clamp plate over
-    # the speaker screws down into three posts (countersunk M2 from the top). Over the
-    # speaker's front and left the display board, front carrier and motor plate come within
-    # 0.5 mm of it, so the plate is an arc over the back-right half; those parts stop the
-    # rest of the rim lifting once the shell is on.
+    # the speaker screws down into three posts (countersunk M2 from the top), squeezing a
+    # foam gasket onto the speaker's frame. A ring round the magnet cup stops the speaker
+    # sliding; an arc over the back-right half carries the posts (the display board, front
+    # carrier and motor plate leave no room for it at the front and left).
     clamp_t: float = 1.6
-    clamp_inner_r: float = 10.0     # the plate presses the speaker's rim outside this radius
+    clamp_magnet_clear: float = 0.5 # the ring's bore round the magnet cup
+    clamp_ring_r: float = 9.5       # the ring round the magnet cup reaches out to here
+    clamp_foam: float = 2.0         # foam gasket under the clamp (adhesive EVA or neoprene)
+    clamp_foam_gap: float = 1.2     # ... squeezed to this: the gap between the clamp and the speaker's frame
     clamp_arc: tuple = (320.0, 140.0)  # the plate runs counter-clockwise (seen from above) from the first angle to the second; 90 = back
     clamp_post_r: float = 18.6      # posts, from the ring's centre: just clear of the LED ring
     clamp_post_d: float = 4.5
     clamp_post_angles: tuple = (335.0, 40.0, 115.0)
     foot_angles: tuple = (30.0, 150.0, 270.0)
     foot_r: float = 15.0
+
+    # --- Wire clips inside the back shell -----------------------------------------
+    # Open hooks on the inner wall to press wires into, so they stay against the wall while
+    # the back shell slides on. Each is (azimuth, elevation, run): azimuth round the body from
+    # straight back (+ = right, seen from behind), elevation up from level (body frame), and
+    # which way the wires run through it (0 = up and down the wall, 90 = around it). World
+    # frame (as the robot sits), so the low ones stay clear of the speaker clamp.
+    wire_clips: tuple = ((-40.0, -25.0, 0.0), (40.0, -25.0, 0.0), (-40.0, 8.0, 0.0), (40.0, 8.0, 0.0))
+    clip_gap: float = 2.2           # room for wires between the wall and the hook
+    clip_w: float = 3.4             # ... and across the hook
+    clip_len: float = 4.0           # along the wires
+    clip_t: float = 1.0
+    clip_mouth: float = 1.1         # the opening the wires push through
 
     # --- Material and motion (torque check) ---------------------------------------
     pla_density: float = 1.24       # g/cm^3; thin arms print nearly solid
@@ -569,7 +598,9 @@ class Sultana:
         hollow = hollow - (Plane(origin=n * (self.back_dist - p.wall), z_dir=n)
                            * Box(BIG, BIG, BIG, align=(Align.CENTER, Align.CENTER, Align.MIN)))
         seat = y_cyl(0, 0, y_face + p.face_lip, y_face + p.face_lip + p.lcd_stack + 0.5, 2 * self.glass_r)
-        window = y_cyl(0, 0, y_face - 1, y_face + p.face_lip + 0.1, p.face_window_d)
+        window = y_cyl(0, p.face_window_up, y_face - 1, y_face + p.face_lip + 0.1, p.face_window_d)
+        if p.face_window_d / 2 + abs(p.face_window_up) > self.glass_r - 1.0:
+            self.notes.append("the face window reaches within 1 mm of the glass's edge; the lip won't cover it")
         outer_w = self.to_world(outer) - z_box(-BIG, self.floor_z)
         hollow_w = self.to_world(hollow + seat) - z_box(-BIG, self.floor_z + p.bottom_wall)
         return outer_w, hollow_w, self.to_world(window)
@@ -701,13 +732,60 @@ class Sultana:
         return pts
 
     def snap_hook(self, angle_deg):
+        """Rooted into the bezel wall in front of the seam and fused to the lip behind it; free
+        to bend from the lip's back edge, tapering from snap_t there to snap_tip_t at the tip."""
         p = self.p
         _, r_out, r_in = self.snap_radii()
-        y0 = self.y(self.d_split - 0.8)  # rooted into the bezel wall and lip
+        ys = self.y(self.d_split)
+        y_root = self.y(self.d_split - p.snap_root)
+        y_free = self.y(self.d_split + p.lip_h)
         y1 = self.y(self.d_split + p.snap_len)
-        beam = Polygon((r_in, y0), (r_out, y0), (r_out, y1), (r_in, y1), align=None)
+        beam = Polygon((r_in, y_root), (r_out + 1.0, y_root), (r_out + 1.0, ys), (r_out, ys), (r_out, y1),
+                       (r_out - p.snap_tip_t, y1), (r_in, y_free), align=None)
         barb = Polygon(*self._barb_profile(), align=None)
         return extrude(self._snap_plane(angle_deg) * (beam + barb), amount=p.snap_w / 2, both=True)
+
+    def bent_hook(self, angle_deg):
+        """A hook as it rides over the shell's block: swung inward about the lip's back edge so
+        its tip moves by the full flex. A real cantilever bends less than this along its length."""
+        p = self.p
+        _, r_out, _ = self.snap_radii()
+        a = math.radians(angle_deg)
+        y_free = self.y(self.d_split + p.lip_h)
+        y1 = self.y(self.d_split + p.snap_len)
+        ang = math.degrees(math.atan2(p.snap_engage - p.snap_clear, y1 - y_free))
+        axis = Axis((r_out * math.cos(a), y_free, r_out * math.sin(a)), (-math.sin(a), 0, math.cos(a)))
+        hook = self.snap_hook(angle_deg)
+        tip = Vector(r_out * math.cos(a), y1, r_out * math.sin(a))
+        for sign in (1, -1):  # whichever way moves the tip inward
+            moved = (Pos(0, 0, 0) * hook).rotate(axis, sign * ang)
+            probe = Pos(tip.X, tip.Y, tip.Z) * Box(0.01, 0.01, 0.01)
+            t2 = probe.rotate(axis, sign * ang).center()
+            if math.hypot(t2.X, t2.Z) < r_out:
+                return moved
+        return hook
+
+    def hook_room(self):
+        """2D region (body x, z) a plate behind the seam keeps out of for the snap hooks to bend."""
+        p = self.p
+        _, r_out, _ = self.snap_radii()
+        r_clear = r_out - p.snap_tip_t - (p.snap_engage - p.snap_clear) - 0.6
+        out = None
+        for ang in p.snap_angles:
+            a = math.radians(ang)
+            r = rect_at(math.cos(a) * (r_out + 2), math.sin(a) * (r_out + 2), 2 * (r_out + 2 - r_clear), p.snap_w + 2.0, ang)
+            out = r if out is None else out + r
+        return out
+
+    def snap_strain(self):
+        """Peak bending strain in a hook as it rides over the block. It bends from the lip's
+        back edge to where the barb's top bears, as a beam tapering in thickness (Bayer's
+        snap-fit coefficients: 1.5 for a straight beam, 0.92 tapering to half)."""
+        p = self.p
+        ramp = p.snap_engage / math.tan(math.radians(30))
+        length = p.snap_len - p.lip_h - (0.6 + ramp)
+        k = 1.5 - 1.16 * (1 - p.snap_tip_t / p.snap_t)
+        return k * p.snap_t * (p.snap_engage - p.snap_clear) / max(length, 0.1) ** 2
 
     def snap_block(self, angle_deg):
         """The back shell's side: a block the hook rides over, and the pocket for the
@@ -745,10 +823,10 @@ class Sultana:
             self.notes.append("magnet pockets leave under 0.4 mm behind them; use thinner magnets")
         for ang in p.snap_angles:
             bezel = bezel + self.to_world(self.snap_hook(ang))
-        strain = 1.5 * (p.snap_engage - p.snap_clear) * p.snap_t / p.snap_len**2
-        if strain > 0.025:
-            self.notes.append(f"snap hooks bend to {strain:.1%} strain going on; PLA wants under ~2.5% "
-                              "(longer or thinner hooks, or less engagement)")
+        strain = self.snap_strain()
+        if strain > 0.02:
+            self.notes.append(f"snap hooks bend to {strain:.1%} strain going on; PLA takes a set past ~2% "
+                              "(longer, thinner or more tapered hooks, or less engagement)")
         if p.button_pinholes:
             for name, (bx, bz) in self.board_buttons().items():
                 if name == "PWR":
@@ -826,13 +904,16 @@ class Sultana:
             Cylinder(r_wall + 1.1, p.led_ring_t) - Cylinder(r_wall, p.led_ring_t + 0.1))
         back = back + (ring_wall & self.outer_w & behind_split)
         if p.speaker_mode == "bottom":
-            # posts stop 0.2 below the speaker's top, so the plate squeezes the speaker's foam tape
-            s_top = self.speaker_top() - 0.2
+            # the clamp sits on the posts; its foam takes up the speaker's height
+            s_top = self.clamp_z0()
             pilot = 6.0 - p.clamp_t + 0.6  # an M2 x 6 through the plate, plus room at the tip
             for px, py in self.clamp_post_xy():
                 post = Pos(px, py, (top - 1 + s_top) / 2) * Cylinder(p.clamp_post_d / 2, s_top - top + 1)
                 back = back + (post & self.outer_w & behind_split)
                 back = back - Pos(px, py, s_top - pilot / 2 + 0.05) * Cylinder(p.screw_pilot_d / 2, pilot + 0.1)
+
+        for az, el, run in p.wire_clips:
+            back = back + (self.wire_clip(az, el, run) & self.outer_w)
 
         if p.speaker_mode == "bottom":
             g_r = p.led_ring_id / 2 - 1.2
@@ -848,6 +929,30 @@ class Sultana:
             back = self._grille(back, lambda gx, gy: self.to_world(pl * Pos(gx, gy, 0) * Cylinder(
                 p.grille_hole_d / 2, p.wall + 4, align=(Align.CENTER, Align.CENTER, Align.MIN))), g_r)
         return back
+
+    def wire_clip(self, az, el, run):
+        """An open hook on the inner wall (world frame): a post standing off the wall, a
+        finger over the wires, and a lip at its end leaving a mouth to push them through."""
+        p = self.p
+        a, e, r = math.radians(az), math.radians(el), math.radians(run)
+        out_dir = Vector(math.sin(a) * math.cos(e), math.cos(a) * math.cos(e), math.sin(e))
+        n = Vector(-out_dir.X, -out_dir.Y, -out_dir.Z)                    # into the body
+        up_t = Vector(-math.sin(a) * math.sin(e), -math.cos(a) * math.sin(e), math.cos(e))
+        side_t = n.cross(up_t)
+        t = up_t * math.cos(r) + side_t * math.sin(r)                      # along the wires
+        b = n.cross(t)                                                     # across the hook
+        pl = Plane(origin=out_dir * self.Rin, x_dir=b, z_dir=n)
+        w, g, ct, L = p.clip_w, p.clip_gap, p.clip_t, p.clip_len
+        base_top = 0.4
+
+        def box(x0, x1, z0, z1):
+            return pl * Pos((x0 + x1) / 2, 0, (z0 + z1) / 2) * Box(x1 - x0, L, z1 - z0)
+
+        clip = box(-w / 2 - ct - 0.6, w / 2 + 0.6, -1.4, base_top)                   # pad, into the wall
+        clip = clip + box(-w / 2 - ct, -w / 2, 0, base_top + g + ct)                 # post
+        clip = clip + box(-w / 2 - ct, w / 2 + ct, base_top + g, base_top + g + ct)  # finger
+        clip = clip + box(w / 2, w / 2 + ct, base_top + p.clip_mouth, base_top + g)  # lip
+        return clip
 
     def _grille(self, back, hole, g_r):
         p = self.p
@@ -1033,6 +1138,7 @@ class Sultana:
         sk = sk - circle_at(lx, lz, 4.3)
         for px, pz in self.post_xz():
             sk = sk - circle_at(px, pz, p.screw_clear_d)
+        sk = sk - self.hook_room()
         plate = slab(sk, y0, y1)
         # sleeve around the housing, notched for the two mounting ears so they key it
         r_in = p.x27_body_d / 2 + 0.15
@@ -1131,8 +1237,19 @@ class Sultana:
         body = slab(arm_outline(px, pz, rest, self.stub_len, p.arm_len, p.arm_root_w, p.arm_tip_w, curve), y_front, y_back)
         tl = p.socket_len - 0.3
         tx, tz = px + math.cos(a) * (self.stub_len - tl / 2), pz + math.sin(a) * (self.stub_len - tl / 2)
-        tongue = slab(rect_at(tx, tz, tl + 0.02, p.socket_w - 2 * p.tongue_fit, rest),
-                      y_back - p.socket_t + p.tongue_fit, y_back)
+        tw = p.socket_w - 2 * p.tongue_fit
+        y_tongue = y_back - p.socket_t + p.tongue_fit
+        tongue = slab(rect_at(tx, tz, tl + 0.02, tw, rest), y_tongue, y_back)
+        if p.tongue_rib > 0:
+            # a crush rib along each side, stopping short of the tip so the tongue starts in
+            # straight; the socket's walls shave them down to a press fit
+            rl = tl - 1.2
+            rx, rz = px + math.cos(a) * (self.stub_len - rl / 2), pz + math.sin(a) * (self.stub_len - rl / 2)
+            nx, nz = -math.sin(a), math.cos(a)
+            ym = (y_tongue + y_back) / 2
+            for s in (-1, 1):
+                off = s * (tw / 2 + p.tongue_rib / 2 - 0.15)
+                tongue = tongue + slab(rect_at(rx + nx * off, rz + nz * off, rl, p.tongue_rib + 0.3, rest), ym - 0.45, ym + 0.45)
         return body + tongue
 
     # -- other bought parts -----------------------------------------------------------
@@ -1402,25 +1519,41 @@ class Sultana:
         p = self.p
         return self.floor_z + p.bottom_wall + p.led_ring_t + p.speaker_lift + p.speaker_size[2]
 
+    def speaker_rim_top(self):
+        """Top of the speaker's frame at its rim, where the clamp's foam bears."""
+        p = self.p
+        rim = p.speaker_rim_h if p.speaker_magnet_d > 0 else p.speaker_size[2]
+        return self.floor_z + p.bottom_wall + p.led_ring_t + p.speaker_lift + rim
+
+    def clamp_z0(self):
+        """Underside of the speaker clamp, and the top of its posts."""
+        return self.speaker_rim_top() + self.p.clamp_foam_gap
+
     def clamp_post_xy(self):
         p = self.p
         return [(p.clamp_post_r * math.cos(math.radians(a)), p.base_offset_y + p.clamp_post_r * math.sin(math.radians(a)))
                 for a in p.clamp_post_angles]
 
+    def clamp_bore_r(self):
+        p = self.p
+        return p.speaker_magnet_d / 2 + p.clamp_magnet_clear if p.speaker_magnet_d > 0 else p.clamp_ring_r - 2.0
+
     def speaker_clamp_sketch(self, grow=0.0):
-        """The clamp plate's outline (world XY): an arc over the speaker's rim, a lug out to
-        each post."""
+        """The clamp plate's outline (world XY): a ring round the speaker's magnet cup, an arc
+        over the back-right of its frame, and a lug out to each post."""
         p = self.p
         oy = p.base_offset_y
+        r_in = self.clamp_bore_r() - grow
         r_out = p.speaker_size[0] / 2 + 1.5
         a0, a1 = p.clamp_arc
         if a1 <= a0:
             a1 += 360
-        sk = Pos(0, oy) * sector(0, 0, p.clamp_inner_r - grow, r_out + grow, a0 - grow * 4, a1 + grow * 4)
+        sk = Pos(0, oy) * sector(0, 0, r_in, r_out + grow, a0 - grow * 4, a1 + grow * 4)
+        sk = sk + (Pos(0, oy) * Circle(p.clamp_ring_r + grow) - Pos(0, oy) * Circle(r_in))
         half = p.clamp_post_d / 2 + 0.5 + grow
         for px, py in self.clamp_post_xy():
             a = math.degrees(math.atan2(py - oy, px))
-            r0, r1 = p.clamp_inner_r + 1.0, p.clamp_post_r
+            r0, r1 = p.clamp_ring_r, p.clamp_post_r
             mid = (r0 + r1) / 2
             sk = sk + Pos(math.cos(math.radians(a)) * mid, oy + math.sin(math.radians(a)) * mid) * Rot(0, 0, a) * Rectangle(
                 r1 - r0, 2 * half)
@@ -1428,17 +1561,24 @@ class Sultana:
         return sk
 
     def speaker_clamp(self):
-        """Arc plate over the speaker's rim, screwed down into the three posts from above with
-        countersunk M2 x 6s."""
+        """The clamp plate, screwed down into the three posts from above with countersunk
+        M2 x 6s. It sits on the posts; the foam under it takes up the speaker's height."""
         p = self.p
-        s_top = self.speaker_top()
-        plate = Pos(0, 0, s_top) * extrude(self.speaker_clamp_sketch(), amount=p.clamp_t)
+        z0 = self.clamp_z0()
+        plate = Pos(0, 0, z0) * extrude(self.speaker_clamp_sketch(), amount=p.clamp_t)
         hd = p.screw_head[0] + 0.2
         for px, py in self.clamp_post_xy():
-            plate = plate - Pos(px, py, s_top + p.clamp_t / 2) * Cylinder(p.screw_clear_d / 2, p.clamp_t + 0.2)
+            plate = plate - Pos(px, py, z0 + p.clamp_t / 2) * Cylinder(p.screw_clear_d / 2, p.clamp_t + 0.2)
             sink = (hd - p.screw_clear_d) / 2  # 90 degree countersink
-            plate = plate - Pos(px, py, s_top + p.clamp_t - sink / 2 + 0.05) * Cone(p.screw_clear_d / 2, hd / 2, sink + 0.1)
+            plate = plate - Pos(px, py, z0 + p.clamp_t - sink / 2 + 0.05) * Cone(p.screw_clear_d / 2, hd / 2, sink + 0.1)
         return plate
+
+    def speaker_foam(self):
+        """The gasket under the clamp, as squeezed: wherever the clamp is over the speaker's frame."""
+        p = self.p
+        oy = p.base_offset_y
+        sk = self.speaker_clamp_sketch() & (Pos(0, oy) * Circle(p.speaker_size[0] / 2))
+        return Pos(0, 0, self.speaker_rim_top()) * extrude(sk, amount=p.clamp_foam_gap)
 
     def speaker_keepout(self):
         """World-frame room the speaker and its clamp need, for the internals to keep out of."""
@@ -1446,13 +1586,23 @@ class Sultana:
         oy = p.base_offset_y
         r = p.speaker_size[0] / 2 + 0.4
         z0 = self.floor_z + p.bottom_wall + p.led_ring_t
-        s_top = self.speaker_top()
-        keep = Pos(0, oy, (z0 + s_top + 0.4) / 2) * Cylinder(r, s_top + 0.4 - z0)
-        return keep + Pos(0, 0, s_top) * extrude(self.speaker_clamp_sketch(grow=0.4), amount=p.clamp_t + 0.4)
+        rim_top = self.speaker_rim_top()
+        keep = Pos(0, oy, (z0 + rim_top + 0.4) / 2) * Cylinder(r, rim_top + 0.4 - z0)
+        if p.speaker_magnet_d > 0:
+            s_top = self.speaker_top()
+            keep = keep + Pos(0, oy, (z0 + s_top + 0.4) / 2) * Cylinder(p.speaker_magnet_d / 2 + 0.4, s_top + 0.4 - z0)
+        z1 = self.clamp_z0()
+        return keep + Pos(0, 0, rim_top) * extrude(self.speaker_clamp_sketch(grow=0.4), amount=z1 - rim_top + p.clamp_t + 0.4)
 
     def speaker(self):
         p = self.p
         sx, sy, sh = p.speaker_size
+        if p.speaker_round and p.speaker_magnet_d > 0 and p.speaker_mode == "bottom":
+            # face down: the frame at the bottom, the magnet cup standing up from its middle
+            z0 = self.floor_z + p.bottom_wall + p.led_ring_t + p.speaker_lift
+            frame = Pos(0, p.base_offset_y, z0 + p.speaker_rim_h / 2) * Cylinder(sx / 2, p.speaker_rim_h)
+            cup = Pos(0, p.base_offset_y, z0 + sh / 2) * Cylinder(p.speaker_magnet_d / 2, sh)
+            return frame + cup
         shape = Cylinder(sx / 2, sh) if p.speaker_round else Box(sx, sy, sh)
         if p.speaker_mode == "bottom":
             z0 = self.floor_z + p.bottom_wall + p.led_ring_t + p.speaker_lift
@@ -1501,7 +1651,9 @@ class Sultana:
             bought[name] = tw(shape)
             self.hosts[name] = hosts
         if p.speaker_mode == "bottom":  # countersunk screws down through the speaker clamp
-            top = self.speaker_top() + p.clamp_t
+            bought["speaker_foam"] = self.speaker_foam()
+            self.hosts["speaker_foam"] = {"speaker_clamp", "speaker"}
+            top = self.clamp_z0() + p.clamp_t
             hd = p.screw_head[0]
             sink = (hd - 2.0) / 2
             for i, (px, py) in enumerate(self.clamp_post_xy(), 1):
@@ -1647,11 +1799,19 @@ def fit_report(m: Sultana, parts, bought):
             if k not in assembly and boxes_meet(mb, s.bounding_box()) and overlap(moved, s) > 0.3:
                 assembly.add(k)
         t += 2.0
-    return hits or "none", sweep or "clear", sorted(assembly) or "clear", display_path(m, allp)
+    assembly = sorted(assembly)
+    # the snap hooks bend inward as they ride over the shell's blocks: they need that room too
+    for ang in p.snap_angles:
+        bent = m.bent_hook(ang)
+        bb = bent.bounding_box()
+        for k, s in inside.items():
+            if boxes_meet(bb, s.bounding_box()) and overlap(bent, s) > 0.3:
+                assembly.append(f"snap hook at {ang:.0f} deg, bent in, x {k}")
+    return hits or "none", sweep or "clear", assembly or "clear", display_path(m, allp)
 
 
 # What goes into the back shell on the bench, in order, before it slides on.
-BACK_BENCH = ("led_ring", "speaker", "speaker_clamp", "port_board", "pd_clamp")
+BACK_BENCH = ("led_ring", "speaker", "speaker_foam", "speaker_clamp", "port_board", "pd_clamp")
 BACK_BENCH_SCREWS = ("screw_m2x6_speaker", "screw_m2x6_pd", "screw_m2x4_port", "screw_m2x5_port",
                      "screw_m2x6_port", "magnet_back")
 
@@ -1675,7 +1835,8 @@ def free_travel(shape, d, others, limit=6.0, step=0.1, tol=0.05):
 
 def loading_report(m: Sultana, allp):
     """The back shell's bench work, in order: each part comes in along the way it goes in,
-    against the shell and what's already in it. Then, for the panel-mount socket, whether a
+    against the shell and what's already in it. Then whether the speaker can move with its
+    clamp on. Then, for the panel-mount socket, whether a
     screwdriver can reach its two screws in a straight line; for the PD board, how far it
     can move each way once its clamp is screwed down."""
     p = m.p
@@ -1696,12 +1857,24 @@ def loading_report(m: Sultana, allp):
         if name not in allp:
             continue
         back = Vector(-d.X, -d.Y, -d.Z)  # walk it back out along its path
-        free = free_travel(allp[name], back, have, limit=dist, step=0.5)
+        shape = allp[name]
+        if name == "speaker_clamp" and "speaker_foam" in allp:  # the gasket is stuck under it
+            shape = Compound(children=[*shape.solids(), *allp["speaker_foam"].solids()])
+        free = free_travel(shape, back, have, limit=dist, step=0.5)
         if free is not None:
             out.append(f"{name} meets something {free + 0.5:.1f} mm before its seat")
-        have.append(allp[name])
+        have.append(shape)
     for k in [k for k in allp if k.startswith(("screw_m2x6_speaker", "screw_m2x6_pd"))]:
         have.append(allp[k])
+    if "speaker" in allp and "speaker_clamp" in allp:
+        # with its clamp on, the speaker shouldn't slide or lift (the first print's could)
+        spk = allp["speaker"]
+        others = [s for s in have if s is not spk]
+        for label, d in (("+x", Vector(1, 0, 0)), ("-x", Vector(-1, 0, 0)), ("+y", Vector(0, 1, 0)),
+                         ("-y", Vector(0, -1, 0)), ("up", up)):
+            free = free_travel(spk, d, others, limit=2.0, step=0.1)
+            if free is None or free > 0.6:
+                out.append(f"speaker moves {'>2' if free is None else f'{free:.1f}'} mm {label} with its clamp on")
     if p.port == "socket":
         fitted = {k: allp[k] for k in allp
                   if k in ("back_shell", *BACK_BENCH) or k.startswith("screw_m2x6_speaker")}
@@ -1769,6 +1942,7 @@ def summary(m: Sultana, parts):
             "back_flat": round(m.face_y + m.back_dist, 2),
         },
         "stub_len_from_pivot": round(m.stub_len, 1),
+        "snap_strain_pct": round(100 * m.snap_strain(), 2),
         "arm_reach_from_pivot": round(m.stub_len + p.arm_len, 1),
         "x27_shaft_in_gear_mm": round(m.shaft_engage, 2),
         "pivot_spacing": round(2 * m.pitch_r, 2),
