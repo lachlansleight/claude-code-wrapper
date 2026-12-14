@@ -1,6 +1,6 @@
 # Face presets: face data in the database, fetched by devices, edited on the bridge site
 
-> **Status (2026-12-14): agreed; steps 1 and 2 built.** This is the plan. It
+> **Status (2026-12-14): agreed; steps 1 to 3 built.** This is the plan. It
 > becomes an archive entry once built; until then it is not a description of
 > the code. [§6](#6-build-order) says where each step stands.
 
@@ -176,18 +176,34 @@ in numbers, not names, so they work with any set of emotions.
 
 ### 4.3 The blob
 
-One file: a header (magic, blob format, preset ID, version, length, CRC-32),
-then tagged sections, each with its length: names, emotions and their
-points, the triangulation, base rows, verb timelines, verb notes, idle
-animation, tuning, triggers, colours. Little-endian, fixed-width fields
-written one by one, never a dump of a C++ struct. A reader skips a section
-it doesn't know.
+Built in step 3; the layout is in
+[`docs/firmware/PRESET_BLOB.md`](../firmware/PRESET_BLOB.md).
 
-The compiler is TypeScript in the bridge. It replaces most of what
-`face-config-codegen` does today, with the same inputs. The bridge keeps an
-emitter for every blob format still in use. If a device asks for a format
-the bridge can't produce, the bridge says so and the device stays on what it
-has.
+One file: a 48-byte header (`SFPB`, the blob format, the length, a CRC-32
+of the whole blob, the preset's version and ID), then sixteen tagged
+sections, each with its length: the expressions' flags, names, rows and
+idle animation; the emotions, their names and their triangulation; the
+verbs, their names, timelines and notes; what each trigger plays; the three
+tuning tables; the colours. Little-endian, fixed-width fields written one
+by one, never a dump of a C++ struct. A reader skips a section it doesn't
+know.
+
+The compiler is TypeScript in the bridge (`bridge-server/src/presets/`),
+beside the document's types and its validator. It computes the emotions'
+triangulation itself (the same `delaunator` the editor uses), so a stored
+preset never carries one that disagrees with its points. Numbers are rounded
+to six decimal places before they become floats, as the built-in's are on
+their way into C++ source, so a preset draws the same compiled in or loaded.
+
+The bridge keeps an emitter for every blob format still in use (one, so
+far). If a device asks for a format the bridge can't produce, the bridge
+says so and the device stays on what it has.
+
+Every field of a row has a range (`Face::kFieldRanges`, mirrored in the
+bridge's `fields.ts`). A value outside its range is refused by the loader
+and, before that, by the bridge. This came out of fuzzing the loader: a
+ring colour of -200 was accepted and was undefined behaviour in the
+renderer.
 
 ### 4.4 HTTP and WebSocket
 
@@ -476,7 +492,41 @@ Where each step stands:
     position across a restart, and the face's bob follows the arm. That is
     what a desktop app restarting its engine on a new preset wants, but a
     test cannot assume a restart is a clean slate.
-- Steps 3 to 9: not started.
+- **Step 3** (2026-12-14): written and checked on the host; v3 runs the
+  build, with the loader compiled in and nothing calling it yet. What it
+  did:
+  - The blob format, version 1 (§4.3, `docs/firmware/PRESET_BLOB.md`).
+  - The firmware's loader, `face/PresetBlob.cpp`, the same file in both
+    robots: it checks a blob completely before unpacking it into the
+    firmware's own tables, and refuses with a reason. `checkPresetBlob`
+    checks without loading, for step 5's trial.
+  - A range for every field (`Face::kFieldRanges`).
+  - `sultana_core_load_preset()` in the host core, and
+    `sultana-replay --preset`, `--check-preset` and `--dump-builtin`.
+  - In the bridge: `src/presets/` (the document's types, the validator, the
+    compiler) and `scripts/compile-preset.mjs`. No routes or storage yet.
+  - Checked: the bridge's compiler and the firmware's own writer make the
+    same 6448 bytes of the built-in preset
+    (`host/fixtures/builtin.blob`, committed and compared by both sides'
+    tests). Every fixture replays from that blob with the same trace and
+    the same frames, in both robots. The loader refuses a blob cut short at
+    any length, one with any single bit changed, and 58 particular kinds of
+    damage; it draws every field at both ends of its range; and 30,000
+    randomly damaged blobs (checksum made to agree) ran clean under the
+    address and undefined-behaviour sanitizers. 300 random presets the
+    bridge's validator accepts are each loaded by the firmware. Both
+    firmwares and the Mac app build.
+  - Not checked: the Windows app was not built. Nothing on a robot loads a
+    blob yet, so the loader has only run on the host.
+  - Workflow change: after the built-in preset changes (the editor's Save),
+    `make golden` in both robots' `host/` folders rewrites `builtin.blob`;
+    until then both robots' tests and the bridge's fail.
+  - Left for later: the document is still the editor's shape, redundancies
+    and all (`keyframe_count` beside `keyframes`). Step 8, when the editor
+    moves, is the time to tidy it, with a schema bump.
+    `Face::kVerbTransitionDurMs` stays a firmware constant: the blob does
+    not carry the verb cross-fade.
+- Steps 4 to 9: not started.
 
 ## 7. Open decisions
 

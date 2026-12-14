@@ -39,15 +39,16 @@ it has run on the v4 board yet.
 
 ## Planned: face presets
 
-Agreed, with its first two steps built (PSRAM on v3; the firmware naming
-triggers, not verbs, and reading its face data through an active preset):
-the plan is [`face-presets/PLAN.md`](face-presets/PLAN.md), and its §6 says
-where each step stands. The face data moves out of
+Agreed, with its first three steps built (PSRAM on v3; the firmware naming
+triggers, not verbs, and reading its face data through an active preset;
+the compiled preset, the bridge's compiler for it and the firmware's
+loader): the plan is [`face-presets/PLAN.md`](face-presets/PLAN.md), and
+its §6 says where each step stands. The face data moves out of
 the firmware's headers into presets stored with an account on the hosted
 bridge. Devices download the preset they are given, an account can hold
 several, and the face editor becomes part of the bridge's site, which takes
-on the editor's look. Next is step 3: the compiled preset (the blob) and
-the firmware's loader for it.
+on the editor's look. Next is step 4: storing presets on the bridge and
+serving them to devices.
 
 Until the site has a Colours page (step 8), a robot's background and
 foreground can only be changed by editing the built-in preset: the

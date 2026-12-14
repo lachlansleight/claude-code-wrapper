@@ -106,7 +106,13 @@ changed: `triggers`, `emotionBreathes`, `restingEmotion` and `colours`
 ([`EDITOR_OUTPUT.md`](EDITOR_OUTPUT.md) says what each holds).
 
 After saving, rebuild the firmware, and the Sultana app if you want its face to
-match.
+match. Then run `make golden` in `robot/sultana-bot-v4/host` and
+`robot/sultana-bot-v3/host`, and commit what it rewrites with the save:
+`fixtures/builtin.blob` is the built-in preset as a device would download
+it, and both robots' tests and the bridge's compare against it. The values
+a field may hold have limits the firmware enforces
+([`docs/firmware/PRESET_BLOB.md`](../docs/firmware/PRESET_BLOB.md)); the
+sliders stay inside them.
 
 ## Talking to the robot
 

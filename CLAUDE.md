@@ -56,6 +56,7 @@ bridge-server/                # the bridge service (Node); local or hosted
     activity-classify.ts      # tool name → ActivityKind table
     activity-summary.ts       # ActivityRef.summary builder
     adapters/{claude,codex,cursor,opencode,index,types}.ts
+    presets/                  # face presets: the document, validate.ts, and blob.ts (compiles one for a device)
     transcript.ts             # mid-turn assistant text from Claude transcripts (local mode)
     env-json.ts               # how the hosted bridge's Firebase settings are encoded in its environment
     turn-logs.ts, logger.ts, types.ts, mojibake.ts, dotenv.ts
@@ -247,6 +248,20 @@ all adapter memory) and infers the resolution
   the plan and says which steps are done. Adding a drawing parameter touches
   many places: [`docs/firmware/ADDING_A_FACE_PARAMETER.md`](docs/firmware/ADDING_A_FACE_PARAMETER.md)
   lists them.
+- A preset reaches a device as a **blob**
+  ([`docs/firmware/PRESET_BLOB.md`](docs/firmware/PRESET_BLOB.md)). The
+  layout exists three times and they change together: the firmware's loader
+  (`robot/*/src/face/PresetBlob.cpp`, the same file in both robots), the
+  bridge's compiler (`bridge-server/src/presets/blob.ts`) and the firmware's
+  test writer (`robot/*/host/core/blob_writer.h`). The loader trusts nothing
+  in a blob; anything it should refuse wants a case in v4's preset test. The
+  rules it enforces are also the bridge's (`presets/validate.ts`), and a
+  field's range is in both `Face::kFieldRanges` and `presets/fields.ts`.
+- `robot/*/host/fixtures/builtin.blob` is the built-in preset as a blob.
+  Both robots' `make test` and the bridge's `npm test` compare against it,
+  so after the built-in changes (the face editor's Save or `npm run
+  emit-config`) run `make golden` in both `host/` folders and commit the
+  blobs with it.
 - When editing firmware, **test on-device**. Type-checking / Arduino
   compile aren't enough for servo or display work. If no hardware is
   available, say so explicitly.
@@ -261,7 +276,8 @@ all adapter memory) and infers the resolution
   (and the same in `robot/sultana-bot-v3/host`) replays recorded bridge
   sessions through the unmodified firmware and diffs golden traces; v4's also
   runs a stepper simulation, a sound test and a preset test (a preset other
-  than the built-in, to check nothing depends on what the built-in holds).
+  than the built-in, to check nothing depends on what the built-in holds,
+  and the blob loader against damaged blobs, built with the sanitizers).
   Run it after behaviour changes; if a change is intended, `make golden` and
   commit the new traces with it. The traces record verbs, expressions and
   mood, not pixels: for a change that must not alter what is drawn, compare

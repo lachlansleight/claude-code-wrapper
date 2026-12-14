@@ -50,7 +50,9 @@ adding emotions or verbs is done there. See
 [`face-editor/EDITOR_OUTPUT.md`](../../face-editor/EDITOR_OUTPUT.md). What
 a preset cannot add is a drawing parameter, which is a firmware change:
 [`ADDING_A_FACE_PARAMETER.md`](ADDING_A_FACE_PARAMETER.md) lists every
-place it touches.
+place it touches. A preset reaches a device compiled, as a blob:
+[`PRESET_BLOB.md`](PRESET_BLOB.md) is its layout and what the firmware's
+loader refuses.
 
 For the bridge itself (the producer of `agent_event`), see
 [`docs/bridge/OBJECT_INTERFACE.md`](../bridge/OBJECT_INTERFACE.md),

@@ -21,7 +21,8 @@ Needs a C++17 compiler (clang or gcc) and `make`.
 ```bash
 cd robot/sultana-bot-v4/host
 make          # build/libSultanaCore.a and build/sultana-replay
-make test     # replay every fixture, diff against its golden trace,
+make test     # replay every fixture, diff against its golden trace;
+              # check the built-in preset's blob, and replay again from it;
               # then run the stepper simulation, the sound test and
               # the preset test
 ```
@@ -63,6 +64,18 @@ frames the robot sent back (`request_sessions`).
 | `--frame-hash` | Print a hash over every frame pushed, to check whether anything on screen changed. |
 | `--final-state` | Print the core's state JSON at the end. |
 | `--logs` | Show the firmware's `LOG_*` output on stderr. |
+| `--preset FILE` | Load a face preset from its blob before the replay, in place of the built-in. Exits 1, saying why, if the firmware refuses it. |
+
+Two more forms need no log:
+
+| | |
+|---|---|
+| `sultana-replay --check-preset FILE …` | Say whether the firmware would load each blob, and if not, why not. Exits 1 if any is refused. |
+| `sultana-replay --dump-builtin FILE` | Write the built-in preset as a blob. |
+
+A blob is a preset compiled for a device
+([`docs/firmware/PRESET_BLOB.md`](../../../docs/firmware/PRESET_BLOB.md));
+`bridge-server/scripts/compile-preset.mjs` makes one from a preset document.
 
 The log is JSONL, one received WebSocket frame per line, as written by
 `bridge-server/scripts/record-ws.mjs`:
@@ -85,6 +98,14 @@ if the firmware now behaves differently. If the change was intended, run
 diff shows the behaviour change. Recording new fixtures:
 [`fixtures/README.md`](fixtures/README.md).
 
+`fixtures/builtin.blob` is the built-in preset as a blob. `make test` fails
+if the built-in no longer matches it, and replays every fixture a second
+time with the built-in loaded from it: the trace and every frame must be
+the same as from the compiled-in tables. `make golden` rewrites it too, so
+run that after the face editor regenerates the built-in. The bridge's tests
+compile the same preset and compare against this file, which is what keeps
+the bridge's compiler and the firmware's loader in step.
+
 ## How it works
 
 ```
@@ -94,8 +115,10 @@ hal/          Display_host.cpp, LedRing_host.cpp, Stepper_host.cpp, Bridge_host.
               src/bridge/BridgeClient.h
 stepper-sim/  the real src/hal/Stepper.cpp run against a simulated clock
 sound-test/   the synth and the verb sound player, checked against the host build
-preset-test/  the firmware run on a face preset other than the built-in
-core/         sultana_core.h / .cpp: the C API (read the header for the contract)
+preset-test/  the firmware run on a face preset other than the built-in, and
+              the blob loader given damaged blobs (built with the sanitizers)
+core/         sultana_core.h / .cpp: the C API (read the header for the contract);
+              blob_writer.h, which writes a preset as a blob for the tests
 cli/          sultana-replay, plus a dependency-free PNG writer
 third_party/  ArduinoJson 7.4.3 (single header), TFT_eSPI licence
 fixtures/     logs (recorded, and one written by hand), golden traces, the
@@ -153,7 +176,8 @@ player by counting what it asks the speaker for as a timeline is stepped.
 The fixtures only ever run the built-in face preset, where each trigger
 plays a verb of its own. `preset-test/` checks that the firmware goes by
 the active preset and by triggers, not by what the built-in happens to
-contain. `make test` runs it last. It has three parts:
+contain. `make test` runs it last. Its first three parts are about the
+preset; the rest are about loading one from a blob, below.
 
 - **The built-in is well formed.** Every count is within capacity, and
   every index a table holds (an emotion's row, a trigger's verb, a
@@ -178,6 +202,31 @@ contain. `make test` runs it last. It has three parts:
 - **Breathing follows the preset.** `Face::faceBreathes()` is true for an
   emotion flagged as breathing, false for one flagged as holding still,
   false while asleep, and false for a verb with a timeline.
+
+The loader (`src/face/PresetBlob.cpp`) is the only firmware that reads
+bytes from outside, so the same test tries to break it. The whole test, and
+all the firmware it links, is built with the address and
+undefined-behaviour sanitizers (`SANITIZE=` on the `make` command line turns
+them off, for a compiler without them):
+
+- **A round trip.** The built-in, written as a blob, loads back as a preset
+  that writes out as the same bytes. A blob that is refused leaves the
+  loaded preset alone.
+- **A variant from its blob.** A preset that differs from the built-in is
+  loaded through `sultana_core_load_preset()` and run: its triggers, tuning
+  and background are the ones in use, and the core's state names it.
+- **Damage.** A blob cut short at any length is refused, with or without
+  its length and checksum made to agree. So is one with any single bit
+  changed. Then 58 particular kinds: a wrong format or ID, sections missing,
+  doubled or overlong, every count past its capacity, every kind of index
+  pointing outside its table, values the firmware would divide by, numbers
+  that are not finite, names it cannot hold, a field outside its range.
+- **Extremes.** Every field at the least it may be, and at the most, in
+  every emotion and in a verb's keyframes, is loaded and drawn.
+- **Fuzzing.** 400 blobs damaged at random, with the checksum made to
+  agree so that it is the checks on the contents that are tried. Whatever
+  the loader accepts must be well formed and is run. `PRESET_FUZZ=30000
+  build/preset-test` does more.
 
 ## What matches the robot
 

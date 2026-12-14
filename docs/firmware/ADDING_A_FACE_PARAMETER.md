@@ -8,8 +8,9 @@ firmware, in the editor's copy of the face engine, and in the data.
 
 This is the list of those places, in the order to do them. It is written
 for the code as it stands part-way through
-[`docs/face-presets/PLAN.md`](../face-presets/PLAN.md): the last section
-says what the plan's later steps add, and should be filled in as they land.
+[`docs/face-presets/PLAN.md`](../face-presets/PLAN.md) (steps 1 to 3 built):
+the last section says what the plan's later steps add, and should be filled
+in as they land.
 
 The most recent fields to go through this were the four `led_*` fields
 (schema 4 and 5). Searching for one of them, say `led_spot_pos` and
@@ -19,7 +20,10 @@ The most recent fields to go through this were the four `led_*` fields
 
 - Decide the field's unit and range. Every field is a `ParamI16`: a signed
   16-bit value and a strength (0 to 100). A fraction is stored as fixed
-  point (the LED fields are in thousandths).
+  point (the LED fields are in thousandths). The range is enforced: a preset
+  with a value outside it is refused by the robot and by the bridge. Choose
+  it so that every value in it is safe to draw, and wide enough that the
+  editor's slider fits inside it.
 - Decide its default: the value every existing emotion and verb should get,
   chosen so that faces already drawn do not change.
 - Decide whether emotions set it, verbs keyframe it, or both. The LED fields
@@ -27,18 +31,23 @@ The most recent fields to go through this were the four `led_*` fields
   and every verb sets them on its first keyframe.
 - A new field goes at the **end** of the list, before `Count`. The index of
   a field is stored in verb keyframes (`KeyframeOverride::field`), in saved
-  configs and, later, in compiled presets, so inserting one in the middle
-  renumbers everything after it.
+  configs and in compiled presets, so inserting one in the middle renumbers
+  everything after it.
+- A new field is a new **blob format**. A compiled preset (a blob,
+  [`PRESET_BLOB.md`](PRESET_BLOB.md)) is laid out for one number of fields,
+  and a firmware reads one format. Robots that have not been updated go on
+  asking the bridge for the old format, so the old one has to keep working.
 
 ## 1. Firmware (both robots)
 
 `robot/sultana-bot-v4/src/` and `robot/sultana-bot-v3/src/` each need the
-same change. Their `face/FacePrimitives.h`, `face/SceneTypes.cpp` and
-`behaviour/EmotionBlend.cpp` are the same file in both.
+same change. Their `face/FacePrimitives.h`, `face/SceneTypes.cpp`,
+`face/PresetBlob.cpp` and `behaviour/EmotionBlend.cpp` are the same file in
+both.
 
 | Where | What to add |
 |---|---|
-| `face/FacePrimitives.h` | The field in `enum class FieldIndex` (before `Count`), and a `ParamI16` member in `struct FaceParams`, in the same position. |
+| `face/FacePrimitives.h` | The field in `enum class FieldIndex` (before `Count`), a `ParamI16` member in `struct FaceParams` in the same position, and its range in `kFieldRanges`, again in the same position. |
 | `face/SceneTypes.cpp` | A `case` in `fieldConstRef` and in `fieldMutRef`. Everything that walks a row by index (the verb timeline sampler, the emotion and verb combine, the smoothing) goes through these two. |
 | `behaviour/EmotionBlend.cpp` | A line in `blendThree`, which blends the three emotions around the current mood field by field. A field left out stays zero whenever no verb is playing. |
 | Whatever uses it | The renderer or driver that reads the new member of the effective row: `face/FaceRenderer.cpp` for the face, `face/LedSpotlight.cpp` for the LED ring, `hal/MotionBehaviors.cpp` for the arm. A robot without the hardware for it simply never reads it (v3 has no LED ring). |
@@ -49,9 +58,24 @@ Nothing else in the firmware names fields: the tables are sized from
 
 `face/BuiltinPreset.generated.h` is not edited by hand. It ends in a
 `static_assert` on the number of fields, so the firmware will not build
-until the editor has regenerated it (step 3).
+until the editor has regenerated it (step 4).
 
-## 2. The face editor
+## 2. The blob format
+
+The loader, the two writers and the page that describes them
+([`PRESET_BLOB.md`](PRESET_BLOB.md)) change together.
+
+| Where | What to change |
+|---|---|
+| `face/PresetBlob.h` (both robots) | `kBlobFormat`, up by one. |
+| `face/PresetBlob.cpp` (both robots) | Nothing for the field itself: a row is read field by field up to `FieldIndex::Count`, and each value is checked against `kFieldRanges`. It refuses a blob of the old format, which is what a robot should do with one it finds stored from before its update. |
+| `robot/sultana-bot-v4/host/core/blob_writer.h` and v3's copy | The default `format`, to the new number. |
+| `bridge-server/src/presets/fields.ts` | The field, with the same range as the firmware's, in the same position. |
+| `bridge-server/src/presets/blob.ts` | The new number in `BLOB_FORMATS`. The old format must still be written for robots that ask for it: `BASE` and the keyframe overrides have to leave the new field out, and a keyframe that only sets the new field has to go. Today the compiler writes one format and has no such branch; this is where it gains one. |
+| `bridge-server/src/presets/document.ts`, `validate.ts` | The document's schema version, and the new field's rules, which come from `fields.ts`. |
+| [`PRESET_BLOB.md`](PRESET_BLOB.md) | The new format: what changed from the one before. |
+
+## 3. The face editor
 
 The editor has its own TypeScript copy of the face engine
 (`face-editor/src/app/_lib/face-engine/`), and it writes the data.
@@ -66,7 +90,7 @@ The editor has its own TypeScript copy of the face engine
 | `face-config-codegen/format.ts` | Usually nothing. `emitFacePRowCpp` prints a row as four lines and puts every field past the 28th on the last one; `SIGNED_PARAM_INDICES` lists the fields printed with a sign. |
 | `face-engine/faceConfigState.ts` | The schema version's meaning, in the comment on `schemaVersion`. |
 
-## 3. Regenerate the data
+## 4. Regenerate the data
 
 ```bash
 cd face-editor && npm run emit-config
@@ -78,11 +102,27 @@ This loads the snapshot, migrates it, and writes
 should have gained one cell holding the default, and nothing else should
 have changed.
 
-## 4. Check it
+Then rewrite the built-in preset's blob, which both robots' tests and the
+bridge's compare against:
+
+```bash
+cd robot/sultana-bot-v4/host && make golden
+cd ../../sultana-bot-v3/host && make golden
+```
+
+Check `git diff --stat`: `fixtures/builtin.blob` should have changed in
+both, and no trace should have.
+
+## 5. Check it
 
 - `cd robot/sultana-bot-v4/host && make test`, and the same in
   `robot/sultana-bot-v3/host`. A field that changes nothing at its default
-  leaves every golden trace alone.
+  leaves every golden trace alone. v4's preset test draws every field at
+  both ends of its range under the sanitizers, which is the check that the
+  new field's range is safe.
+- `cd bridge-server && npm run build && npm test`: the bridge's compiler
+  must make the same blob of the built-in as the firmware does, and the
+  firmware must load 300 random presets the bridge accepts.
 - The traces record verbs, expressions and mood, not pixels. To show that
   faces already drawn have not moved, compare
   `build/sultana-replay fixtures/NAME.jsonl --seed 1 --frame-hash --tail 200000`
@@ -92,7 +132,7 @@ have changed.
 - On the robot, for anything drawn or moved: the host build cannot show a
   display or a motor misbehaving.
 
-## 5. Docs
+## 6. Docs
 
 [`face-editor/EDITOR_OUTPUT.md`](../../face-editor/EDITOR_OUTPUT.md) (the
 schema's history and which fields the UI edits), and the robot's README if
@@ -100,21 +140,16 @@ the field drives hardware.
 
 ## What the rest of the face presets plan adds
 
-Steps 3 onwards of the plan move the data out of the firmware. When they
+Steps 4 onwards of the plan move the data out of the firmware. When they
 are built, a new field also means the following. None of this exists yet;
 this section is a note of what to expect, to be replaced by the real steps.
 
-- **A new blob format.** A compiled preset (a blob) is laid out for one
-  number of fields. A firmware with the new field asks the bridge for the
-  new format; the bridge keeps the emitter for the old one, which leaves the
-  field out, for robots and apps still on older firmware.
-- **The loader.** The firmware's blob loader has to accept the new format,
-  and either refuse or fill in the default for a blob of the older one that
-  it finds stored from before the update.
-- **The preset schema on the bridge.** The migration in step 2 moves to the
-  bridge with the editor, and runs on every stored preset the first time it
-  is read.
+- **Stored presets.** The migration in step 3 moves to the bridge with the
+  editor, and runs on every stored preset the first time it is read.
+- **Blobs a robot already holds.** A robot updated to the new format finds
+  a blob of the old one in its slot, refuses it, and runs the built-in
+  until it has fetched its preset again in the new format.
 - **The built-in preset.** It is generated from
   `bridge-server/presets/builtin.json`, not from the editor's snapshot.
-- **Order of release.** The bridge must be able to emit the new format
+- **Order of release.** The bridge must be able to write the new format
   before any device asks for it: deploy the bridge first, then flash.

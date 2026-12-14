@@ -15,7 +15,8 @@ Needs a C++17 compiler (clang or gcc) and `make`.
 ```bash
 cd robot/sultana-bot-v3/host
 make          # build/libSultanaCore.a and build/sultana-replay
-make test     # replay every fixture, diff against its golden trace
+make test     # replay every fixture, diff against its golden trace;
+              # check the built-in preset's blob, and replay again from it
 ```
 
 The firmware's per-machine `robot/sultana-bot-v3/src/config.h` must exist (copy
@@ -55,6 +56,12 @@ frames the robot sent back (`request_sessions`).
 | `--frame-hash` | Print a hash over every frame pushed, to check whether anything on screen changed. |
 | `--final-state` | Print the core's state JSON at the end. |
 | `--logs` | Show the firmware's `LOG_*` output on stderr. |
+| `--preset FILE` | Load a face preset from its blob before the replay, in place of the built-in. Exits 1, saying why, if the firmware refuses it. |
+
+`sultana-replay --check-preset FILE …` says whether the firmware would load
+each blob, and `sultana-replay --dump-builtin FILE` writes the built-in
+preset as one. A blob is a preset compiled for a device:
+[`docs/firmware/PRESET_BLOB.md`](../../../docs/firmware/PRESET_BLOB.md).
 
 The log is JSONL, one received WebSocket frame per line, as written by
 `bridge-server/scripts/record-ws.mjs`:
@@ -76,6 +83,15 @@ if the firmware now behaves differently. If the change was intended, run
 `make golden` and commit the new traces with the firmware change, so the
 diff shows the behaviour change. Recording new fixtures:
 [`fixtures/README.md`](fixtures/README.md).
+
+`fixtures/builtin.blob` is the built-in preset as a blob, the same bytes as
+v4's. `make test` fails if the built-in no longer matches it, and replays
+every fixture a second time with the built-in loaded from it: the trace and
+every frame must be the same as from the compiled-in tables. `make golden`
+rewrites it, so run that after the face editor regenerates the built-in.
+The loader's own tests, with damaged blobs, are in
+[v4's host build](../../sultana-bot-v4/host/README.md#the-preset-test): the
+loader is the same file in both robots.
 
 ## How it works
 

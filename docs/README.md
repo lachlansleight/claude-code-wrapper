@@ -66,6 +66,9 @@ The docs in the repo, by what you're trying to do. The top-level
 - [firmware/ADDING_A_FACE_PARAMETER.md](firmware/ADDING_A_FACE_PARAMETER.md):
   every place a new drawing parameter (a field of a face's row) has to be
   added, in the firmware, the editor and the data, in order.
+- [firmware/PRESET_BLOB.md](firmware/PRESET_BLOB.md): the compiled form of a
+  face preset that a device loads: its layout, what the loader refuses, and
+  the tests that tie the bridge's compiler to the firmware.
 - [../robot/sultana-bot-v4/host/README.md](../robot/sultana-bot-v4/host/README.md):
   SultanaCore, the firmware built for a desktop, which the Mac app links:
   its C API, the `sultana-replay` CLI, the replay tests (`make test`) and

@@ -66,6 +66,7 @@ src/
   activity-classify.ts   # tool name → ActivityKind, per agent
   activity-summary.ts    # ActivityRef.summary ("ls -la", "index.ts", ...)
   adapters/              # one parser per agent: claude, codex, cursor, opencode
+  presets/               # face presets: the document, its validator, and the compiler to a blob (no routes yet)
   dotenv.ts, mojibake.ts, logger.ts, types.ts
 dashboard/               # the web dashboard (React), built into dist/dashboard
 forwarders/              # hook forwarders for Codex, Cursor, OpenCode, and Claude Code with the bridge elsewhere (see forwarders/README.md)
@@ -75,6 +76,7 @@ scripts/
   dev-bridges.mjs        # a throwaway hosted + local pair for trying things
   fake-robot.mjs         # stands in for a robot
   record-ws.mjs          # record the WebSocket stream as JSONL
+  compile-preset.mjs     # a preset document to a blob, for trying one on the firmware's host build
 test/                    # node --test; most tests run real bridges on free ports
 firestore.rules          # deny-all rules for the hosted bridge's database
 firebase.json            # where the rules are, and the emulators' ports for test:firebase
@@ -539,6 +541,17 @@ runs `test/firebase.test.mjs`, the same kind of test with the Firebase-backed
 accounts, inside the Firebase Auth and Firestore emulators (ports in
 `firebase.json`). It needs the `firebase` CLI and a Java runtime, touches no
 real project, and is skipped by `npm test`.
+
+`test/presets.test.mjs` starts no bridge. It checks the rules a face preset
+must keep (`src/presets/validate.ts`) and the blob a preset compiles to
+(`src/presets/blob.ts`), against the firmware's own files: the built-in
+preset must compile to exactly
+`robot/sultana-bot-v4/host/fixtures/builtin.blob`, and where the firmware's
+host build is there (`make` in `robot/sultana-bot-v4/host`), 300 random
+presets the validator accepts are each given to the firmware's loader. If
+the first fails after the built-in preset changed, run `make golden` in both
+robots' `host/` folders. The layout is in
+[`docs/firmware/PRESET_BLOB.md`](../docs/firmware/PRESET_BLOB.md).
 
 ```bash
 npm run build
