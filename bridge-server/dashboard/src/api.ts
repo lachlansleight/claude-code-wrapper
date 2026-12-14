@@ -29,7 +29,6 @@ export interface DeviceState {
   /** Speaker volume, 0..100. Only a robot with a speaker reports it. */
   sound_volume?: number
   sound_muted?: boolean
-  colors?: Record<string, string>
 }
 
 export interface Device {

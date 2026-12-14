@@ -43,16 +43,6 @@ export function targetFromClient(client: Client): Target {
   }
 }
 
-function hexToRgb(hex: string): { r: number; g: number; b: number } {
-  const n = parseInt(hex.slice(1), 16)
-  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 }
-}
-
-const COLOURS = [
-  { key: 'background', label: 'Background', fallback: '#000000' },
-  { key: 'foreground', label: 'Face', fallback: '#ffffff' },
-] as const
-
 const DISPLAY_MODES = [
   { value: 'face', label: 'Face' },
   { value: 'text', label: 'Text' },
@@ -67,7 +57,6 @@ function RobotSettings(props: { target: Target }): JSX.Element {
   // What was last chosen here, shown until the robot reports its own state.
   const [mode, setMode] = useState<string | undefined>(state?.display_mode)
   const [armOff, setArmOff] = useState<boolean | undefined>(state?.motors_disabled)
-  const [colours, setColours] = useState<Record<string, string>>({})
   const [angle, setAngle] = useState(0)
   const [volume, setVolume] = useState<number>(state?.sound_volume ?? 50)
   const [muted, setMuted] = useState<boolean | undefined>(state?.sound_muted)
@@ -90,8 +79,8 @@ function RobotSettings(props: { target: Target }): JSX.Element {
       setSent(what)
     })
   }
-  // Not disabled while a send is under way: leaving the colour picker sends,
-  // and that must not swallow the click that took the focus away.
+  // Not disabled while a send is under way: one setting can follow another
+  // without waiting.
   const disabled = !target.online
 
   return (
@@ -218,33 +207,6 @@ function RobotSettings(props: { target: Target }): JSX.Element {
           </div>
         )}
 
-        <div className="setting">
-          <div>
-            <h3>Colours</h3>
-            <p>The face's background and line colour. The robot remembers them.</p>
-          </div>
-          <div className="colours">
-            {COLOURS.map((c) => {
-              const value = colours[c.key] ?? state?.colors?.[c.key] ?? c.fallback
-              return (
-                <label key={c.key}>
-                  <input
-                    type="color"
-                    value={value}
-                    disabled={disabled}
-                    onChange={(e) => setColours((old) => ({ ...old, [c.key]: e.target.value }))}
-                    // Sent when the picker closes, not on every drag of it.
-                    onBlur={(e) => {
-                      if (colours[c.key] === undefined) return
-                      send({ type: 'setColor', key: c.key, ...hexToRgb(e.target.value) }, `${c.label} colour set.`)
-                    }}
-                  />
-                  {c.label}
-                </label>
-              )
-            })}
-          </div>
-        </div>
       </div>
       {!target.online && <Notice>It isn't connected, so settings can't be changed right now.</Notice>}
       {action.error && <Notice>{action.error}</Notice>}

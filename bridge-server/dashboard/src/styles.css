@@ -502,8 +502,7 @@ select {
   background: var(--accent);
   color: var(--accent-ink);
 }
-.arm-test,
-.colours {
+.arm-test {
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -513,20 +512,6 @@ select {
   width: 3rem;
   text-align: right;
   font-variant-numeric: tabular-nums;
-}
-.colours label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-input[type='color'] {
-  width: 2.4rem;
-  height: 2rem;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: none;
-  cursor: pointer;
 }
 
 /* --- Sign-in --- */

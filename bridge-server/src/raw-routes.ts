@@ -85,7 +85,6 @@ function capabilities(): Record<string, unknown> {
         body: { sound_volume: 50, sound_muted: false },
         note: 'Speaker volume (0..100) and mute; either field or both. Persisted on the device. A robot with no speaker ignores it.',
       },
-      { path: '/api/raw/config/set-color', body: { color: 0, r: 0, g: 0, b: 0 }, note: 'color = NamedColor index on device' },
       { path: '/api/raw/servo/hold', body: { angle: 0, duration_ms: 3000 } },
     ],
     examples_verbatim: [
@@ -232,22 +231,6 @@ export async function handleRawRoute(ctx: RawRouteContext): Promise<boolean> {
         ...(volume !== null ? { sound_volume: volume } : {}),
         ...(hasMuted ? { sound_muted: body.sound_muted } : {}),
       })
-      return ok()
-    }
-
-    case '/api/raw/config/set-color': {
-      const color = Number.isFinite(num(body.color)) ? Math.floor(num(body.color)) : Number.NaN
-      const clampByte = (x: unknown): number => {
-        const n = num(x)
-        return Number.isFinite(n) ? Math.max(0, Math.min(255, Math.round(n))) : Number.NaN
-      }
-      const r = clampByte(body.r)
-      const g = clampByte(body.g)
-      const b = clampByte(body.b)
-      if (!Number.isFinite(color) || color < 0 || !Number.isFinite(r) || !Number.isFinite(g) || !Number.isFinite(b)) {
-        return bad('color_r_g_b_required')
-      }
-      emit({ type: 'setColor', color, r, g, b })
       return ok()
     }
 

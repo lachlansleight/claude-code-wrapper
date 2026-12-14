@@ -2,7 +2,7 @@
 // Stands in for a robot, for trying the bridge and dashboard without one. It
 // speaks the same protocol as the firmware's cloud client: it pairs from a
 // code, connects with its key, follows a bus, reports its settings, and
-// obeys the dashboard (display mode, arm, colours, "follow this bus").
+// obeys the dashboard (display mode, arm, sound, "follow this bus").
 //
 //   node scripts/fake-robot.mjs --url http://127.0.0.1:8798 --key sdk_dev_robot --bus bus_main
 //   node scripts/fake-robot.mjs --url http://127.0.0.1:8798 --pair
@@ -33,7 +33,6 @@ const state = {
   motors_disabled: false,
   sound_volume: 50,
   sound_muted: false,
-  colors: { background: '#000000', foreground: '#ffffff' },
 }
 
 const log = (...parts) => console.log(new Date().toISOString().slice(11, 19), ...parts)
@@ -122,14 +121,6 @@ function connect() {
         )
         report()
         break
-      case 'setColor': {
-        const hex = '#' + [m.r, m.g, m.b].map((v) => Number(v).toString(16).padStart(2, '0')).join('')
-        const which = typeof m.key === 'string' ? m.key : m.color === 1 ? 'foreground' : 'background'
-        state.colors[which] = hex
-        log(`colour ${which} = ${hex}`)
-        report()
-        break
-      }
       case 'set_servo_position':
         log(`arm to ${m.angle} degrees for ${m.duration_ms} ms`)
         break
