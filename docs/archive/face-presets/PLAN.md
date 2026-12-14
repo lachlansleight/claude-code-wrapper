@@ -1,8 +1,15 @@
 # Face presets: face data in the database, fetched by devices, edited on the bridge site
 
-> **Status (2026-12-14): agreed; steps 1 to 3 built.** This is the plan. It
-> becomes an archive entry once built; until then it is not a description of
-> the code. [§6](#6-build-order) says where each step stands.
+> **Archived 2026-12-14.** Built, all nine steps; the hosted bridge has not
+> yet been deployed with the last of it. This is the plan as agreed, kept
+> for the reasoning; it is not a description of the code.
+> [§6](#6-build-order) records what each step did, what was checked, and
+> where the build differs from the plan. The current docs are
+> [`docs/FACE_PRESETS.md`](../../FACE_PRESETS.md),
+> [`bridge-server/README.md`](../../../bridge-server/README.md#face-presets),
+> [`docs/firmware/PRESET_BLOB.md`](../../firmware/PRESET_BLOB.md) and
+> [`docs/firmware/STORED_PRESETS.md`](../../firmware/STORED_PRESETS.md); what
+> is left is in [`docs/ROADMAP.md`](../../ROADMAP.md).
 
 ## 1. What this is for
 
@@ -177,7 +184,7 @@ in numbers, not names, so they work with any set of emotions.
 ### 4.3 The blob
 
 Built in step 3; the layout is in
-[`docs/firmware/PRESET_BLOB.md`](../firmware/PRESET_BLOB.md).
+[`docs/firmware/PRESET_BLOB.md`](../../firmware/PRESET_BLOB.md).
 
 One file: a 48-byte header (`SFPB`, the blob format, the length, a CRC-32
 of the whole blob, the preset's version and ID), then sixteen tagged
@@ -231,7 +238,7 @@ For a device, with its key:
 | `GET /api/device/preset/blob?format=N` | The compiled blob for that device's preset. |
 
 The exact bodies and answers are in
-[`bridge-server/README.md`](../../bridge-server/README.md#face-presets).
+[`bridge-server/README.md`](../../../bridge-server/README.md#face-presets).
 
 One new device message, sent to each connected device whose preset was
 saved or whose assignment changed:
@@ -272,7 +279,7 @@ It carries nothing to trust. The device answers it by running the check.
    before the loop has run 30 s.
 
 The detail, as built, is in
-[`docs/firmware/STORED_PRESETS.md`](../firmware/STORED_PRESETS.md).
+[`docs/firmware/STORED_PRESETS.md`](../../firmware/STORED_PRESETS.md).
 
 A robot on a local bridge does none of this and runs the built-in. A cloud
 robot that starts with no network runs whatever is in its active slot.
@@ -301,7 +308,7 @@ As built (step 6), the rules are not written again in each app: the core
 runs the robots' own `StoredPreset` and `PresetCheck` over a store that
 keeps files in a folder, and an app's part is the connection, the two HTTP
 requests, and telling the engine where things stand after it starts again.
-[`docs/firmware/STORED_PRESETS.md`](../firmware/STORED_PRESETS.md#the-desktop-apps)
+[`docs/firmware/STORED_PRESETS.md`](../../firmware/STORED_PRESETS.md#the-desktop-apps)
 has it.
 
 ## 5. Work by area
@@ -849,7 +856,48 @@ Where each step stands:
     carry it. The document's shape was not tidied (step 3 suggested doing it
     here): the old editor still reads and writes it, so it waits until
     there is one editor.
-- Step 9: not started.
+- **Step 9** (2026-12-14): done, except the deploy. What it did:
+  - **The built-in script.** `bridge-server/src/presets/header.ts` writes
+    `BuiltinPreset.generated.h` from a preset document, numbering the verbs
+    and triangulating the emotions with the blob compiler's own functions.
+    `npm run builtin` (`scripts/builtin-preset.mjs`) writes it into both
+    robots from `presets/builtin.json`; given a preset exported from the
+    Face Editor it makes that the built-in first; `--check` writes nothing
+    and fails if a header is out of date. `presets/builtin.json` is now the
+    source of the built-in, not a copy of the editor's snapshot.
+  - Before the old generator went, the new one's output was compared with
+    the header it had written: the same, byte for byte, but for the two
+    comment lines that named the editor.
+  - **`face-editor/` is deleted**, with its launch configuration. What
+    still described the site's pages moved to
+    [`docs/FACE_PRESETS.md`](../../FACE_PRESETS.md), which replaces its
+    README and `EDITOR_OUTPUT.md`; the engine port's README moved to
+    `bridge-server/dashboard/src/face-engine/`.
+  - The site's folders took the names the old editor's absence allows:
+    `dashboard/src/face-editor/` became `editor/lib/`, and
+    `face-config-codegen/` (which generates no code there) became
+    `preset-document/`.
+  - Tests: each robot's header must be what `presets/builtin.json` gives
+    (in place of the test that compared the JSON with the editor's
+    snapshot). Hand-editing a header, or the JSON without the script, fails
+    it.
+  - Docs: every page that pointed at the editor now points at the site or
+    at `FACE_PRESETS.md`; `ADDING_A_FACE_PARAMETER.md` is rewritten for the
+    code as it is; this plan moved to the archive.
+  - Checked: the bridge's 113 tests; both robots' `make test` (traces, the
+    built-in blob, v4's preset test); both firmwares compile, each to the
+    same size as before (the headers changed in comments only); the site
+    type-checks and builds, and so does the app's bundle; the script's
+    three modes, including a changed preset written into the JSON and both
+    headers, and a document that is not a preset refused.
+  - Not done: **the deploy.** `sultanabridge.of.glass` still serves the
+    site from before the Face Editor. Nothing was flashed: the firmware
+    changed in comments only.
+  - Found while writing the docs, and not built: the bridge has no
+    migration for stored presets. §5.2 put "validation and migration" in
+    `src/presets/`; only validation is there, since no schema change has
+    happened since. The first new field needs it
+    (`docs/firmware/ADDING_A_FACE_PARAMETER.md`, step 4).
 
 ## 7. Open decisions
 

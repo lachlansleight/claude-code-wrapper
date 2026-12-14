@@ -65,7 +65,7 @@ The docs in the repo, by what you're trying to do. The top-level
   [CONFIG_AND_HAL](firmware/CONFIG_AND_HAL.md).
 - [firmware/ADDING_A_FACE_PARAMETER.md](firmware/ADDING_A_FACE_PARAMETER.md):
   every place a new drawing parameter (a field of a face's row) has to be
-  added, in the firmware, the editor and the data, in order.
+  added, in the firmware, the bridge, the site and the data, in order.
 - [firmware/PRESET_BLOB.md](firmware/PRESET_BLOB.md): the compiled form of a
   face preset that a device loads: its layout, what the loader refuses, and
   the tests that tie the bridge's compiler to the firmware.
@@ -83,14 +83,15 @@ The docs in the repo, by what you're trying to do. The top-level
   (and [v3's](../robot/sultana-bot-v3/docs/api/README.md)): generating API
   docs from the firmware's comments with Doxygen.
 
-## The face editor
+## The face
 
-- [../face-editor/README.md](../face-editor/README.md): running it, its
-  pages, saving the face data, and the Control page.
-- [../face-editor/EDITOR_OUTPUT.md](../face-editor/EDITOR_OUTPUT.md): every
-  table in the face config and which ones the UI edits.
-- [../face-editor/src/app/_lib/face-engine/README.md](../face-editor/src/app/_lib/face-engine/README.md):
-  the TypeScript port of the firmware's face code.
+- [FACE_PRESETS.md](FACE_PRESETS.md): what a face preset holds (emotions,
+  verbs, notes, triggers, colours), editing one in the Face Editor on the
+  bridge's site, how a save reaches a device, and changing the built-in
+  preset the firmware compiles in.
+- [../bridge-server/dashboard/src/face-engine/README.md](../bridge-server/dashboard/src/face-engine/README.md):
+  the TypeScript port of the firmware's face code, which the site draws
+  with.
 
 ## The desktop apps
 
@@ -112,12 +113,9 @@ The docs in the repo, by what you're trying to do. The top-level
 ## Plans
 
 - [ROADMAP.md](ROADMAP.md): what's next, later ideas, and known bugs.
-- [face-presets/PLAN.md](face-presets/PLAN.md): the agreed plan, part
-  built (its §6 says which steps), for face data stored with an account,
-  downloaded by devices, and edited on the bridge's site.
 - [archive/README.md](archive/README.md): finished, superseded or dropped
-  plans, each marked with what happened to it. The cloud bridge's plan is
-  there.
+  plans, each marked with what happened to it. The plans for the cloud
+  bridge and for face presets are there.
 
 ## Working on the code
 

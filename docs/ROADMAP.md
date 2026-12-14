@@ -37,53 +37,51 @@ it has run on the v4 board yet.
   identical, a candidate for a shared library; `bridge/` differs only in
   what `CloudLink.cpp` reports).
 
-## Planned: face presets
+## Face presets: built, not yet deployed
 
-Agreed, with eight of its nine steps built (PSRAM on v3; the firmware
-naming triggers, not verbs, and reading its face data through an active
-preset; the compiled preset, the bridge's compiler for it and the firmware's
-loader; presets stored with an account on a hosted bridge, given to devices
-and served to them compiled; the robots fetching the preset they are given,
-trying it and keeping it; the desktop apps doing the same; the bridge's
-site rebuilt in the editor's look, opening on the live robot; and the Face
-Editor on that site, editing what is in a preset): the plan is
-[`face-presets/PLAN.md`](face-presets/PLAN.md), and its §6 says where each
-step stands. The face data has moved out of the firmware's headers into
-presets stored with an account on the hosted bridge. Devices download the
-preset they are given, an account can hold several, and they are made and
-edited on the bridge's site: a preset can be made, changed on every page
-(General, Emotions, Verbs, Triggers, Colours), saved, and is on the robot
-wearing it a few seconds later, with nothing in the repo touched.
+The face data has moved out of the firmware's headers into **presets**
+([`FACE_PRESETS.md`](FACE_PRESETS.md)): the built-in one every device
+carries, and those an account keeps on the hosted bridge, where they are
+made and edited in the site's Face Editor and downloaded by the devices
+given them. The plan it was built from, with what each of its nine steps
+did and checked, is in
+[`archive/face-presets/`](archive/face-presets/PLAN.md). `face-editor/` is
+gone: its pages are in the bridge's site, and the built-in preset's source
+is `bridge-server/presets/builtin.json`, which `npm run builtin` writes into
+the firmware.
 
-Next is step 9, the last: retire `face-editor/`, which is now only what
-writes the built-in preset into the firmware's headers (a script takes that
-over, from `bridge-server/presets/builtin.json`), finish the docs, and
-deploy. Until `main` is deployed, `sultanabridge.of.glass` answers the
-preset routes (as of 2026-12-14) but serves the site from before the Face
-Editor.
+**To do: deploy.** `sultanabridge.of.glass` answers the preset routes (as of
+2026-12-14) but serves the site from before the Face Editor. Deploying
+`main` ([`HOSTING.md`](HOSTING.md)) puts the Face Editor there. Nothing on
+a device needs changing for it: a robot or an app on current firmware
+already asks which preset to run.
 
-How a robot or an app keeps a preset is in
-[`firmware/STORED_PRESETS.md`](firmware/STORED_PRESETS.md). It has run on v3
-and in the Mac app; not on v4, and not in the Windows app, which has only
-been compiled.
+What has and hasn't run:
 
-Left from step 8, none of it in the way of step 9:
+- Robots: v3 has fetched, tried, kept and refused presets on the bench; v4's
+  firmware has the same code and has not run it.
+- The Mac app has; the Windows app has only been compiled.
+- The Face Editor has been used against the dev bridges, not with Firebase
+  sign-in or on the live bridge. Its sound preview loads but has not been
+  listened to.
 
-- The editor has no import: a preset exported as JSON can only be brought
-  back with `POST /api/presets`.
-- A stored document is still the old editor's shape, redundancies and all
-  (`keyframe_count` beside `keyframes`, `verbTransitionDurMs`, which no
-  device reads). Tidying it is a schema bump, easier once there is one
-  editor.
-- The Emotions and Verbs pages are the old editor's panels as they were:
-  their text still says things like "Auto-Send (robot)", and renaming is a
-  browser prompt.
-- The sound preview has been loaded in the site but not listened to.
+Left undone, in rough order of usefulness:
 
-It takes in two things that used to be listed under Later: behaviour mapped
-by something other than hard-coded verbs in `EventRouter` (the plan's
-triggers), and the face editor's renaming, idle-animation editor and tuning
-panel.
+- **Migrating stored presets when a field is added.** The bridge reads one
+  schema version and has nothing that brings an older document up to date.
+  The first new drawing parameter has to add that
+  ([`firmware/ADDING_A_FACE_PARAMETER.md`](firmware/ADDING_A_FACE_PARAMETER.md),
+  step 4).
+- **Import.** A preset exported as JSON can only be brought back with
+  `POST /api/presets`, or made the built-in with `npm run builtin`.
+- **The document's shape** is the old editor's, redundancies and all
+  (`keyframe_count` beside `keyframes`; `verbTransitionDurMs`, which no
+  device reads). Tidying it is a schema bump, and wants the migration above.
+- **The Emotions and Verbs pages** are the old editor's panels as they
+  were: some of their wording is from before ("Auto-Send (robot)"), and
+  renaming is a browser prompt.
+- **v4's escape button** (GPIO13, back to the built-in face) is in the
+  firmware and not yet on a body; until it is, the escape is over serial.
 
 ## The hosted bridge: what it doesn't do yet
 
@@ -155,9 +153,9 @@ on Windows 10 only.
 - HTTP-hook plugins for other agents, where they support HTTP hooks.
 - Pairing a robot on the local network without typing a token (a robot on
   the hosted bridge already pairs by code); mDNS instead of the subnet sweep.
-- After face presets: seeing unsaved edits on a real robot as you drag;
-  editable rules for which events fire which trigger and how they move the
-  mood; firmware updates over the air.
+- For the face: seeing unsaved edits on a real robot as you drag; editable
+  rules for which events fire which trigger and how they move the mood;
+  firmware updates over the air.
 
 ## Known issues
 
@@ -176,7 +174,7 @@ on Windows 10 only.
   could not reset the chip through it. It then came back by itself. The
   cause is not known. It was not the firmware starting with nothing reading
   the port: that was tried and the port answered afterwards. See step 5 in
-  [`face-presets/PLAN.md`](face-presets/PLAN.md), §6.
+  [`archive/face-presets/PLAN.md`](archive/face-presets/PLAN.md), §6.
 - **A cloud robot with no WiFi shows no face.** `setup()` opens the
   provisioning portal when no remembered network connects, and stays there,
   so a robot away from its networks never runs its face, stored preset or

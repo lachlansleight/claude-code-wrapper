@@ -102,7 +102,8 @@ diff shows the behaviour change. Recording new fixtures:
 if the built-in no longer matches it, and replays every fixture a second
 time with the built-in loaded from it: the trace and every frame must be
 the same as from the compiled-in tables. `make golden` rewrites it too, so
-run that after the face editor regenerates the built-in. The bridge's tests
+run that after the built-in changes (`npm run builtin` in `bridge-server`).
+The bridge's tests
 compile the same preset and compare against this file, which is what keeps
 the bridge's compiler and the firmware's loader in step.
 

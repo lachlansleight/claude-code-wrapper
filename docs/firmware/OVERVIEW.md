@@ -40,9 +40,10 @@ robot/sultana-bot-v3/
   host/                   the same code built for a desktop, replay tests
 ```
 
-`BuiltinPreset.generated.h` is written into both firmwares by the face
-editor's Save (`npm run emit-config` does the same without the UI). Don't
-edit it by hand.
+`BuiltinPreset.generated.h` is written into both firmwares from
+`bridge-server/presets/builtin.json` (`npm run builtin` in `bridge-server`;
+[`FACE_PRESETS.md`](../FACE_PRESETS.md#changing-the-built-in)). Don't edit
+it by hand.
 
 ## The face preset
 
@@ -280,7 +281,7 @@ settings are in
   maps `Motion::currentOffsetDeg()` across the effective `arm_min_deg` …
   `arm_max_deg`. Arm range and timing are four `FaceParams` fields
   (`arm_min_deg`, `arm_max_deg`, `arm_period_ms`, `arm_interval_ms`), tuned
-  in the face editor (emotion anchors and verb keyframes).
+  in the Face Editor (emotion anchors and verb keyframes).
 - **The bridge classifies tools, the firmware classifies access.**
   `activity-classify.ts` (bridge) maps tool name → `ActivityKind`;
   `AgentEvents::classifyActivity` maps `ActivityKind` plus shell-command

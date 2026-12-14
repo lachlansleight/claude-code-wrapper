@@ -6,7 +6,8 @@
 //
 // A device is never pushed a preset. It asks on start-up; when a preset it
 // was given is saved, or it is given another, it is sent
-// `device.preset_changed` and asks again. docs/face-presets/PLAN.md, §4.
+// `device.preset_changed` and asks again. docs/FACE_PRESETS.md; the design is
+// docs/archive/face-presets/PLAN.md, §4.
 
 import { createHash } from 'node:crypto'
 import { HttpError } from './http-error.js'

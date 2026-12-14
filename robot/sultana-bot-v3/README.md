@@ -135,7 +135,8 @@ docs/api/              how to generate API docs with Doxygen
 
 The firmware names no emotion, verb or expression. They are data in a face
 preset, and the one compiled in is `src/face/BuiltinPreset.generated.h`,
-written by the [face editor](../../face-editor/README.md); edit it there.
+written from `bridge-server/presets/builtin.json`: to change it, see
+[face presets](../../docs/FACE_PRESETS.md#changing-the-built-in).
 That includes the face's background and foreground colours, which are not a
 setting of the robot. See
 [`docs/firmware/OVERVIEW.md`](../../docs/firmware/OVERVIEW.md#the-face-preset).

@@ -88,7 +88,8 @@ diff shows the behaviour change. Recording new fixtures:
 v4's. `make test` fails if the built-in no longer matches it, and replays
 every fixture a second time with the built-in loaded from it: the trace and
 every frame must be the same as from the compiled-in tables. `make golden`
-rewrites it, so run that after the face editor regenerates the built-in.
+rewrites it, so run that after the built-in changes (`npm run builtin` in
+`bridge-server`).
 The loader's own tests, with damaged blobs, are in
 [v4's host build](../../sultana-bot-v4/host/README.md#the-preset-test): the
 loader is the same file in both robots.

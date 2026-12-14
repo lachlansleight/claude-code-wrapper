@@ -63,10 +63,10 @@ Any WebSocket client may inject synthetic lifecycle events using:
 Over HTTP, `POST /hooksRaw/<agent>` with
 `{ "events": [{ "event": { "kind": "turn.started" }, "session_id": "s1", "turn_id": "t1" }] }`
 does the same. Either way the bridge tracks sessions and pending
-permissions as it does for real hooks. The face
-editor's **Control** page (`/control`, see
-[`face-editor/README.md`](../../face-editor/README.md)) uses it to drive a
-simulated agent, and shows the bridge's live WebSocket feed.
+permissions as it does for real hooks. A bus's page on the bridge's site
+(**Drive this bus by hand…**, see
+[`bridge-server/README.md`](../../bridge-server/README.md#the-dashboard))
+uses it to drive a pretend agent, beside the bus's live feed.
 
 The robot follows one session at a time (the latest to start a turn), so a
 simulated session takes over from a real one, and the other way round.
@@ -153,7 +153,6 @@ How to send each:
   degrees and may be fractional; sultana-bot-v3 rounds it for its servo.
 
 The face's colours are not set this way. Background and foreground belong
-to the face preset compiled into the firmware, not to a robot's settings:
-changing them means editing `colours` in the face editor's config and
-regenerating (see
-[`face-editor/EDITOR_OUTPUT.md`](../../face-editor/EDITOR_OUTPUT.md)).
+to the face preset a device runs, not to a robot's settings: they are
+changed on the Face Editor's Colours page (see
+[`FACE_PRESETS.md`](../FACE_PRESETS.md)).

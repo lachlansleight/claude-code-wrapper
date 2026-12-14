@@ -68,11 +68,11 @@ src/
   activity-classify.ts   # tool name → ActivityKind, per agent
   activity-summary.ts    # ActivityRef.summary ("ls -la", "index.ts", ...)
   adapters/              # one parser per agent: claude, codex, cursor, opencode
-  presets/               # face presets: the document, its validator, the compiler to a blob, the built-in
+  presets/               # face presets: the document, its validator, the compiler to a blob, the built-in and its firmware header
   dotenv.ts, mojibake.ts, logger.ts, types.ts
-dashboard/               # the site (React, Tailwind), built into dist/dashboard; src/face-engine is the face in TypeScript
+dashboard/               # the site (React, Tailwind), built into dist/dashboard; src/face-engine is the face in TypeScript, src/editor the Face Editor
 forwarders/              # hook forwarders for Codex, Cursor, OpenCode, and Claude Code with the bridge elsewhere (see forwarders/README.md)
-presets/builtin.json     # the built-in face preset, written by the face editor's Save
+presets/builtin.json     # the built-in face preset: the source the firmware's copy is written from
 scripts/
   build-dashboard.mjs    # builds the dashboard
   bundle.mjs             # the bridge as one file plus the dashboard, for the Sultana app
@@ -80,6 +80,7 @@ scripts/
   fake-robot.mjs         # stands in for a robot
   record-ws.mjs          # record the WebSocket stream as JSONL
   compile-preset.mjs     # a preset document to a blob, for trying one on the firmware's host build
+  builtin-preset.mjs     # npm run builtin: the firmware's built-in header from presets/builtin.json
 test/                    # node --test; most tests run real bridges on free ports
 firestore.rules          # deny-all rules for the hosted bridge's database
 firebase.json            # where the rules are, and the emulators' ports for test:firebase
@@ -320,7 +321,7 @@ Routes marked **bus** act on one bus: see [Buses](#buses).
 | GET | `/api/config` | `{ version, mode, auth, firebase? }`: what the dashboard needs before sign-in. No token. |
 | GET | `/api/me` | Who the credential is: `{ mode, account, kind, manage, device_id?, device? }`. |
 | POST | `/hooks/:agent` | **bus.** A hook, in either shape above → `204`. `400 hook_type_required` if it has neither `hook_type` nor `hook_event_name`. On a hosted bridge, `?raw=1` also passes the payload on as a `raw_hook`. |
-| POST | `/hooksRaw/:agent` | **bus.** Already-classified events, `{ events: [{ event, session_id?, turn_id? }] }` → `204`. Each is broadcast as an `agent_event` from `:agent` (`session_id` defaults to `debug`), with sessions and pending permissions tracked as for real hooks. The face editor's Control page and Logs replay use it. |
+| POST | `/hooksRaw/:agent` | **bus.** Already-classified events, `{ events: [{ event, session_id?, turn_id? }] }` → `204`. Each is broadcast as an `agent_event` from `:agent` (`session_id` defaults to `debug`), with sessions and pending permissions tracked as for real hooks. The pretend agent on a bus's page of the dashboard uses it. |
 | POST | `/api/messages` | **bus.** `{ content, chat_id?, meta? }` → `{ chat_id, status: "forwarded" }`. Appended to the chat log and broadcast as `inbound_message`. Nothing delivers it to an agent. |
 | GET | `/api/messages/:chat_id` | **bus.** `{ chat_id, messages }` |
 | GET | `/api/state` | **bus.** `{ chats, pending_permissions, uptime_seconds }` |
@@ -506,10 +507,7 @@ Known bugs:
    tail -f /tmp/smoke.jsonl     # in another terminal
    ```
    or open the bridge's own dashboard at
-   `http://127.0.0.1:8797/#token=test`, or the face editor's Control page
-   ([`face-editor/README.md`](../face-editor/README.md), `npm run dev`,
-   http://localhost:3999/control) with its bridge address set to port 8797
-   and its key to `test`.
+   `http://127.0.0.1:8797/#token=test` and look at **This bridge**.
 3. Fire a hook (no token needed from this machine):
    ```bash
    curl -X POST http://127.0.0.1:8797/hooks/claude \
@@ -560,8 +558,15 @@ preset must compile to exactly
 host build is there (`make` in `robot/sultana-bot-v4/host`), 300 random
 presets the validator accepts are each given to the firmware's loader. If
 the first fails after the built-in preset changed, run `make golden` in both
-robots' `host/` folders. The layout is in
-[`docs/firmware/PRESET_BLOB.md`](../docs/firmware/PRESET_BLOB.md).
+robots' `host/` folders. It also checks that each robot's
+`BuiltinPreset.generated.h` is what `presets/builtin.json` gives
+(`src/presets/header.ts`): if that fails, run `npm run builtin`. The layout
+is in [`docs/firmware/PRESET_BLOB.md`](../docs/firmware/PRESET_BLOB.md).
+
+`test/editor-document.test.mjs` bundles the Face Editor's own rules
+(`dashboard/src/preset-document/`, the engine's changes to a preset) and
+runs them against the validator, the compiler and, where it is built, the
+firmware's loader: what the editor saves, the bridge takes.
 
 ```bash
 npm run build
@@ -645,38 +650,34 @@ the versions. The Emotions and Verbs pages can also drive whatever follows a
 bus (`/api/raw/…`) as their buttons are pressed: that moves the face a device
 already has, and is not a preview of unsaved changes.
 
-The pages came from `face-editor/`, which still exists for the built-in
-preset (it writes the firmware's headers). A preset's names are its own:
-the editor requires no particular emotion or verb, only that the resting
-emotion exists and that each trigger's verb does.
+A preset's names are its own: the editor requires no particular emotion or
+verb, only that the resting emotion exists and that each trigger's verb
+does. What each page edits is described more fully in
+[`docs/FACE_PRESETS.md`](../docs/FACE_PRESETS.md).
 
 How it is built (`scripts/build-dashboard.mjs`):
 
 - The pages are bundled by esbuild. The styles are Tailwind
   (`dashboard/tailwind.config.cjs`, `dashboard/src/site.css`): a dark theme
-  whose colours are the `face.*` tokens, the look of the face editor. The
+  whose colours are the `face.*` tokens. The
   pieces every page is made of are in `dashboard/src/ui.tsx`. The header has
   two rows: the second belongs to the page showing, which fills it with
   `<SubHeader>`.
 - The font is Inter, bundled (`@fontsource-variable/inter`, latin only), so
   no page asks a font service for it.
 - `dashboard/src/face-engine/` is the TypeScript port of the firmware's face
-  code, which the home page and the Face Editor draw with. It holds no face
-  data of its own: an engine is made from a preset (`createFrameController`),
-  the home page's from the bridge's `presets/builtin.json` and the editor's
-  from the preset it opened. `face-editor/` still has its own copy of the
-  engine, until it is retired.
-- `dashboard/src/editor/` is the Face Editor's pages, `dashboard/src/face-editor/`
-  and `dashboard/src/face-config-codegen/` what they need from the old
-  editor (the document a preset is stored as, its checks, the sound
-  preview). `dashboard/public/verb-synth.worklet.js`, the robot's synth for
-  that preview, is copied into the built site, where the page loads it by
-  address.
+  code, which the home page and the Face Editor draw with (its README lists
+  the files). It holds no face data of its own: an engine is made from a
+  preset (`createFrameController`), the home page's from the bridge's
+  `presets/builtin.json` and the editor's from the preset it opened.
+- `dashboard/src/editor/` is the Face Editor's pages and panels, with their
+  helpers in `editor/lib/`. `dashboard/src/preset-document/` turns a stored
+  document into the state the editor changes and back, with the editor's
+  own checks. `dashboard/public/verb-synth.worklet.js`, the robot's synth
+  for the sound preview, is copied into the built site, where the page
+  loads it by address.
 - `--local` (the build the desktop apps carry) leaves out the Firebase
   sign-in code and the Face Editor, neither of which a local bridge uses.
-- `test/editor-document.test.mjs` bundles the editor's rules and runs them
-  against the bridge's validator and compiler, and the firmware's loader
-  when its host build is there: what the editor saves, the bridge takes.
 - `npx tsc -p dashboard --noEmit` type-checks the site (`npm run build` does
   not).
 
@@ -762,12 +763,12 @@ code 4001).
 
 ### Face presets
 
-A **face preset** is everything the face editor produces: the emotions,
+A **face preset** is everything the Face Editor produces: the emotions,
 verbs, sounds, colours, tuning, and which verb each of the firmware's
 triggers plays. An account keeps up to 20 (512 KB each) and gives one to each
 device; a device given none runs the **built-in** preset compiled into its
-firmware. The design is in
-[`docs/face-presets/PLAN.md`](../docs/face-presets/PLAN.md). Only a hosted
+firmware. What a preset holds, and how the built-in is changed, is in
+[`docs/FACE_PRESETS.md`](../docs/FACE_PRESETS.md). Only a hosted
 bridge keeps presets: on a local one every route here answers 404
 `not_available_in_local_mode`.
 
@@ -814,9 +815,14 @@ curl -s -H "$AUTH" -X PATCH $API/api/devices/dev_robot -d '{"preset":"fp_…"}'
 curl -s -H 'Authorization: Bearer sdk_dev_robot' "$API/api/device/preset/blob?format=1" -o mine.blob
 ```
 
-The built-in preset the bridge hands out is `presets/builtin.json`, which the
-face editor's Save writes together with the firmware's copy. It is read when
-first asked for, and is not part of [the bundle](#the-bundle).
+The built-in preset the bridge hands out is `presets/builtin.json`. It is
+the source of the built-in: `npm run builtin` (`scripts/builtin-preset.mjs`)
+writes the firmware's copy of it, `src/face/BuiltinPreset.generated.h` in
+both robots, and given a preset exported from the Face Editor makes that the
+built-in first
+([`docs/FACE_PRESETS.md`](../docs/FACE_PRESETS.md#changing-the-built-in)).
+It is read when first asked for, and is not part of
+[the bundle](#the-bundle).
 
 ### Pairing
 

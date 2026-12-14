@@ -111,7 +111,7 @@ Wiring notes:
 ## Rendering at 360×360
 
 The face is still described in the 240-unit space it was designed in:
-`FaceParams`, `BuiltinPreset.generated.h` (the face editor's output), gaze and bob
+`FaceParams`, `BuiltinPreset.generated.h` (the built-in preset), gaze and bob
 amplitudes and verb keyframes are all unchanged from `sultana-bot-v3`. Renderers
 multiply by 1.5 at the point where they draw
 ([`src/core/ScreenGeometry.h`](src/core/ScreenGeometry.h)), so the editor
@@ -197,9 +197,9 @@ the bridge's dashboard, or with a `config_change` frame carrying
 `sound_volume` or `sound_muted` (`POST /api/raw/config/sound`). The board's
 volume pot multiplies whatever they give.
 
-The editor's preview runs a port of the synth
-(`face-editor/public/verb-synth.worklet.js`); a change to one belongs in
-both.
+The Face Editor's preview runs a port of the synth
+(`bridge-server/dashboard/public/verb-synth.worklet.js`); a change to one
+belongs in both.
 
 ## The arm
 

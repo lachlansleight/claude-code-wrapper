@@ -64,8 +64,8 @@ shortened to at most `n` characters, ending in `…`. The robot asks for 1500.
 discriminate the union first.
 
 `simulator` is for synthetic events: the WebSocket `emit_agent_event`
-message and `POST /hooksRaw/simulator`, used by the face editor's Control
-page (see [`CONTROL.md`](CONTROL.md)). Its parser turns real hooks
+message and `POST /hooksRaw/simulator`, used by the pretend agent on a
+bus's page of the site (see [`CONTROL.md`](CONTROL.md)). Its parser turns real hooks
 into nothing.
 
 ## AgentEvent — the classified event

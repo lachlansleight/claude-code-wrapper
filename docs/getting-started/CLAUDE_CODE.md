@@ -20,7 +20,7 @@ you: open the app and skip to step 2. Otherwise, run the standalone bridge.
 Build and run the bridge from a clone of this repo, as in the
 [bridge README](../../bridge-server/README.md#run-the-bridge).
 Keep the default port, 8787. Its `BRIDGE_TOKEN` protects everything that
-comes over the network (the robot, the face editor, other machines); hooks
+comes over the network (the robot, the dashboard, other machines); hooks
 from Claude Code on this machine don't need it. Set `BRIDGE_HOST=0.0.0.0`
 if a robot on your WiFi needs to reach the bridge.
 
@@ -63,10 +63,8 @@ working.
 
 To see the events themselves, watch the bridge's WebSocket stream, either
 in the bridge's own dashboard (Sultana ▸ Open Dashboard in the app, or the
-bridge's address in a browser), on the face editor's Control page
-([`face-editor/README.md`](../../face-editor/README.md): `npm run dev`, then
-http://localhost:3999/control, with the bridge's token in the header's Key
-field or `face-editor/.env`), or by recording it (Node 22+):
+bridge's address in a browser, then **This bridge**), or by recording it
+(Node 22+):
 
 ```bash
 BRIDGE_TOKEN=<token> node bridge-server/scripts/record-ws.mjs /tmp/claude.jsonl

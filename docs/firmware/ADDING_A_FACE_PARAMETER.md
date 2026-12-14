@@ -4,13 +4,13 @@ A face is drawn from one row of numbers: the fields of `Face::FieldIndex`
 (eye and mouth shape, ring colour, arm, LED ring; 32 of them). A face preset
 chooses values for those fields and cannot add one. Adding a field is a
 firmware change, and the field has to be added in every place below, in the
-firmware, in the editor's copy of the face engine, and in the data.
+firmware, in the bridge, in the site's copy of the face engine, and in the
+data.
 
-This is the list of those places, in the order to do them. It is written
-for the code as it stands part-way through
-[`docs/face-presets/PLAN.md`](../face-presets/PLAN.md) (steps 1 to 3 built):
-the last section says what the plan's later steps add, and should be filled
-in as they land.
+This is the list of those places, in the order to do them. No field has
+been added since presets moved out of the firmware
+([`FACE_PRESETS.md`](../FACE_PRESETS.md)), and one piece it will need is not
+built: step 4 says which.
 
 The most recent fields to go through this were the four `led_*` fields
 (schema 4 and 5). Searching for one of them, say `led_spot_pos` and
@@ -58,7 +58,7 @@ Nothing else in the firmware names fields: the tables are sized from
 
 `face/BuiltinPreset.generated.h` is not edited by hand. It ends in a
 `static_assert` on the number of fields, so the firmware will not build
-until the editor has regenerated it (step 4).
+until it has been written again (step 4).
 
 ## 2. The blob format
 
@@ -75,51 +75,55 @@ The loader, the two writers and the page that describes them
 | `bridge-server/src/presets/document.ts`, `validate.ts` | The document's schema version, and the new field's rules, which come from `fields.ts`. |
 | [`PRESET_BLOB.md`](PRESET_BLOB.md) | The new format: what changed from the one before. |
 
-## 3. The face editor
+## 3. The face engine in TypeScript, and the Face Editor
 
-The editor has its own TypeScript copy of the face engine
-(`face-editor/src/app/_lib/face-engine/`), and it writes the data.
-
-The bridge's site has the same files a second time, for its home page and
-its Face Editor: `bridge-server/dashboard/src/face-engine/`, `face-editor/`
-and `face-config-codegen/`. Make every change in the table there too (it has
-no `format.ts`: it writes no firmware headers). Until `face-editor/` is
-retired, both are needed.
+The bridge's site has its own TypeScript copy of the face engine, which its
+home page and Face Editor draw with. Paths are under
+`bridge-server/dashboard/src/`.
 
 | Where | What to add |
 |---|---|
 | `face-engine/faceConfigTypes.ts` | The field in `enum FieldIndex`, in the same position as the firmware's. |
 | `face-engine/faceParams.ts` | The field's name in `PARAM_FIELDS` (same order again), its label in `PARAM_FIELD_LABEL`, and a place in `PARAM_UI_SECTIONS`, which lays out the sliders. |
-| `face-editor/simulatorLayout.ts` | Its slider range in `PARAM_SLIDER_RANGE`, and its scale in `PARAM_DISPLAY_SCALE` if it is fixed point. |
+| `editor/lib/simulatorLayout.ts` | Its slider range in `PARAM_SLIDER_RANGE`, and its scale in `PARAM_DISPLAY_SCALE` if it is fixed point. |
 | The engine port | Whatever draws or previews it: `face-engine/faceRenderer.ts`, `ledRing.ts`, `emotionArmSim.ts`. The blend and the timeline sampler work by index and need nothing. |
-| `face-config-codegen/migrateSchema.ts` | A new schema version (`FACE_CONFIG_SCHEMA_VERSION`) and a migration step that gives older configs the field. A short row is padded by `padRow`, which takes each missing cell from `defaultCell`: add the field's default there. If verbs should set it, add it to their first keyframe as `migrateToV4` did for the LED fields. |
-| `face-config-codegen/format.ts` | Usually nothing. `emitFacePRowCpp` prints a row as four lines and puts every field past the 28th on the last one; `SIGNED_PARAM_INDICES` lists the fields printed with a sign. |
+| `preset-document/migrateSchema.ts` | A new schema version (`FACE_CONFIG_SCHEMA_VERSION`) and a migration step that gives an older document the field, for when the editor opens one. A short row is padded by `padRow`, which takes each missing cell from `defaultCell`: add the field's default there. If verbs should set it, add it to their first keyframe as `migrateToV4` did for the LED fields. |
 | `face-engine/faceConfigState.ts` | The schema version's meaning, in the comment on `schemaVersion`. |
+| `bridge-server/src/presets/header.ts` | Usually nothing. `faceRow` prints an emotion's row as four lines and puts every field past the 28th on the last one; `SIGNED_FIELDS` lists the fields printed with a sign. The field's name in `Face::FieldIndex` is taken from its name in `fields.ts`. |
 
-## 4. Regenerate the data
+## 4. The data
 
-```bash
-cd face-editor && npm run emit-config
-```
+Every preset there is holds rows without the new field: the built-in
+(`bridge-server/presets/builtin.json`) and every preset stored with an
+account. The document's schema version goes up
+(`PRESET_SCHEMA_VERSION` in `bridge-server/src/presets/document.ts`, with
+the site's `FACE_CONFIG_SCHEMA_VERSION`), and each has to be brought up to
+it.
 
-This loads the snapshot, migrates it, and writes
-`FACE_CONFIG_DATA.snapshot.json`, `FACE_CONFIG_DATA.ts`, each robot's
-`src/face/BuiltinPreset.generated.h` and the bridge's copy of the built-in
-preset, `bridge-server/presets/builtin.json` (the same content as the
-snapshot; the bridge's tests fail if the two differ). Check the diff: every
-emotion row should have gained one cell holding the default, and nothing
-else should have changed.
+**This is the piece that is not built.** The bridge reads one schema version
+and refuses any other; it has nothing that brings an older document up to
+date. The first new field has to add that: a migration in
+`bridge-server/src/presets/` (the site's `migrateSchema.ts` is the model: a
+row padded with the field's default), run wherever a stored document is
+read, so that a preset saved before the change still compiles for a device
+and still opens in the editor. It wants tests beside the others in
+`test/presets.test.mjs`.
 
-Then rewrite the built-in preset's blob, which both robots' tests and the
-bridge's compare against:
+With that written, the built-in:
 
-```bash
-cd robot/sultana-bot-v4/host && make golden
-cd ../../sultana-bot-v3/host && make golden
-```
+1. Bring `presets/builtin.json` up to the new schema with the same
+   migration, and write it back.
+2. Write the firmware's copy of it, and rewrite the blob both robots' tests
+   and the bridge's compare against:
+   ```bash
+   (cd bridge-server && npm run builtin)
+   (cd robot/sultana-bot-v4/host && make golden)
+   (cd robot/sultana-bot-v3/host && make golden)
+   ```
 
-Check `git diff --stat`: `fixtures/builtin.blob` should have changed in
-both, and no trace should have.
+Check the diff: every emotion row should have gained one cell holding the
+default, `fixtures/builtin.blob` should have changed in both robots, and no
+trace should have.
 
 ## 5. Check it
 
@@ -142,22 +146,17 @@ both, and no trace should have.
 
 ## 6. Docs
 
-[`face-editor/EDITOR_OUTPUT.md`](../../face-editor/EDITOR_OUTPUT.md) (the
-schema's history and which fields the UI edits), and the robot's README if
-the field drives hardware.
+[`FACE_PRESETS.md`](../FACE_PRESETS.md) (what a preset holds),
+[`PRESET_BLOB.md`](PRESET_BLOB.md), and the robot's README if the field
+drives hardware.
 
-## What the rest of the face presets plan adds
+## 7. Releasing it
 
-Steps 4 onwards of the plan move the data out of the firmware. When they
-are built, a new field also means the following. None of this exists yet;
-this section is a note of what to expect, to be replaced by the real steps.
-
-- **Stored presets.** The migration in step 3 moves to the bridge with the
-  editor, and runs on every stored preset the first time it is read.
-- **Blobs a robot already holds.** A robot updated to the new format finds
-  a blob of the old one in its slot, refuses it, and runs the built-in
-  until it has fetched its preset again in the new format.
-- **The built-in preset.** It is generated from
-  `bridge-server/presets/builtin.json`, not from the editor's snapshot.
-- **Order of release.** The bridge must be able to write the new format
-  before any device asks for it: deploy the bridge first, then flash.
+- **Order.** The bridge must be able to write the new blob format before
+  any device asks for it: deploy the bridge first, then flash robots and
+  ship the apps.
+- **Blobs a device already holds.** A robot or an app updated to the new
+  format finds a blob of the old one in its store, refuses it, and runs the
+  built-in until it has fetched its preset again in the new format.
+- **Devices not yet updated** keep asking for the old format, which the
+  bridge must go on writing (step 2).

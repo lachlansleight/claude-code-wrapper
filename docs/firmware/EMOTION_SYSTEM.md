@@ -143,12 +143,11 @@ the input to the blend.
 
 ## Triangulation blend
 
-The triangulation is part of the preset: `anchors` and `triangles`. The
-built-in preset's is **generated** from its emotion points by the face
-editor's Save (`face-editor/`, using `delaunator`), which writes it into
-both firmwares' `BuiltinPreset.generated.h`; see
-[`face-editor/EDITOR_OUTPUT.md`](../../face-editor/EDITOR_OUTPUT.md). It
-contains:
+The triangulation is part of the preset: `anchors` and `triangles`. It is
+**generated** from the preset's emotion points (with `delaunator`): by the
+bridge when it compiles a preset for a device, and for the built-in when
+`npm run builtin` writes both firmwares' `BuiltinPreset.generated.h`; see
+[`FACE_PRESETS.md`](../FACE_PRESETS.md). It contains:
 
 - The 13 anchors, each with its emotion's index (`NamedEmotion`).
 - 15 Delaunay triangles, each named by three anchor indices.

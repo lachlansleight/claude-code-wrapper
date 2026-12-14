@@ -104,7 +104,6 @@ warns when the web config is missing or unreadable.
   address, changeable while signed out.
 - **A robot:** the setup page's **Cloud server** field, or `/set-cloud <url>`
   over serial.
-- **The face editor's Control page:** its Bridge field.
 
 ## Trying changes before deploying
 

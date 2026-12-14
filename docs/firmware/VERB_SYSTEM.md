@@ -320,8 +320,8 @@ to 16 keyframes each with up to 32 overrides per keyframe. Some verbs loop
 through several keyframes (`thinking`, `reading` and `celebrating` at the
 time of writing); the rest hold one keyframe at `time_ms == 0`. Verb
 `baseTargets` rows are empty (`FACE_ROW_EMPTY`): geometry and arm come
-only from the timelines. Timelines are edited in the face editor's Verbs
-tab.
+only from the timelines. Timelines are edited on the Face Editor's Verbs
+page.
 
 The sampling function is:
 

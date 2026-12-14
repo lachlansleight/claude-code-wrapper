@@ -14,8 +14,9 @@ times, and the three must agree:
 
 What a preset is, and the types a blob is unpacked into, are in
 [`robot/sultana-bot-v4/src/face/FacePreset.h`](../../robot/sultana-bot-v4/src/face/FacePreset.h).
-Why presets exist is in
-[`docs/face-presets/PLAN.md`](../face-presets/PLAN.md).
+What a preset holds and how one is edited is in
+[`FACE_PRESETS.md`](../FACE_PRESETS.md); why presets exist is in the
+[plan](../archive/face-presets/PLAN.md) they were built from.
 
 ## Format numbers
 
@@ -150,7 +151,7 @@ The emotions' points, triangulated, for blending between them.
 | | For each triangle: three `u16` anchor indices, then a `u16` 0 |
 
 The bridge writes one anchor per emotion, at its point, and the Delaunay
-triangles over them (`delaunator`, as the face editor uses).
+triangles over them (`delaunator`, as the Face Editor's preview uses).
 
 ### `VERB`: the verbs
 
@@ -312,16 +313,17 @@ on top, so a preset a robot would refuse is refused when it is saved.
     `PRESET_FUZZ=30000 build/preset-test` runs more of it.
 - `robot/sultana-bot-v3/host`, `make test`: the first two, for v3.
 - `bridge-server`, `npm test` (`test/presets.test.mjs`):
-  - the editor's saved copy of the built-in compiles to
-    `fixtures/builtin.blob`, byte for byte;
+  - `presets/builtin.json` compiles to `fixtures/builtin.blob`, byte for
+    byte, and each robot's `BuiltinPreset.generated.h` is what that JSON
+    gives;
   - 300 random presets that pass the bridge's validator are each loaded by
     the firmware (`sultana-replay --check-preset`), where its host build is
     there.
 
 Together these tie the three implementations to one another. After
-changing the built-in preset (the editor's Save, or `npm run emit-config`),
-run `make golden` in both robots' `host/` folders to rewrite
-`builtin.blob`.
+changing the built-in preset
+([`FACE_PRESETS.md`](../FACE_PRESETS.md#changing-the-built-in)), run
+`make golden` in both robots' `host/` folders to rewrite `builtin.blob`.
 
 ## Trying a preset by hand
 
@@ -333,5 +335,5 @@ node scripts/compile-preset.mjs PRESET.json /tmp/preset.blob --id try --version 
   ../robot/sultana-bot-v4/host/fixtures/claude-turn.jsonl --preset /tmp/preset.blob --frames /tmp/frames
 ```
 
-`PRESET.json` is a preset document: the face editor's
-`FACE_CONFIG_DATA.snapshot.json` is one.
+`PRESET.json` is a preset document: `bridge-server/presets/builtin.json`
+is one, and so is what the Face Editor's **Export as JSON** saves.

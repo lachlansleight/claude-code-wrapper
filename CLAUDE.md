@@ -57,17 +57,18 @@ bridge-server/                # the bridge service (Node); local or hosted
     activity-classify.ts      # tool name → ActivityKind table
     activity-summary.ts       # ActivityRef.summary builder
     adapters/{claude,codex,cursor,opencode,index,types}.ts
-    presets/                  # face presets: the document, validate.ts, blob.ts (compiles one for a device), builtin.ts
+    presets/                  # face presets: the document, validate.ts, blob.ts (compiles one for a device), builtin.ts, header.ts (the firmware's built-in header)
     transcript.ts             # mid-turn assistant text from Claude transcripts (local mode)
     env-json.ts               # how the hosted bridge's Firebase settings are encoded in its environment
     turn-logs.ts, logger.ts, types.ts, mojibake.ts, dotenv.ts
-  presets/builtin.json        # the built-in face preset, as the face editor's Save wrote it
+  presets/builtin.json        # the built-in face preset: the source; npm run builtin writes the firmware's copy
   dashboard/                  # the site (React, Tailwind), served by the bridge at /; src/face-engine is the face in TypeScript, src/editor the Face Editor
   forwarders/                 # hook forwarders: Codex, Cursor, OpenCode; Claude Code with a remote bridge
   scripts/bundle.mjs          # esbuild: the bridge as one file plus the dashboard, for the app
   scripts/dev-bridges.mjs     # a throwaway hosted + local pair on 8798/8797
   scripts/fake-robot.mjs      # stands in for a robot
   scripts/record-ws.mjs       # record a bridge session as JSONL (fixtures, replay)
+  scripts/builtin-preset.mjs  # npm run builtin: both robots' BuiltinPreset.generated.h from presets/builtin.json
   test/                       # npm test: real bridges on free ports
 sultana-app/                  # the desktop app and what it bundles
   common/                     # shared by every platform's app
@@ -86,7 +87,6 @@ robot/                        # the physical robot
   sultana-bot-v4/             # firmware for the next body: Waveshare ESP32-S3-Touch-LCD-1.85 (its README.md)
     host/                     # its own copy of the host build; also simulates the stepper
   cad/                        # parametric build123d model of the body (robot/cad/README.md)
-face-editor/                  # Next.js face editor (TS port of the face engine); /control drives the robot via the bridge
 .claude-plugin/marketplace.json
 docs/                         # all documentation (start at docs/README.md)
 ```
@@ -198,7 +198,7 @@ all adapter memory) and infers the resolution
 - The site (`bridge-server/dashboard/`) is served by the bridge at `/`: Home
   (the live robot), Buses, Devices and, on a hosted bridge, the Face Editor
   (the bridge README's "The dashboard" has the pages). It is styled with
-  Tailwind in the face editor's look; build every page from the pieces in
+  Tailwind (the `face.*` colours); build every page from the pieces in
   `dashboard/src/ui.tsx` rather than new one-off classes. The app's bundle
   builds it with `--local`, which leaves out the Firebase sign-in code and
   the Face Editor.
@@ -213,16 +213,17 @@ all adapter memory) and infers the resolution
   names no emotion and no verb, like the firmware. A change to what the
   editor may save wants a case in `test/editor-document.test.mjs`, which runs
   the editor's rules against the bridge's validator and compiler.
-- The face engine in TypeScript exists twice until `face-editor/` is
-  retired: `bridge-server/dashboard/src/face-engine/` (the site) and
-  `face-editor/src/app/_lib/face-engine/`. Change both. They have drifted on
-  purpose in one way: the site's holds no face data and is given a preset
+- The face engine in TypeScript is `bridge-server/dashboard/src/face-engine/`
+  (its README lists the files): a hand port of the firmware's face code,
+  which the home page and the Face Editor draw with. When that firmware code
+  changes, port the change, or the preview stops matching the robot. It
+  holds no face data: an engine is given a preset
   (`createFrameController({ faceConfig })`; the home page's is the bridge's
-  `presets/builtin.json`), while the old editor's still starts from its
-  generated `FACE_CONFIG_DATA.ts`. The editor's panels, the document's
-  checks and its migrations are copied the same way
-  (`dashboard/src/{editor,face-editor,face-config-codegen}` from the old
-  editor's `_components` and `_lib`).
+  `presets/builtin.json`). The editor's panels are in `dashboard/src/editor/`
+  (helpers in `editor/lib/`), and `dashboard/src/preset-document/` turns a
+  stored document into the editor's state and back. The home page's
+  `home/liveBehaviour.ts` is a port of the firmware's event rules
+  (`docs/firmware/EVENT_RULES.md`): keep it in step with them.
 - To run a debug build of the Mac app beside the installed one, give it its
   own port and a test cloud: `SULTANA_BRIDGE_PORT=8796 SULTANA_BRIDGE_TOKEN=test
   SULTANA_CLOUD_URL=http://127.0.0.1:8798 SULTANA_CLOUD_KEY=sdk_dev_mac`
@@ -263,23 +264,26 @@ all adapter memory) and infers the resolution
   finish or find something.
 - `robot/*/src/config.h` is tracked and holds real WiFi and bridge
   credentials (a known issue). Never print or quote its values.
-- The face editor (`face-editor/`, `npm run dev` on port 3999; `.claude/launch.json`
-  has it) owns the built-in face preset: Save, or `npm run emit-config`,
-  writes `src/face/BuiltinPreset.generated.h` into every robot in
-  `FIRMWARE_TARGETS` (`face-config-codegen/paths.ts`), the bridge's
-  `presets/builtin.json`, and its own `FACE_CONFIG_DATA.ts`.
-  Don't hand-edit any of them. Everything else it did has been taken over
-  by the bridge's site, the editing of presets included; what is left for
-  it is the built-in, until a script writes the firmware's headers from
-  `presets/builtin.json` (the plan's step 9).
-  It is data only; the types are the firmware's (`src/face/FacePreset.h`).
-  Its `/control` page drives the robot through the bridge; point it at a
-  test bridge, not the live one on 8787, when trying things.
-- Face data is on its way out of the firmware and into presets stored with
-  an account: [`docs/face-presets/PLAN.md`](docs/face-presets/PLAN.md) is
-  the plan and says which steps are done. Adding a drawing parameter touches
-  many places: [`docs/firmware/ADDING_A_FACE_PARAMETER.md`](docs/firmware/ADDING_A_FACE_PARAMETER.md)
-  lists them.
+- The built-in face preset's source is `bridge-server/presets/builtin.json`.
+  `npm run builtin` in `bridge-server/` (`scripts/builtin-preset.mjs`,
+  `src/presets/header.ts`) writes `src/face/BuiltinPreset.generated.h` into
+  every robot in `FIRMWARE_TARGETS`; given a preset exported from the Face
+  Editor (`npm run builtin -- FILE.json`) it makes that the built-in first.
+  Don't hand-edit the headers: a bridge test compares each with what the
+  JSON gives. The header is data only; the types are the firmware's
+  (`src/face/FacePreset.h`). The whole procedure is in
+  [`docs/FACE_PRESETS.md`](docs/FACE_PRESETS.md#changing-the-built-in).
+- Face data lives in presets: the built-in, and those stored with an account
+  on a hosted bridge and edited in the site's Face Editor.
+  [`docs/FACE_PRESETS.md`](docs/FACE_PRESETS.md) says what a preset holds;
+  the plan it was built from is archived in
+  [`docs/archive/face-presets/`](docs/archive/face-presets/PLAN.md). Adding a
+  drawing parameter touches many places:
+  [`docs/firmware/ADDING_A_FACE_PARAMETER.md`](docs/firmware/ADDING_A_FACE_PARAMETER.md)
+  lists them, and says which piece (migrating stored presets on the bridge)
+  is not built yet.
+- When driving a robot from the site (a bus's "Drive this bus by hand", the
+  Face Editor's buttons), use a test bridge, not the live one on 8787.
 - A preset reaches a device as a **blob**
   ([`docs/firmware/PRESET_BLOB.md`](docs/firmware/PRESET_BLOB.md)). The
   layout exists three times and they change together: the firmware's loader
@@ -321,14 +325,10 @@ all adapter memory) and infers the resolution
   `/cloud-stash`, `/set-cloud http://<this machine>:8798`, claim the code it
   shows with `POST /api/pair/claim`, and `/cloud-unstash` when done. Give
   the robot the built-in first, so that no test preset stays in its store.
-- `bridge-server/presets/builtin.json` is the bridge's copy of the built-in
-  preset, written by the face editor's Save beside the firmware's headers
-  (never by hand; a test compares it with the editor's snapshot).
 - `robot/*/host/fixtures/builtin.blob` is the built-in preset as a blob.
   Both robots' `make test` and the bridge's `npm test` compare against it,
-  so after the built-in changes (the face editor's Save or `npm run
-  emit-config`) run `make golden` in both `host/` folders and commit the
-  blobs with it.
+  so after the built-in changes (`npm run builtin`) run `make golden` in
+  both `host/` folders and commit the blobs with it.
 - When editing firmware, **test on-device**. Type-checking / Arduino
   compile aren't enough for servo or display work. If no hardware is
   available, say so explicitly.
@@ -354,14 +354,14 @@ all adapter memory) and infers the resolution
   app reads the Makefile's lists, so it needs nothing). v4's hardware
   drivers get a host version under `robot/sultana-bot-v4/host/hal/` instead
   (also added to SultanaCore).
-- The robot's synth exists in three places: `robot/sultana-bot-v4/src/audio/Synth.cpp`
-  and the editors' preview of it, `verb-synth.worklet.js` in
-  `bridge-server/dashboard/public/` and `face-editor/public/` (plain
-  JavaScript, loaded by URL as an AudioWorklet; the two files are the same).
-  Change all three. The rule for when a verb's notes start and stop is
-  likewise in `robot/sultana-bot-v4/src/app/VerbSound.cpp` and each editor's
-  `face-editor/verbSoundPreview.ts`. `make test` in v4's `host/` covers
-  the firmware side.
+- The robot's synth exists twice: `robot/sultana-bot-v4/src/audio/Synth.cpp`
+  and the Face Editor's preview of it,
+  `bridge-server/dashboard/public/verb-synth.worklet.js` (plain JavaScript,
+  loaded by URL as an AudioWorklet). Change both. The rule for when a verb's
+  notes start and stop is likewise in
+  `robot/sultana-bot-v4/src/app/VerbSound.cpp` and the editor's
+  `dashboard/src/editor/lib/verbSoundPreview.ts`. `make test` in v4's
+  `host/` covers the firmware side.
 - The arm angle is a float in both robots' APIs (`Motion::holdPosition`,
   `currentOffsetDeg`, `sultana_core_arm_offset_deg`, `set_servo_position`);
   v3 rounds it to whole degrees for its servo.
@@ -382,7 +382,8 @@ v3 detail is given and `robot/sultana-bot-v4/README.md` has v4's):
   that the face reads.
 - **Nothing in the code names an emotion or a verb.** They are indices into
   the active preset (`FaceConfig::active()`, `face/FacePreset.h`), which is
-  the built-in one for now. The code names **triggers** instead
+  the built-in one unless the device has downloaded another. The code names
+  **triggers** instead
   (`VerbSystem::Trigger`: Thinking, Reading, Writing, Executing, Straining,
   Asleep, Waking, Attention, Celebrating), and the preset says which verb
   each plays; one may play none. What depends on the situation (the sleep

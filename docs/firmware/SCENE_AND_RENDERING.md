@@ -90,7 +90,7 @@ and two shape fields:
 
 - **`open_amt`** — half-height in pixels. The top and bottom **apexes**
   (the arcs' midpoints) sit at ±`open_amt` from the shape's centre.
-- **`arc_amt`** — signed skew in hundredths: the face editor's range is
+- **`arc_amt`** — signed skew in hundredths: the Face Editor's range is
   −200…+200, meaning −2…+2.
 
 Shape-local coordinates have +y down. With `O = open_amt`,
@@ -118,7 +118,8 @@ y(n) = corner + (apex − corner) · √(1 − n²)
 `S = max(O, 20)` (`kArcCurlFloorK = 20`) for the corner and the inverted
 apex keeps a closed mouth able to throw its corners up to 20 px, which
 `mouth_thick` turns into a visible smile or frown. Once `O ≥ 20`, `S = O`.
-The face editor's renderer uses the same constant.
+The Face Editor's renderer (`bridge-server/dashboard/src/face-engine/`)
+uses the same constant.
 
 **Sign.** Positive `arc_amt` moves the corners up (∪), negative moves them
 down (∩). On the mouth, ∪ is a smile and ∩ a frown. The eyes use the same
@@ -306,11 +307,11 @@ Three files in `src/face/` hold it:
     constants. `frameAnim`'s `thinking_flip_*` fields are unused.
   - `background`, `foreground` — the face's two colours.
 
-The generated header comes from the face editor's Save, which computes the
-triangulation from the same emotion points, so the two stay in sync.
-Keeping types and helpers out of the data file lets it be regenerated
-without touching C++ logic. See
-[`face-editor/EDITOR_OUTPUT.md`](../../face-editor/EDITOR_OUTPUT.md).
+The generated header is written from `bridge-server/presets/builtin.json`
+(`npm run builtin` there), which computes the triangulation from the same
+emotion points, so the two stay in sync. Keeping types and helpers out of
+the data file lets it be regenerated without touching C++ logic. See
+[`FACE_PRESETS.md`](../FACE_PRESETS.md).
 
 `setActive()` restarts nothing. `VerbSystem`, `EmotionSystem` and the face
 hold indices into the preset that was active when they began, so whoever

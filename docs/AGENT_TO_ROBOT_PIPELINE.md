@@ -187,9 +187,9 @@ also appends each hook to a turn log, unless it runs `--managed` without
 local bridge's token, or on a hosted bridge its device key) and, on a hosted
 bridge, names the bus it follows. On every `agent_event` the bus emits, each
 of its clients is sent the envelope as JSON. The robot is one client and the
-Sultana app another; the bridge's own dashboard and the face editor's
-Control page (`/control`) show the live feed, and
-`bridge-server/scripts/record-ws.mjs` records it as JSONL for replay.
+Sultana app another; the bridge's own site shows the live feed on a bus's
+page, and `bridge-server/scripts/record-ws.mjs` records it as JSONL for
+replay.
 
 Clients can also send messages back: simulated agent events, robot settings
 and arm commands to relay, a robot's report of its own state. Raw verb and
@@ -266,8 +266,9 @@ That single effective expression drives **both** motion and face rendering.
 
 Which emotions and verbs exist, how each looks and sounds, which verb each
 trigger plays and the face's two colours are data: the **face preset**. The
-firmware names none of them and draws whatever preset is active, which
-today is the one compiled in from the face editor's output. See
+firmware names none of them and draws whatever preset is active: the one
+compiled in, or one downloaded from a hosted bridge, where presets are made
+in the Face Editor ([`FACE_PRESETS.md`](FACE_PRESETS.md)). See
 [`firmware/OVERVIEW.md`](firmware/OVERVIEW.md#the-face-preset).
 
 ## Stage 8 — MotionBehaviors + FrameController react each tick

@@ -100,9 +100,9 @@ Colours are not among them. The face's two colours, the background and
 the foreground (the eyes, mouth and text), belong to the face preset:
 `Preset::background` and `foreground` in `src/face/FacePreset.h`.
 Mood-ring colours come from `FaceParams` `ring_r/g/b`. There is no palette
-and no frame that sets a colour. To change the built-in preset's two
-colours, edit `colours` in the face editor's snapshot and regenerate; see
-[`face-editor/EDITOR_OUTPUT.md`](../../face-editor/EDITOR_OUTPUT.md).
+and no frame that sets a colour. A preset's two colours are set on the Face
+Editor's Colours page; for the built-in's, see
+[`FACE_PRESETS.md`](../FACE_PRESETS.md#changing-the-built-in).
 `begin()` removes the palette keys (`c0` to `c19`) that a build with a
 palette left in the namespace.
 

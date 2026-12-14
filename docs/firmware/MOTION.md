@@ -95,11 +95,11 @@ uses when min equals max. `MotionBehaviors::periodMsFor` and
 
 ## Tuning
 
-Arm motion is tuned in the face editor: the **Arm** section of each
-emotion anchor's inspector, and `arm_*` overrides on verb keyframes. Save
-writes them into the built-in preset's `baseTargets` and `verbTimelines`
-(`src/face/BuiltinPreset.generated.h`). See
-[`face-editor/EDITOR_OUTPUT.md`](../../face-editor/EDITOR_OUTPUT.md).
+Arm motion is tuned in the Face Editor: the **Arm** section of each
+emotion's inspector, and `arm_*` overrides on verb keyframes. They are part
+of the preset (`baseTargets` and `verbTimelines`; for the built-in,
+`src/face/BuiltinPreset.generated.h`). See
+[`FACE_PRESETS.md`](../FACE_PRESETS.md).
 
 - The ±45° safe range is conservative; widen it only if the mechanics
   allow.
