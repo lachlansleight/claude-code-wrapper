@@ -726,7 +726,56 @@ Where each step stands:
   - The live bridge: `main` was pushed and `sultanabridge.of.glass`
     redeployed during this step (not by this work), so it now answers the
     preset routes. v3, back on it, asked and was told to run the built-in.
-- Steps 7 to 9: not started.
+- **Step 7** (2026-12-14): done. What it did:
+  - The build: Tailwind 3 (with PostCSS and autoprefixer) in
+    `scripts/build-dashboard.mjs`, the editor's `face.*` colours, and Inter
+    bundled as a file the bridge serves. `styles.css` is gone. The app's
+    bundle carries the font's licence.
+  - `dashboard/src/ui.tsx`: the pieces every page is made of, in the
+    editor's look (panels, buttons in its tones, inputs, rows, notices),
+    and a header with two rows. The second row belongs to the page
+    showing, which fills it with `<SubHeader>`.
+  - **Home** at `/` on both kinds of bridge: the editor's home page, with
+    the face engine in TypeScript copied into `dashboard/src/face-engine/`.
+    It draws the built-in face, steps its pretend turn through the
+    triggers, and mirrors a real turn from a bus (the rules ported from the
+    firmware now go by trigger too).
+  - **Buses** (`/buses`, `/bus/:id`; `/bridge` on a local bridge), with the
+    editor's Control page folded in: a pretend agent, mood commands and a
+    custom message, behind "Drive this bus by hand".
+  - **Devices**, with the face on each device's page: the preset it is
+    given (a choice, sent with `PATCH /api/devices/:id`), what it says it is
+    running, and any version it refused, with what to do about it.
+  - **Face Editor** (`/face`, hosted only), as far as keeping presets: the
+    picker in the header's second row, new (a copy of the built-in),
+    duplicate, rename, delete (saying which devices go back to the
+    built-in), which devices wear it, and past versions with a way back to
+    each. Nothing in a preset can be edited there yet; that is step 8. It
+    is here a step early because the choice on a device's page has nothing
+    to choose from without it.
+  - The editor's Save (`npm run emit-config`) now also writes the site's
+    copy of `FACE_CONFIG_DATA.ts`; a bridge test fails if the two differ.
+  - Checked in a browser against `bridge-dev`, on the hosted bridge and the
+    local one: signing in; Home pretending, then live when an event was
+    published; the bus list and a bus's feed; a pretend turn from the page
+    reaching the feed; the device list; a robot's page, where choosing the
+    built-in reached the stand-in robot and the page said so; a refused
+    version shown on a device's page; a preset made and deleted in the Face
+    Editor, and its versions listed; the pairing page; a robot's settings on
+    the local bridge reaching the stand-in robot. No console errors. The
+    bridge's 105 tests pass, the site type-checks, and the app's bundle
+    builds.
+  - Not checked: signing in with Firebase (the page for it is restyled and
+    has not been opened, since the dev bridges use a token); a narrow
+    (phone) screen beyond the layout stacking; the Mac and Windows apps
+    with the new site bundled in them (the bundle script was run, the apps
+    were not rebuilt); the live bridge.
+  - Left for step 8: the `--local` build does not yet leave the Face
+    Editor out (it is one small page so far); the face engine exists twice,
+    here and in `face-editor/`, until the editor has moved; and the engine
+    still starts from the generated built-in data, which is why the Face
+    Editor has no preview of a stored preset.
+- Steps 8 and 9: not started.
 
 ## 7. Open decisions
 
@@ -736,7 +785,7 @@ plan assumes:
 
 | Decision | Default assumed | Why it matters |
 |---|---|---|
-| Which bus the home page's robot follows on a hosted bridge with several | The bus last opened in that browser, else the first | A local bridge has one bus, so the question only arises when hosted. |
+| Which bus the home page's robot follows on a hosted bridge with several | The bus last opened in that browser, else the first. Built that way in step 7. | A local bridge has one bus, so the question only arises when hosted. |
 
 ## 8. Not in this plan
 

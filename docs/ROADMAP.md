@@ -39,24 +39,27 @@ it has run on the v4 board yet.
 
 ## Planned: face presets
 
-Agreed, with its first six steps built (PSRAM on v3; the firmware naming
+Agreed, with its first seven steps built (PSRAM on v3; the firmware naming
 triggers, not verbs, and reading its face data through an active preset;
 the compiled preset, the bridge's compiler for it and the firmware's
 loader; presets stored with an account on a hosted bridge, given to devices
 and served to them compiled; the robots fetching the preset they are given,
-trying it and keeping it; the desktop apps doing the same): the plan is
+trying it and keeping it; the desktop apps doing the same; the bridge's
+site rebuilt in the editor's look, opening on the live robot, with presets
+kept and given to devices from it): the plan is
 [`face-presets/PLAN.md`](face-presets/PLAN.md), and its §6 says where each
 step stands. The face data moves out of
 the firmware's headers into presets stored with an account on the hosted
 bridge. Devices download the preset they are given, an account can hold
 several, and the face editor becomes part of the bridge's site, which takes
-on the editor's look. Next is step 7: the site rebuilt in the editor's look,
-with the choice of preset on each device's page.
+on the editor's look. Next is step 8: editing what is in a preset on the
+site (emotions, verbs, and the new General, Triggers and Colours pages).
 
-Presets are only reachable by the bridge's API so far
-([`bridge-server/README.md`](../bridge-server/README.md#face-presets)): no
-page makes or assigns a preset until steps 7 and 8. The hosted bridge at
-`sultanabridge.of.glass` answers the preset routes as of 2026-12-14. How a
+A preset can be made, copied, given to a device and gone back to from the
+site, but until step 8 every preset is a copy of the built-in: nothing in
+one can be changed there. The hosted bridge at `sultanabridge.of.glass`
+answers the preset routes as of 2026-12-14; the rebuilt site reaches it
+when `main` is next deployed. How a
 robot or an app keeps a preset is in
 [`firmware/STORED_PRESETS.md`](firmware/STORED_PRESETS.md). It has run on v3
 and in the Mac app; not on v4, and not in the Windows app, which has only

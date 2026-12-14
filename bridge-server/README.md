@@ -70,7 +70,7 @@ src/
   adapters/              # one parser per agent: claude, codex, cursor, opencode
   presets/               # face presets: the document, its validator, the compiler to a blob, the built-in
   dotenv.ts, mojibake.ts, logger.ts, types.ts
-dashboard/               # the web dashboard (React), built into dist/dashboard
+dashboard/               # the site (React, Tailwind), built into dist/dashboard; src/face-engine is the face in TypeScript
 forwarders/              # hook forwarders for Codex, Cursor, OpenCode, and Claude Code with the bridge elsewhere (see forwarders/README.md)
 presets/builtin.json     # the built-in face preset, written by the face editor's Save
 scripts/
@@ -592,24 +592,47 @@ as one it could not use.
 
 ## The dashboard
 
-A static web app (`dashboard/`, React) that the bridge serves at `/`.
+The bridge's site: a static web app (`dashboard/`, React) that the bridge
+serves at `/`. It needs a credential. On a local bridge that is the bridge
+token: the Sultana app's Open Dashboard hands it over in the address's
+fragment (`/#token=…`), which the page removes from the address at once; or
+paste it. On a hosted bridge you sign in.
 
-- **Local bridge:** the one bus's live events, what is connected, and each
-  connected robot's settings (display mode, arm movement, an arm test, and
-  the volume of a robot with a speaker). It needs the bridge token: the
-  Sultana app's Open Dashboard hands it over in the address's fragment
-  (`/#token=…`), which the page removes from the address at once; or paste
-  it.
-- **Hosted bridge:** sign in, then buses (create, rename, delete, live feed),
-  devices (add a robot or Mac by code, make a key for a machine or tool,
-  rename, remove), and each robot's settings and which bus it follows.
+| Page | Path | What it is |
+|---|---|---|
+| Home | `/` | Sultana herself, on the built-in face: acting out a pretend turn, or mirroring a real one as soon as an agent publishes to the bus being watched (a local bridge's one bus; on a hosted bridge the bus last opened in that browser, else the first). |
+| Buses | `/buses`, `/bus/:id` | Hosted. The list, and each bus: its live events, what is connected, the sessions heard from, rename and delete. |
+| This bridge | `/bridge` | Local. The same page for the one bus. |
+| Devices | `/devices`, `/device/:id`, `/pair?code=` | Hosted: the list, adding a robot or a computer by its code, making a key for a machine or tool; and each device: the bus it follows, its face preset, a robot's settings, rename and remove. Local: `/device/:client` for a connected robot's settings. |
+| Face Editor | `/face` | Hosted. The account's [face presets](#face-presets): make one (a copy of the built-in, or of another), rename, delete, see which devices wear it, and go back to an earlier version. What is in a preset cannot be edited here yet. |
+
+A bus's page can be driven by hand (**Drive this bus by hand…**): a pretend
+agent that publishes a session, turns, activities and a permission request
+(`POST /hooksRaw/simulator`), nudges and holds on the mood, and any JSON
+message (`/api/raw/…`). These go to everything following the bus.
 
 Robot settings are sent to that one robot (`POST /api/clients/:id/send`) and
 stored on the robot. The page shows what the robot last reported in
 `device.state`; firmware that doesn't report shows what was last set there.
-The face's colours are not a robot setting: they are part of the face preset
-compiled into the firmware (see
-[`face-editor/EDITOR_OUTPUT.md`](../face-editor/EDITOR_OUTPUT.md)).
+A device's face preset is chosen on its page (`PATCH /api/devices/:id`); the
+page shows what the device says it is running, and any version it refused.
+
+How it is built (`scripts/build-dashboard.mjs`):
+
+- The pages are bundled by esbuild. The styles are Tailwind
+  (`dashboard/tailwind.config.cjs`, `dashboard/src/site.css`): a dark theme
+  whose colours are the `face.*` tokens, the look of the face editor. The
+  pieces every page is made of are in `dashboard/src/ui.tsx`. The header has
+  two rows: the second belongs to the page showing, which fills it with
+  `<SubHeader>`.
+- The font is Inter, bundled (`@fontsource-variable/inter`, latin only), so
+  no page asks a font service for it.
+- `dashboard/src/face-engine/` is the TypeScript port of the firmware's face
+  code, which the home page draws with. It came from `face-editor/`, which
+  still has its own copy until the editor has moved here; its
+  `FACE_CONFIG_DATA.ts` is generated, and the editor's Save writes both.
+- `npx tsc -p dashboard --noEmit` type-checks the site (`npm run build` does
+  not).
 
 ## Hosted mode
 

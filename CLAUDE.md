@@ -62,7 +62,7 @@ bridge-server/                # the bridge service (Node); local or hosted
     env-json.ts               # how the hosted bridge's Firebase settings are encoded in its environment
     turn-logs.ts, logger.ts, types.ts, mojibake.ts, dotenv.ts
   presets/builtin.json        # the built-in face preset, as the face editor's Save wrote it
-  dashboard/                  # the web dashboard (React), served by the bridge at /
+  dashboard/                  # the site (React, Tailwind), served by the bridge at /; src/face-engine is the face in TypeScript
   forwarders/                 # hook forwarders: Codex, Cursor, OpenCode; Claude Code with a remote bridge
   scripts/bundle.mjs          # esbuild: the bridge as one file plus the dashboard, for the app
   scripts/dev-bridges.mjs     # a throwaway hosted + local pair on 8798/8797
@@ -195,9 +195,21 @@ all adapter memory) and infers the resolution
   (`bridge-dev` in `.claude/launch.json`) does this for you: a hosted-mode
   bridge on 8798 with a made-up account and a local one on 8797 relaying to
   it. `scripts/fake-robot.mjs` stands in for a robot against either.
-- The dashboard (`bridge-server/dashboard/`) is served by the bridge at `/`.
-  The app's bundle builds it with `--local`, which leaves out the Firebase
-  sign-in code. Check dashboard changes in a browser against `bridge-dev`.
+- The site (`bridge-server/dashboard/`) is served by the bridge at `/`: Home
+  (the live robot), Buses, Devices and, on a hosted bridge, the Face Editor
+  (the bridge README's "The dashboard" has the pages). It is styled with
+  Tailwind in the face editor's look; build every page from the pieces in
+  `dashboard/src/ui.tsx` rather than new one-off classes. The app's bundle
+  builds it with `--local`, which leaves out the Firebase sign-in code.
+  `npm run build` does not type-check it: run `npx tsc -p dashboard --noEmit`
+  in `bridge-server/`. Check changes in a browser against `bridge-dev`, on
+  both bridges (8798 hosted, sign in with `dev-user-token`; 8797 local,
+  `/#token=dev`).
+- The face engine in TypeScript exists twice until the editor has moved
+  into the site: `bridge-server/dashboard/src/face-engine/` (the site's home
+  page) and `face-editor/src/app/_lib/face-engine/`. Change both. Their
+  generated `FACE_CONFIG_DATA.ts` is written to both by the editor's Save or
+  `npm run emit-config`, and a bridge test fails if they differ.
 - To run a debug build of the Mac app beside the installed one, give it its
   own port and a test cloud: `SULTANA_BRIDGE_PORT=8796 SULTANA_BRIDGE_TOKEN=test
   SULTANA_CLOUD_URL=http://127.0.0.1:8798 SULTANA_CLOUD_KEY=sdk_dev_mac`
@@ -241,7 +253,11 @@ all adapter memory) and infers the resolution
 - The face editor (`face-editor/`, `npm run dev` on port 3999; `.claude/launch.json`
   has it) owns the built-in face preset: Save, or `npm run emit-config`,
   writes `src/face/BuiltinPreset.generated.h` into every robot in
-  `FIRMWARE_TARGETS` (`face-config-codegen/paths.ts`). Don't hand-edit it.
+  `FIRMWARE_TARGETS` (`face-config-codegen/paths.ts`), the bridge's
+  `presets/builtin.json`, and the site's and its own `FACE_CONFIG_DATA.ts`.
+  Don't hand-edit any of them. Its home, Control and Logs pages have been
+  taken over by the bridge's site; what is left for it is editing the
+  built-in's emotions and verbs, until that moves too.
   It is data only; the types are the firmware's (`src/face/FacePreset.h`).
   Its `/control` page drives the robot through the bridge; point it at a
   test bridge, not the live one on 8787, when trying things.
