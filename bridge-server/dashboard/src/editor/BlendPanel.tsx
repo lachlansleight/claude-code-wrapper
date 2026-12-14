@@ -5,12 +5,12 @@ import {
     retriangulateEmotionAnchors,
     syncEmotionPointFromAnchor,
 } from "../face-engine/emotionTriangulationLive";
-import { canvasClientToVa } from "../face-editor/blendCanvasMath";
+import { canvasClientToVa } from "./lib/blendCanvasMath";
 import {
     computeBlendMetaHtml,
     drawBlendDiagram,
     pickBlendAnchorIndexAtCanvas,
-} from "../face-editor/drawBlendDiagram";
+} from "./lib/drawBlendDiagram";
 import Panel from "./atoms/Panel";
 
 const W = 720;

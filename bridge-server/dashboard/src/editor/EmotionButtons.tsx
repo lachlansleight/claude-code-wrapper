@@ -1,6 +1,6 @@
 import type { FrameController } from "../face-engine/frameController";
-import { postRaw } from "../face-editor/bridge";
-import { EMOTION_COLOR } from "../face-editor/simulatorLayout";
+import { postRaw } from "./lib/bridge";
+import { EMOTION_COLOR } from "./lib/simulatorLayout";
 import Panel from "./atoms/Panel";
 
 export function EmotionButtons({ fc }: { fc: FrameController }) {

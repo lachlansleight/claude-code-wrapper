@@ -34,9 +34,9 @@ before(async () => {
   await build({
     stdin: {
       contents: `
-        export { faceConfigFromSnapshot, faceConfigToSnapshot } from './dashboard/src/face-config-codegen/snapshot.ts'
-        export { prepareFaceConfigForSave } from './dashboard/src/face-config-codegen/prepareForSave.ts'
-        export { validateFaceConfigState } from './dashboard/src/face-config-codegen/validate.ts'
+        export { faceConfigFromSnapshot, faceConfigToSnapshot } from './dashboard/src/preset-document/snapshot.ts'
+        export { prepareFaceConfigForSave } from './dashboard/src/preset-document/prepareForSave.ts'
+        export { validateFaceConfigState } from './dashboard/src/preset-document/validate.ts'
         export {
           addEmotion, removeEmotion, renameEmotion, addVerb, removeVerb, renameVerb,
         } from './dashboard/src/face-engine/faceConfigMutations.ts'

@@ -13,9 +13,9 @@
  *
  * This file knows nothing about hardware or threads. `hal/Sound` owns an
  * Engine and feeds its samples to the speaker; the host build does the same
- * for a desktop's audio output. The face editor's preview is a line-for-line
- * port (`face-editor/public/verb-synth.worklet.js`): change one, change
- * the other.
+ * for a desktop's audio output. The Face Editor's preview is a line-for-line
+ * port (`bridge-server/dashboard/public/verb-synth.worklet.js`): change one,
+ * change the other.
  *
  * An Engine is not thread-safe. Its owner makes every call from one thread,
  * or guards them.

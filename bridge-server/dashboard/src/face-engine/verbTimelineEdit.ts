@@ -11,7 +11,7 @@ import {
     type FaceParams,
     type ParamField,
 } from "./faceParams";
-import type { ParamValueRecord } from "../face-editor/inspectorParamClipboard";
+import type { ParamValueRecord } from "../editor/lib/inspectorParamClipboard";
 import type { MutableVerbKeyframe, MutableVerbTimeline } from "./mutableVerbTimelines";
 
 /** Quantize verb playhead / keyframe authoring to render ticks (matches typical frame step). */

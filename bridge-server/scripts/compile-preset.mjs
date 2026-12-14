@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Compiles a preset document (the face editor's snapshot, schema 7) to a
+// Compiles a preset document (as the Face Editor exports one, schema 7) to a
 // blob, as the hosted bridge does for a device. For trying a preset on the
 // host build of the firmware without a bridge:
 //

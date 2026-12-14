@@ -4,14 +4,14 @@ import type { FaceParams, ParamField } from "../face-engine/faceParams";
 import {
     formatParamIntsSignedCsv,
     parseCommaSeparatedParamValues,
-} from "../face-editor/cppRowFormat";
-import type { SliderRowDef, SliderSectionDef } from "../face-editor/simulatorLayout";
+} from "./lib/cppRowFormat";
+import type { SliderRowDef, SliderSectionDef } from "./lib/simulatorLayout";
 import {
     MOD_LAYOUT,
     PARAM_LAYOUT,
     sliderDisplayValue,
     sliderStoredValue,
-} from "../face-editor/simulatorLayout";
+} from "./lib/simulatorLayout";
 import type { SliderSnapState } from "./simulatorTypes";
 import Panel from "./atoms/Panel";
 

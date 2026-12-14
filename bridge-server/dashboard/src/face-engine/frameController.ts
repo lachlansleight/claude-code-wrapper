@@ -170,7 +170,7 @@ export interface FrameController {
     emotionTriangulation(): EmotionTriangulationTable;
     /** Session-local verb keyframe tables. */
     verbTimelines(): MutableVerbTimeline[];
-    /** Full mutable face config (all `FACE_CONFIG_DATA` tables + triangulation). */
+    /** The preset the engine holds, mutable: every table, and the triangulation. */
     faceConfig(): FaceConfigState;
     /** Replace session config (e.g. after save + reload). */
     replaceFaceConfigState(next: FaceConfigState): void;

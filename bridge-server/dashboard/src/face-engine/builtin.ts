@@ -1,5 +1,5 @@
 import builtinDocument from "../../../presets/builtin.json";
-import { faceConfigFromSnapshot, type FaceConfigSnapshot } from "../face-config-codegen/snapshot";
+import { faceConfigFromSnapshot, type FaceConfigSnapshot } from "../preset-document/snapshot";
 import type { FaceConfigState } from "./faceConfigState";
 
 /**

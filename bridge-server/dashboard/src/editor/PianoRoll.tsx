@@ -23,7 +23,7 @@ import {
     VERB_PLAYHEAD_QUANT_MS,
     snapVerbPlayheadMs,
 } from "../face-engine/verbTimelineEdit";
-import { isBlackKey, midiName } from "../face-editor/verbSoundPreview";
+import { isBlackKey, midiName } from "./lib/verbSoundPreview";
 import { RULER_H, RulerTicks } from "./TimelineRuler";
 
 /** Smallest height of one pitch's row, in px. Rows grow from this to fill the window. */

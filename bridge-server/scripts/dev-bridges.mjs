@@ -47,7 +47,7 @@ if (!existsSync(accounts)) {
             devices: [
               { id: 'dev_mac', name: 'This Mac', kind: 'app', key: 'sdk_dev_mac' },
               { id: 'dev_robot', name: 'Desk robot', kind: 'robot', model: 'sultana-bot-v4', key: 'sdk_dev_robot' },
-              { id: 'dev_tool', name: 'Face editor', kind: 'tool', key: 'sdk_dev_tool' },
+              { id: 'dev_tool', name: 'A script', kind: 'tool', key: 'sdk_dev_tool' },
             ],
           },
         },

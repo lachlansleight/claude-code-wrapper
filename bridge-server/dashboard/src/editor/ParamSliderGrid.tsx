@@ -1,10 +1,10 @@
 import type { FaceParams, ParamField } from "../face-engine/faceParams";
-import type { SliderRowDef, SliderSectionDef } from "../face-editor/simulatorLayout";
+import type { SliderRowDef, SliderSectionDef } from "./lib/simulatorLayout";
 import {
     PARAM_LAYOUT,
     sliderDisplayValue,
     sliderStoredValue,
-} from "../face-editor/simulatorLayout";
+} from "./lib/simulatorLayout";
 import { FaTimes } from "./icons";
 
 export type ParamSliderGridMode = "value" | "strength";

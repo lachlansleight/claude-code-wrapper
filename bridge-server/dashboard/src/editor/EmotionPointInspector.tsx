@@ -1,12 +1,12 @@
 import { useState } from "react";
 import type { FrameController } from "../face-engine/frameController";
 import type { FaceParams } from "../face-engine/faceParams";
-import { emotionVA } from "../face-editor/simulatorBlendShared";
-import { EMOTION_COLOR, PARAM_LAYOUT_EMOTION } from "../face-editor/simulatorLayout";
+import { emotionVA } from "./lib/simulatorBlendShared";
+import { EMOTION_COLOR, PARAM_LAYOUT_EMOTION } from "./lib/simulatorLayout";
 import {
     paramRecordToPartialFaceParams,
     type ParamValueRecord,
-} from "../face-editor/inspectorParamClipboard";
+} from "./lib/inspectorParamClipboard";
 import { InspectorParamActions } from "./InspectorParamActions";
 import { ParamSliderGrid } from "./ParamSliderGrid";
 import Panel from "./atoms/Panel";

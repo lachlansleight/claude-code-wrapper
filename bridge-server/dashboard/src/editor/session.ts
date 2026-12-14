@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, ApiError, BUILTIN_PRESET, explain, type Preset } from '../api'
-import { prepareFaceConfigForSave } from '../face-config-codegen/prepareForSave'
-import { faceConfigFromSnapshot, faceConfigToSnapshot, type FaceConfigSnapshot } from '../face-config-codegen/snapshot'
-import { validateFaceConfigState } from '../face-config-codegen/validate'
+import { prepareFaceConfigForSave } from '../preset-document/prepareForSave'
+import { faceConfigFromSnapshot, faceConfigToSnapshot, type FaceConfigSnapshot } from '../preset-document/snapshot'
+import { validateFaceConfigState } from '../preset-document/validate'
 import { createFrameController, type FrameController } from '../face-engine/frameController'
 import { cloneFaceConfigState } from '../face-engine/mutableFaceConfig'
 

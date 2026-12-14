@@ -14,8 +14,8 @@ import {
     fieldsInKeyframeOverrides,
     snapVerbPlayheadMs,
 } from "../face-engine/verbTimelineEdit";
-import { formatKBaseTargetsCpp } from "../face-editor/cppRowFormat";
-import { postRaw } from "../face-editor/bridge";
+import { formatKBaseTargetsCpp } from "./lib/cppRowFormat";
+import { postRaw } from "./lib/bridge";
 import { BlendPanel } from "./BlendPanel";
 import { EmotionButtons } from "./EmotionButtons";
 import { EmotionPointInspector } from "./EmotionPointInspector";
@@ -24,7 +24,7 @@ import { KeyframeInspector } from "./KeyframeInspector";
 import { NoteInspector } from "./NoteInspector";
 import { StaticModePanel } from "./StaticModePanel";
 import { VerbTimelinePanel, type VerbEditMode } from "./VerbTimelinePanel";
-import { VerbSoundPreview } from "../face-editor/verbSoundPreview";
+import { VerbSoundPreview } from "./lib/verbSoundPreview";
 import type { VerbNote } from "../face-engine/faceConfigTypes";
 import { EmotionSchemaPanel } from "./EmotionSchemaPanel";
 import { VerbSchemaPanel } from "./VerbSchemaPanel";

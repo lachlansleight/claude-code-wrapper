@@ -5,7 +5,7 @@ import { FaceSimulator } from './editor/FaceSimulator'
 import { GeneralPage } from './editor/GeneralPage'
 import { saveSession, saveSessionAsNew, useEditorSession, useUnsaved, type EditorSession } from './editor/session'
 import { TriggersPage } from './editor/TriggersPage'
-import { setEditorBus } from './face-editor/bridge'
+import { setEditorBus } from './editor/lib/bridge'
 import { navigate, setLeaveGuard } from './hooks'
 import {
   ago,

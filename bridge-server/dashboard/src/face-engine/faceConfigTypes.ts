@@ -1,6 +1,6 @@
 /**
- * Face config schema: enums, row types, and helpers.
- * Data tables live in `FACE_CONFIG_DATA.ts` (eventually generated).
+ * A preset's tables as the engine holds them: enums, row types, and helpers.
+ * The data comes from a preset's document (`preset-document/snapshot.ts`).
  */
 
 export enum FieldIndex {

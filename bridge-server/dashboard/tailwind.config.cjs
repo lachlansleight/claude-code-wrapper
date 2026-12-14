@@ -1,5 +1,5 @@
-// The site's look: the face editor's dark theme (the `face.*` colours) and
-// Inter. scripts/build-dashboard.mjs runs Tailwind with this.
+// The site's look: a dark theme (the `face.*` colours, named for the face
+// editor they came from) and Inter. scripts/build-dashboard.mjs runs Tailwind with this.
 const defaultTheme = require('tailwindcss/defaultTheme')
 
 /** @type {import('tailwindcss').Config} */

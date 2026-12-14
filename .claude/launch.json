@@ -17,17 +17,6 @@
       "port": 8765
     },
     {
-      "name": "face-editor",
-      "runtimeExecutable": "npm",
-      "runtimeArgs": [
-        "--prefix",
-        "face-editor",
-        "run",
-        "dev"
-      ],
-      "port": 3999
-    },
-    {
       "name": "bridge-dev",
       "runtimeExecutable": "node",
       "runtimeArgs": [

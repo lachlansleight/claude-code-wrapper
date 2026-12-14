@@ -21,7 +21,8 @@
  * All of this is in the LED's own (linear) values, after the colour is
  * gamma-corrected. The fields are int16 in thousandths (`kLedFieldScale`),
  * keyframed in the face editor's verb timelines; every emotion row holds the
- * defaults. Mirrored by the face editor in `face-engine/ledRing.ts`.
+ * defaults. Mirrored by the Face Editor in
+ * `bridge-server/dashboard/src/face-engine/ledRing.ts`.
  */
 namespace Face {
 

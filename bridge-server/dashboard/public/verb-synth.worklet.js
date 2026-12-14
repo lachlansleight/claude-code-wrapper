@@ -1,11 +1,12 @@
 // @ts-check
-// The robot's four-voice synth, for the face editor's sound preview.
+// The robot's four-voice synth, for the Face Editor's sound preview.
 //
 // A line-for-line port of robot/sultana-bot-v4/src/audio/Synth.cpp, run as an
 // AudioWorklet so it keeps time on the audio thread: change one, change the
 // other. Plain JavaScript in public/ because a worklet is loaded by URL, not
-// through the bundler. The page sends it the same requests the firmware's main
-// loop sends its speaker task (_lib/face-editor/verbSoundPreview.ts):
+// through the bundler (scripts/build-dashboard.mjs copies it into the built
+// site). The page sends it the same requests the firmware's main loop sends
+// its speaker task (src/editor/lib/verbSoundPreview.ts):
 //
 //   { type: "noteOn", params, tag, holdMs }   params: { wave, freqHz, level,
 //   { type: "noteOff", tag }                            attackMs, decayMs,

@@ -3,7 +3,7 @@
  * the design-space → device-pixel scale.
  *
  * The face is authored in a 240-unit **design space** (`FaceParams`,
- * `FACE_CONFIG_DATA`, gaze, bob, verb keyframes). sultana-bot-v4's panel is
+ * a preset's rows, gaze, bob, verb keyframes). sultana-bot-v4's panel is
  * 360×360, so the renderers multiply by `SCREEN_SCALE` (1.5) where they draw.
  * Nothing upstream of the renderers knows the panel size.
  */

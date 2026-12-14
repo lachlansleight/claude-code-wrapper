@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import type { FaceParams, ParamField } from "../face-engine/faceParams";
 import { fieldIndexFromParamField, PARAM_FIELDS } from "../face-engine/faceParams";
 import type { MutableVerbTimeline } from "../face-engine/mutableVerbTimelines";
-import type { ParamValueRecord } from "../face-editor/inspectorParamClipboard";
+import type { ParamValueRecord } from "./lib/inspectorParamClipboard";
 import {
     applySliderToVerbTimeline,
     applyStrengthSliderToVerbTimeline,

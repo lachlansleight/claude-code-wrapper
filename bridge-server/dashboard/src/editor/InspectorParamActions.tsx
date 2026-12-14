@@ -3,7 +3,7 @@ import {
     faceParamsToParamRecord,
     readParamRecordFromClipboard,
     type ParamValueRecord,
-} from "../face-editor/inspectorParamClipboard";
+} from "./lib/inspectorParamClipboard";
 import type { FaceParams } from "../face-engine/faceParams";
 
 const btnClass =

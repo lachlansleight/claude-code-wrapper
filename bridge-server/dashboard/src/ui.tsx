@@ -12,9 +12,8 @@ import { createPortal } from 'react-dom'
 import { explain, type Client, type Device, type DeviceKind } from './api'
 import { navigate, useFlash } from './hooks'
 
-// The pieces every page is made of. The look is the face editor's: a dark
-// page, panels with a thin border and a small capital heading, outlined
-// buttons. The colours are the `face.*` tokens in tailwind.config.cjs.
+// The pieces every page is made of. The look: a dark page, panels with a
+// thin border and a small capital heading, outlined buttons. The colours are the `face.*` tokens in tailwind.config.cjs.
 
 // --- Links and the two-row header --------------------------------------------
 

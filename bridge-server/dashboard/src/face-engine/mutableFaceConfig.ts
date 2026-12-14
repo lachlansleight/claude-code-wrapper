@@ -13,7 +13,7 @@ import {
 } from "./faceConfigTypes";
 import { FieldIndex } from "./faceConfigTypes";
 import { ensureVerbTimelines } from "./faceConfigMutations";
-import { FACE_CONFIG_SCHEMA_VERSION, migrateFaceConfig } from "../face-config-codegen/migrateSchema";
+import { FACE_CONFIG_SCHEMA_VERSION, migrateFaceConfig } from "../preset-document/migrateSchema";
 import {
     cloneVerbNotes,
     type MutableVerbTimeline,

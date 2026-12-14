@@ -2,11 +2,9 @@
  * What the engine's files share that is not part of any one preset: the
  * types, the "no expression" marker, and the capacities the firmware has.
  *
- * This stands where the face editor's generated `FACE_CONFIG_DATA.ts` stood.
- * That file also carried the built-in preset's tables, and the engine fell
- * back on them when it was given none. Here there is nothing to fall back
- * on: an engine is always built from a preset's document
- * (`face-config-codegen/snapshot.ts`), the built-in's included.
+ * No preset's tables are here, and the engine has none to fall back on: an
+ * engine is always built from a preset's document
+ * (`preset-document/snapshot.ts`), the built-in's included.
  */
 
 export * from "./faceConfigTypes";

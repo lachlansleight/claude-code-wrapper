@@ -1,6 +1,6 @@
 /**
  * Ordered keys matching firmware `FrameController::kBaseTargets` row layout
- * (`Face::FieldIndex` order — keep aligned with `FACE_CONFIG_DATA.ts`).
+ * (`Face::FieldIndex` order, which is also `FieldIndex` in `faceConfigTypes.ts`).
  */
 import type { FaceParamsIndexed, ParamI16 } from "./faceConfigTypes";
 import { FieldIndex } from "./faceConfigTypes";

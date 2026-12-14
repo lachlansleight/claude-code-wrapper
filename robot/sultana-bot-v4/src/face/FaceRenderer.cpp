@@ -12,7 +12,8 @@ static inline float curveAt(int16_t apex, int16_t corner, float n) {
   return (float)corner + ((float)apex - (float)corner) * r;
 }
 
-// Matches face-editor's faceRenderer.ts: corner throw uses
+// Matches the Face Editor's port (bridge-server/dashboard/src/face-engine/
+// faceRenderer.ts): corner throw uses
 // S = max(open_amt, kArcCurlFloorK) so closed mouths can still smile/frown.
 // Device px (20 design units): arcDerived runs on device-px FaceParams.
 static constexpr int16_t kArcCurlFloorK = Screen::px(20);

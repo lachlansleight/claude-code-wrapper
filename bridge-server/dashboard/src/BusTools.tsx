@@ -3,7 +3,7 @@ import { api, explain, onBus } from './api'
 import { Btn, Hint, INPUT, Input, Line, Panel } from './ui'
 
 // Driving a bus by hand: a pretend agent, and the raw commands every robot
-// and app on the bus obeys. They came from the face editor's Control page.
+// and app on the bus obeys.
 
 type Send = (label: string, path: string, body: unknown) => Promise<boolean>
 

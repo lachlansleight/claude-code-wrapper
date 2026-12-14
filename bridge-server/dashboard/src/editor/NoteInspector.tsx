@@ -13,7 +13,7 @@ import {
     noteVoiceCount,
     setNotePitch,
 } from "../face-engine/verbNoteEdit";
-import { midiName } from "../face-editor/verbSoundPreview";
+import { midiName } from "./lib/verbSoundPreview";
 import Panel from "./atoms/Panel";
 import { WAVE_COLOURS } from "./PianoRoll";
 

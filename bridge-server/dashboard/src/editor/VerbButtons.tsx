@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { type Expression } from "../face-engine/engineBase";
 import type { FrameController } from "../face-engine/frameController";
-import { postRaw } from "../face-editor/bridge";
-import { robotVerbStartSlug } from "../face-editor/robotVerbBridge";
+import { postRaw } from "./lib/bridge";
+import { robotVerbStartSlug } from "./lib/robotVerbBridge";
 import Panel from "./atoms/Panel";
 
 export function VerbButtons({ fc }: { fc: FrameController }) {
