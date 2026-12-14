@@ -29,7 +29,33 @@ export interface DeviceState {
   /** Speaker volume, 0..100. Only a robot with a speaker reports it. */
   sound_volume?: number
   sound_muted?: boolean
+  /** The face preset it is running right now: an ID, or "builtin". */
+  preset?: string
+  preset_version?: number
 }
+
+/** A face preset, without its content. */
+export interface Preset {
+  id: string
+  name: string
+  version: number
+  created_at: number
+  updated_at: number
+  /** The devices given it. */
+  devices: string[]
+}
+
+/** What `GET /api/presets` answers. */
+export interface PresetList {
+  presets: Preset[]
+  /** The preset compiled into every device, which a device given none runs. */
+  builtin: { id: 'builtin'; name: string; version: 0; devices: string[] }
+  /** How many presets an account may keep. */
+  max: number
+}
+
+export const BUILTIN_PRESET = 'builtin'
+
 
 export interface Device {
   id: string
@@ -44,6 +70,12 @@ export interface Device {
   client_id?: string
   address?: string
   state?: DeviceState
+  /** The face preset it was given; none means the built-in. */
+  preset?: string
+  /** What it last said it runs, when it last asked. */
+  preset_running?: { id: string; version: number; at: number }
+  /** A version of its preset that it refused, and why. */
+  preset_error?: { id: string; version: number; reason: string; at: number }
 }
 
 export interface Client {
@@ -123,6 +155,11 @@ const ERRORS: Record<string, string> = {
   rate_limited: 'Too many tries. Wait a minute and try again.',
   offline: "It isn't connected right now, so it didn't get that.",
   not_available_in_local_mode: "This bridge runs for one person, so it doesn't have that.",
+  preset_not_found: 'That preset no longer exists.',
+  version_not_found: 'That version of the preset is not there.',
+  too_many_presets: 'This account has as many presets as it can have. Delete one first.',
+  stale: 'The preset was saved somewhere else since this page loaded it. Reload and try again.',
+  invalid_preset: "The bridge wouldn't take that as a preset.",
 }
 
 export function explain(err: unknown): string {

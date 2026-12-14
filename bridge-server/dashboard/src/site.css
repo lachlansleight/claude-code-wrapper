@@ -1,0 +1,32 @@
+/* The whole site's stylesheet: Tailwind's layers, the bundled font, and the
+   few things that aren't a class on an element. The look is the face
+   editor's; its colours are the `face.*` tokens in tailwind.config.cjs. */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Inter, latin only, served by the bridge itself (no font service is asked). */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('/assets/inter-latin.woff2') format('woff2-variations');
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-face-bg font-sans text-face-text antialiased;
+  }
+  /* Sliders in the accent colour, on every browser that allows it. */
+  input[type='range'] {
+    accent-color: theme('colors.face.accent');
+  }
+  ::selection {
+    background: rgb(110 168 255 / 0.35);
+  }
+}

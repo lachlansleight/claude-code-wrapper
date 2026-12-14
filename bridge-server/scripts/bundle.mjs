@@ -20,9 +20,17 @@ const outdir = resolve(process.argv[2] ?? join(root, 'dist/bundle'))
 /**
  * Bundled packages whose licence files ship beside the bundle: ws and the
  * preset compiler's triangulation (delaunator, robust-predicates) are in the
- * bridge, React in the dashboard.
+ * bridge, React and the Inter font in the dashboard.
  */
-const BUNDLED_PACKAGES = ['ws', 'delaunator', 'robust-predicates', 'react', 'react-dom', 'scheduler']
+const BUNDLED_PACKAGES = [
+  'ws',
+  'delaunator',
+  'robust-predicates',
+  'react',
+  'react-dom',
+  'scheduler',
+  '@fontsource-variable/inter',
+]
 
 await build({
   entryPoints: [join(root, 'src/index.ts')],
@@ -50,6 +58,7 @@ const licenses = join(outdir, 'licenses')
 rmSync(licenses, { recursive: true, force: true })
 mkdirSync(licenses, { recursive: true })
 for (const name of BUNDLED_PACKAGES) {
-  copyFileSync(join(root, 'node_modules', name, 'LICENSE'), join(licenses, `${name}.txt`))
+  // A scoped package's name has a slash in it, which a file's name can't.
+  copyFileSync(join(root, 'node_modules', name, 'LICENSE'), join(licenses, `${name.replace(/^@/, '').replace('/', '-')}.txt`))
 }
 console.log(`bundled ${join(outdir, 'bridge.mjs')}`)

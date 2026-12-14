@@ -1,7 +1,30 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { api, type Bus, type Device, type DeviceKind } from './api'
+import { api, type Bus, type Device, type DeviceKind, type PresetList } from './api'
 import { navigate } from './hooks'
-import { Copyable, deviceLine, Dot, Empty, kindLabel, Link, Notice, Panel, useAction } from './ui'
+import {
+  Btn,
+  Code,
+  Copyable,
+  deviceLine,
+  Dot,
+  Empty,
+  Field,
+  Form,
+  HEADING,
+  Hint,
+  Input,
+  kindLabel,
+  Line,
+  Link,
+  Notice,
+  PageHead,
+  Panel,
+  RowItem,
+  Rows,
+  Select,
+  TextLink,
+  useAction,
+} from './ui'
 
 // The pages only a hosted bridge has: an account's buses and devices, and
 // adding to them.
@@ -22,30 +45,26 @@ export function BusesPage(props: { buses: Bus[]; devices: Device[]; onChanged: (
 
   return (
     <>
-      <header className="page-head">
-        <div>
-          <h1>Buses</h1>
-          <p className="sub">
-            A bus carries one stream of agent events. Whatever follows a bus shows what is published to it.
-          </p>
-        </div>
-      </header>
-
+      <PageHead
+        title="Buses"
+        sub="A bus carries one stream of agent events. Whatever follows a bus shows what is published to it."
+      />
       <Panel>
         {props.buses.length === 0 ? (
           <Empty>No buses yet. Make one below, then point an agent and a robot at it.</Empty>
         ) : (
-          <ul className="cards">
+          <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-2 p-0">
             {props.buses.map((bus) => {
               const following = props.devices.filter((d) => d.online && d.bus === bus.id)
               return (
                 <li key={bus.id}>
-                  <Link to={`/bus/${encodeURIComponent(bus.id)}`} className="card">
-                    <strong>{bus.name}</strong>
-                    <span className="muted">
-                      {following.length === 0
-                        ? 'Nothing connected'
-                        : following.map((d) => d.name).join(', ')}
+                  <Link
+                    to={`/bus/${encodeURIComponent(bus.id)}`}
+                    className="flex h-full flex-col gap-1 border border-face-border bg-face-bg px-3 py-2 hover:border-face-accent"
+                  >
+                    <strong className="font-medium">{bus.name}</strong>
+                    <span className="text-[0.8rem] text-face-muted">
+                      {following.length === 0 ? 'Nothing connected' : following.map((d) => d.name).join(', ')}
                     </span>
                   </Link>
                 </li>
@@ -53,17 +72,17 @@ export function BusesPage(props: { buses: Bus[]; devices: Device[]; onChanged: (
             })}
           </ul>
         )}
-        <form className="inline spaced" onSubmit={(e) => void create(e)}>
-          <input
+        <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => void create(e)}>
+          <Input
             value={name}
             maxLength={60}
             placeholder="Name, such as Cursor"
             aria-label="New bus name"
             onChange={(e) => setName(e.target.value)}
           />
-          <button type="submit" disabled={action.busy || !name.trim()}>
+          <Btn type="submit" tone="accent" disabled={action.busy || !name.trim()}>
             New bus
-          </button>
+          </Btn>
         </form>
         {action.error && <Notice>{action.error}</Notice>}
       </Panel>
@@ -98,7 +117,7 @@ export function PairForm(props: { buses: Bus[]; initialCode?: string; onPaired: 
         `/api/pair/lookup?code=${encodeURIComponent(value)}`,
       )
       setWaiting(found)
-      if (!name) setName(found.name ?? (found.kind === 'robot' ? 'My robot' : found.kind === 'app' ? 'My Mac' : ''))
+      if (!name) setName(found.name ?? (found.kind === 'robot' ? 'My robot' : found.kind === 'app' ? 'My computer' : ''))
     })
   }
 
@@ -112,54 +131,57 @@ export function PairForm(props: { buses: Bus[]; initialCode?: string; onPaired: 
   }
 
   return (
-    <form className="form" onSubmit={(e) => void submit(e)}>
-      <label>
-        Code shown on the device
-        <input
+    <Form onSubmit={(e) => void submit(e)}>
+      <Field label="Code shown on the device">
+        <Input
           value={code}
           autoFocus={!props.initialCode}
           autoCapitalize="characters"
           autoComplete="off"
           spellCheck={false}
           placeholder="ABCD-EFGH"
-          className="code-input"
+          className="font-mono text-lg uppercase tracking-[0.2em]"
           onChange={(e) => {
             setCode(e.target.value)
             setWaiting(null)
           }}
         />
-      </label>
+      </Field>
       {waiting && (
         <>
-          <p className="found">
+          <p className="m-0 text-sm text-face-good">
             Found a {kindLabel(waiting.kind).toLowerCase()}
             {waiting.model ? ` (${waiting.model})` : ''} waiting to be added.
           </p>
-          <label>
-            Name
-            <input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
-          </label>
-          <label>
-            Bus to follow
-            <select value={bus} onChange={(e) => setBus(e.target.value)}>
+          <Field label="Name">
+            <Input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
+          </Field>
+          <Field label="Bus to follow">
+            <Select value={bus} onChange={(e) => setBus(e.target.value)}>
               {props.buses.map((b) => (
                 <option key={b.id} value={b.id}>
                   {b.name}
                 </option>
               ))}
-            </select>
-          </label>
+            </Select>
+          </Field>
         </>
       )}
       <div>
-        <button type="submit" disabled={lookup.busy || claim.busy || code.trim().length < 8 || (waiting !== null && !name.trim())}>
+        <Btn
+          type="submit"
+          tone="accent"
+          disabled={lookup.busy || claim.busy || code.trim().length < 8 || (waiting !== null && !name.trim())}
+        >
           {waiting ? 'Add to my account' : 'Find device'}
-        </button>
+        </Btn>
       </div>
       {(lookup.error ?? claim.error) && <Notice>{lookup.error ?? claim.error}</Notice>}
-    </form>
+    </Form>
   )
 }
+
+const PRE = 'm-0 overflow-x-auto border border-face-border bg-face-bg px-3 py-2 font-mono text-[0.78rem] leading-relaxed'
 
 /** The key for a machine or tool, shown once, with how to use it. */
 function NewKey(props: { device: Device; secret: string; buses: Bus[]; onDone: () => void }): JSX.Element {
@@ -170,43 +192,45 @@ function NewKey(props: { device: Device; secret: string; buses: Bus[]; onDone: (
     `BRIDGE_TOKEN="$(openssl rand -hex 24)" BRIDGE_UPSTREAM_KEY=${props.secret} \\\n` +
     `  node bridge-server/dist/index.js --upstream ${origin} --upstream-bus ${bus}`
   return (
-    <div className="new-key">
+    <div className="flex flex-col gap-3 text-sm">
       <Notice tone="ok">
         {props.device.name} is added. This is its key. Copy it now: it is not shown again, and anyone who has it
         can read and publish on every bus in this account.
       </Notice>
-      <p>
+      <p className="m-0">
         <Copyable text={props.secret} label="key" secret />
       </p>
-      <label className="row-label">
+      <label className="flex flex-wrap items-center gap-2 text-[0.8rem] text-face-muted">
         Show setup for bus
-        <select value={bus} onChange={(e) => setBus(e.target.value)}>
+        <Select value={bus} onChange={(e) => setBus(e.target.value)}>
           {props.buses.map((b) => (
             <option key={b.id} value={b.id}>
               {b.name}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
-      <h3>A machine with no Sultana app</h3>
-      <p>
+      <h3 className={HEADING}>A machine with no Sultana app</h3>
+      <Hint>
         Run a bridge there that relays to this one. The agents on that machine are set up exactly as for a local
         bridge, and the robot gets everything, including the agent's text between tool calls.
-      </p>
-      <pre>{relay}</pre>
-      <h3>Hooks sent straight here</h3>
-      <p>
+      </Hint>
+      <pre className={PRE}>{relay}</pre>
+      <h3 className={HEADING}>Hooks sent straight here</h3>
+      <Hint>
         Set these where the agent's hook forwarder runs (see the forwarders' README). Simpler, with nothing to keep
         running. Claude Code needs its forwarder for this, in place of the plugin.
-      </p>
-      <pre>{forwarder}</pre>
-      <h3>The face editor, or another tool</h3>
-      <p>
-        Give it this address (<code>{origin}</code>), the key, and the bus ID <code>{bus}</code>.
-      </p>
-      <button type="button" onClick={props.onDone}>
-        Done
-      </button>
+      </Hint>
+      <pre className={PRE}>{forwarder}</pre>
+      <h3 className={HEADING}>Another tool</h3>
+      <Hint>
+        Give it this address (<Code>{origin}</Code>), the key, and the bus ID <Code>{bus}</Code>.
+      </Hint>
+      <div>
+        <Btn tone="accent" onClick={props.onDone}>
+          Done
+        </Btn>
+      </div>
     </div>
   )
 }
@@ -227,85 +251,90 @@ function AddMachine(props: { buses: Bus[]; onChanged: () => Promise<void>; onClo
     })
   }
   return (
-    <form className="form" onSubmit={(e) => void submit(e)}>
-      <label>
-        Name
-        <input autoFocus value={name} maxLength={60} placeholder="Devbox" onChange={(e) => setName(e.target.value)} />
-      </label>
-      <label>
-        What it is
-        <select value={kind} onChange={(e) => setKind(e.target.value as DeviceKind)}>
+    <Form onSubmit={(e) => void submit(e)}>
+      <Field label="Name">
+        <Input autoFocus value={name} maxLength={60} placeholder="Devbox" onChange={(e) => setName(e.target.value)} />
+      </Field>
+      <Field label="What it is">
+        <Select value={kind} onChange={(e) => setKind(e.target.value as DeviceKind)}>
           <option value="agent">A machine that runs an agent</option>
-          <option value="tool">A tool, such as the face editor</option>
-        </select>
-      </label>
+          <option value="tool">A tool</option>
+        </Select>
+      </Field>
       <div>
-        <button type="submit" disabled={action.busy || !name.trim()}>
+        <Btn type="submit" tone="accent" disabled={action.busy || !name.trim()}>
           Make a key
-        </button>
+        </Btn>
       </div>
       {action.error && <Notice>{action.error}</Notice>}
-    </form>
+    </Form>
   )
 }
 
-export function DevicesPage(props: { buses: Bus[]; devices: Device[]; onChanged: () => Promise<void> }): JSX.Element {
+export function DevicesPage(props: {
+  buses: Bus[]
+  devices: Device[]
+  presets: PresetList | null
+  onChanged: () => Promise<void>
+}): JSX.Element {
   const [adding, setAdding] = useState<'robot' | 'machine' | null>(null)
   const busName = (id: string): string => props.buses.find((b) => b.id === id)?.name ?? 'a deleted bus'
+  /** The face a device wears, for the ones that have a face. */
+  const face = (d: Device): string | null => {
+    if (d.kind !== 'robot' && d.kind !== 'app') return null
+    if (!d.preset) return 'Built-in face'
+    return props.presets?.presets.find((p) => p.id === d.preset)?.name ?? null
+  }
 
   return (
     <>
-      <header className="page-head">
-        <div>
-          <h1>Devices</h1>
-          <p className="sub">
-            Everything that connects to your buses: robots, Macs running the Sultana app, and other machines and
-            tools. Each has its own key, which you can take away here.
-          </p>
-        </div>
-      </header>
-
+      <PageHead
+        title="Devices"
+        sub="Everything that connects to your buses: robots, computers running the Sultana app, and other machines and tools. Each has its own key, which you can take away here."
+      />
       <Panel>
         {props.devices.length === 0 ? (
           <Empty>No devices yet.</Empty>
         ) : (
-          <ul className="rows tall">
+          <Rows>
             {props.devices.map((d) => (
-              <li key={d.id}>
+              <RowItem key={d.id}>
                 <span>
-                  <Link to={`/device/${encodeURIComponent(d.id)}`}>{d.name}</Link>
-                  <span className="muted"> · {kindLabel(d.kind)}</span>
+                  <TextLink to={`/device/${encodeURIComponent(d.id)}`}>{d.name}</TextLink>
+                  <span className="text-face-muted">
+                    {' '}
+                    · {kindLabel(d.kind)}
+                    {face(d) ? ` · ${face(d)}` : ''}
+                  </span>
                 </span>
                 <Dot on={d.online} label={deviceLine(d, busName)} />
-              </li>
+              </RowItem>
             ))}
-          </ul>
+          </Rows>
         )}
       </Panel>
 
       {adding === null && (
-        <div className="actions">
-          <button type="button" onClick={() => setAdding('robot')}>
-            Add a robot or a Mac
-          </button>
-          <button type="button" className="secondary" onClick={() => setAdding('machine')}>
-            Add a machine or tool
-          </button>
-        </div>
+        <Line>
+          <Btn tone="accent" onClick={() => setAdding('robot')}>
+            Add a robot or a computer
+          </Btn>
+          <Btn onClick={() => setAdding('machine')}>Add a machine or tool</Btn>
+        </Line>
       )}
       {adding === 'robot' && (
         <Panel
-          title="Add a robot or a Mac"
+          title="Add a robot or a computer"
           aside={
-            <button type="button" className="small quiet" onClick={() => setAdding(null)}>
+            <Btn small tone="quiet" onClick={() => setAdding(null)}>
               Cancel
-            </button>
+            </Btn>
           }
         >
-          <p className="hint">
-            A robot set up for Sultana cloud shows a code on its screen. The Mac app shows one when you choose Sign
-            In in its settings.
-          </p>
+          <Hint>
+            A robot set up for Sultana cloud shows a code on its screen. The Sultana app shows one when you choose
+            Sign In in its settings.
+          </Hint>
           <PairForm
             buses={props.buses}
             onPaired={async (device) => {
@@ -320,9 +349,9 @@ export function DevicesPage(props: { buses: Bus[]; devices: Device[]; onChanged:
         <Panel
           title="Add a machine or tool"
           aside={
-            <button type="button" className="small quiet" onClick={() => setAdding(null)}>
+            <Btn small tone="quiet" onClick={() => setAdding(null)}>
               Close
-            </button>
+            </Btn>
           }
         >
           <AddMachine buses={props.buses} onChanged={props.onChanged} onClose={() => setAdding(null)} />
@@ -337,20 +366,18 @@ export function PairPage(props: { code: string; buses: Bus[]; onChanged: () => P
   const [paired, setPaired] = useState<Device | null>(null)
   return (
     <>
-      <header className="page-head">
-        <div>
-          <h1>Add a device</h1>
-          <p className="sub">This adds the device showing the code to your account and gives it its key.</p>
-        </div>
-      </header>
+      <PageHead
+        title="Add a device"
+        sub="This adds the device showing the code to your account and gives it its key."
+      />
       <Panel>
         {paired ? (
           <>
             <Notice tone="ok">
               {paired.name} is added. It collects its key on its own within a few seconds; you can close this page.
             </Notice>
-            <p>
-              <Link to={`/device/${encodeURIComponent(paired.id)}`}>Open {paired.name}</Link>
+            <p className="m-0 text-sm">
+              <TextLink to={`/device/${encodeURIComponent(paired.id)}`}>Open {paired.name}</TextLink>
             </p>
           </>
         ) : (

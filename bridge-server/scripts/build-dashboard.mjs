@@ -6,14 +6,20 @@
 // --local leaves out the Firebase sign-in code, which only a hosted bridge
 // uses: that is the build the Mac app carries.
 //
+// The pages are React, bundled by esbuild; the styles are Tailwind
+// (dashboard/tailwind.config.cjs, dashboard/src/site.css).
+//
 // The bridge looks for a `dashboard` folder beside its own script, so the
 // default sits next to dist/index.js; the app's bundle puts it next to
 // bridge.mjs.
 
-import { build } from 'esbuild'
-import { copyFileSync, mkdirSync, rmSync } from 'node:fs'
+import autoprefixer from 'autoprefixer'
+import { build, transform } from 'esbuild'
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import postcss from 'postcss'
+import tailwindcss from 'tailwindcss'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const src = join(root, 'dashboard')
@@ -43,6 +49,21 @@ await build({
   legalComments: 'linked',
   logLevel: 'warning',
 })
+
+// The stylesheet: Tailwind, with the classes the source actually uses.
+const stylesheet = join(src, 'src/site.css')
+const styled = await postcss([tailwindcss({ config: join(src, 'tailwind.config.cjs') }), autoprefixer]).process(
+  readFileSync(stylesheet, 'utf8'),
+  { from: stylesheet },
+)
+for (const warning of styled.warnings()) console.warn(String(warning))
+writeFileSync(join(outdir, 'assets/main.css'), (await transform(styled.css, { loader: 'css', minify: true })).code)
+
+// The font the stylesheet names, so no page asks a font service for it.
+copyFileSync(
+  join(root, 'node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'),
+  join(outdir, 'assets/inter-latin.woff2'),
+)
 
 copyFileSync(join(src, 'index.html'), join(outdir, 'index.html'))
 copyFileSync(join(src, 'favicon.svg'), join(outdir, 'favicon.svg'))

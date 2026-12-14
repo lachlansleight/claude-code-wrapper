@@ -1,7 +1,25 @@
 import { useEffect, useState } from 'react'
-import { api, sendTo, type Bus, type Client, type Device, type DeviceState } from './api'
+import { api, BUILTIN_PRESET, sendTo, type Bus, type Client, type Device, type DeviceState, type PresetList } from './api'
 import { navigate } from './hooks'
-import { clientName, Confirm, Dot, kindLabel, Link, looksLikeRobot, Notice, Panel, Renamable, useAction } from './ui'
+import {
+  ago,
+  Btn,
+  clientName,
+  Confirm,
+  Dot,
+  Empty,
+  kindLabel,
+  looksLikeRobot,
+  Notice,
+  PageHead,
+  Panel,
+  Renamable,
+  Segmented,
+  Select,
+  Setting,
+  TextLink,
+  useAction,
+} from './ui'
 
 /** A device as this page needs it, whether it came from an account's records or a local connection. */
 export interface Target {
@@ -49,6 +67,8 @@ const DISPLAY_MODES = [
   { value: 'debug', label: 'Debug' },
 ] as const
 
+const SETTINGS = 'divide-y divide-face-border'
+
 function RobotSettings(props: { target: Target }): JSX.Element {
   const { target } = props
   const state = target.state
@@ -84,131 +104,101 @@ function RobotSettings(props: { target: Target }): JSX.Element {
   const disabled = !target.online
 
   return (
-    <Panel title="Robot settings" aside={!state && target.online ? <span className="muted">This robot's firmware doesn't report its settings, so they are shown as last set here.</span> : undefined}>
-      <div className="settings">
-        <div className="setting">
-          <div>
-            <h3>Display</h3>
-            <p>What the screen shows: the face, the agent's text, or debugging numbers.</p>
-          </div>
-          <div className="segmented" role="group" aria-label="Display">
-            {DISPLAY_MODES.map((m) => (
-              <button
-                key={m.value}
-                type="button"
-                disabled={disabled}
-                aria-pressed={mode === m.value}
-                onClick={() => {
-                  setMode(m.value)
-                  send({ type: 'config_change', display_mode: m.value }, `Display set to ${m.label.toLowerCase()}.`)
-                }}
-              >
-                {m.label}
-              </button>
-            ))}
-          </div>
-        </div>
+    <Panel
+      title="Robot settings"
+      aside={
+        !state && target.online ? (
+          <span className="text-[0.8rem] text-face-muted">
+            This robot's firmware doesn't report its settings, so they are shown as last set here.
+          </span>
+        ) : undefined
+      }
+    >
+      <div className={SETTINGS}>
+        <Setting title="Display" hint="What the screen shows: the face, the agent's text, or debugging numbers.">
+          <Segmented
+            label="Display"
+            value={mode}
+            options={DISPLAY_MODES}
+            disabled={disabled}
+            onChange={(value) => {
+              setMode(value)
+              send({ type: 'config_change', display_mode: value }, `Display set to ${value}.`)
+            }}
+          />
+        </Setting>
 
-        <div className="setting">
-          <div>
-            <h3>Arm movement</h3>
-            <p>Off holds the arm still at its centre.</p>
-          </div>
-          <div className="segmented" role="group" aria-label="Arm movement">
-            {[
-              { off: false, label: 'On' },
-              { off: true, label: 'Off' },
-            ].map((o) => (
-              <button
-                key={o.label}
-                type="button"
-                disabled={disabled}
-                aria-pressed={armOff === o.off}
-                onClick={() => {
-                  setArmOff(o.off)
-                  send({ type: 'config_change', motors_disabled: o.off }, `Arm movement turned ${o.label.toLowerCase()}.`)
-                }}
-              >
-                {o.label}
-              </button>
-            ))}
-          </div>
-        </div>
+        <Setting title="Arm movement" hint="Off holds the arm still at its centre.">
+          <Segmented
+            label="Arm movement"
+            value={armOff}
+            options={[
+              { value: false, label: 'On' },
+              { value: true, label: 'Off' },
+            ]}
+            disabled={disabled}
+            onChange={(off) => {
+              setArmOff(off)
+              send({ type: 'config_change', motors_disabled: off }, `Arm movement turned ${off ? 'off' : 'on'}.`)
+            }}
+          />
+        </Setting>
 
-        <div className="setting">
-          <div>
-            <h3>Test the arm</h3>
-            <p>Holds the arm at an angle for three seconds, then hands it back to the face.</p>
-          </div>
-          <div className="arm-test">
-            <input
-              type="range"
-              min={-90}
-              max={90}
-              step={1}
-              value={angle}
-              aria-label="Arm angle in degrees"
-              onChange={(e) => setAngle(Number(e.target.value))}
-            />
-            <output>{angle}°</output>
-            <button
-              type="button"
-              disabled={disabled}
-              onClick={() =>
-                send({ type: 'set_servo_position', angle, duration_ms: 3000 }, `Arm held at ${angle}° for three seconds.`)
-              }
-            >
-              Move
-            </button>
-          </div>
-        </div>
+        <Setting title="Test the arm" hint="Holds the arm at an angle for three seconds, then hands it back to the face.">
+          <input
+            type="range"
+            min={-90}
+            max={90}
+            step={1}
+            value={angle}
+            aria-label="Arm angle in degrees"
+            onChange={(e) => setAngle(Number(e.target.value))}
+          />
+          <output className="w-12 text-right font-mono text-sm">{angle}°</output>
+          <Btn
+            small
+            disabled={disabled}
+            onClick={() =>
+              send({ type: 'set_servo_position', angle, duration_ms: 3000 }, `Arm held at ${angle}° for three seconds.`)
+            }
+          >
+            Move
+          </Btn>
+        </Setting>
 
         {hasSpeaker && (
-          <div className="setting">
-            <div>
-              <h3>Sound</h3>
-              <p>How loud the speaker is. Muting keeps the volume for later. The robot remembers both.</p>
-            </div>
-            <div className="arm-test">
-              <input
-                type="range"
-                min={0}
-                max={100}
-                step={1}
-                value={volume}
-                disabled={disabled}
-                aria-label="Speaker volume, percent"
-                onChange={(e) => setVolume(Number(e.target.value))}
-                // Sent when the slider is let go, not on every step of a drag.
-                onPointerUp={() => send({ type: 'config_change', sound_volume: volume }, `Volume set to ${volume}%.`)}
-                onKeyUp={() => send({ type: 'config_change', sound_volume: volume }, `Volume set to ${volume}%.`)}
-              />
-              <output>{volume}%</output>
-              <div className="segmented" role="group" aria-label="Sound">
-                {[
-                  { muted: false, label: 'On' },
-                  { muted: true, label: 'Muted' },
-                ].map((o) => (
-                  <button
-                    key={o.label}
-                    type="button"
-                    disabled={disabled}
-                    aria-pressed={muted === o.muted}
-                    onClick={() => {
-                      setMuted(o.muted)
-                      send({ type: 'config_change', sound_muted: o.muted }, o.muted ? 'Sound muted.' : 'Sound turned on.')
-                    }}
-                  >
-                    {o.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
+          <Setting title="Sound" hint="How loud the speaker is. Muting keeps the volume for later. The robot remembers both.">
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={1}
+              value={volume}
+              disabled={disabled}
+              aria-label="Speaker volume, percent"
+              onChange={(e) => setVolume(Number(e.target.value))}
+              // Sent when the slider is let go, not on every step of a drag.
+              onPointerUp={() => send({ type: 'config_change', sound_volume: volume }, `Volume set to ${volume}%.`)}
+              onKeyUp={() => send({ type: 'config_change', sound_volume: volume }, `Volume set to ${volume}%.`)}
+            />
+            <output className="w-12 text-right font-mono text-sm">{volume}%</output>
+            <Segmented
+              label="Sound"
+              value={muted}
+              options={[
+                { value: false, label: 'On' },
+                { value: true, label: 'Muted' },
+              ]}
+              disabled={disabled}
+              onChange={(mute) => {
+                setMuted(mute)
+                send({ type: 'config_change', sound_muted: mute }, mute ? 'Sound muted.' : 'Sound turned on.')
+              }}
+            />
+          </Setting>
         )}
-
       </div>
-      {!target.online && <Notice>It isn't connected, so settings can't be changed right now.</Notice>}
+      {!target.online && <Notice tone="warn">It isn't connected, so settings can't be changed right now.</Notice>}
       {action.error && <Notice>{action.error}</Notice>}
       {sent && !action.error && <Notice tone="ok">{sent}</Notice>}
     </Panel>
@@ -221,12 +211,11 @@ function FollowBus(props: { target: Target; buses: Bus[] }): JSX.Element {
   const [told, setTold] = useState<string | null>(null)
   return (
     <Panel title="Bus">
-      <div className="setting">
-        <div>
-          <h3>Follows</h3>
-          <p>The device remembers its bus. Changing it here tells the device, which switches over at once.</p>
-        </div>
-        <select
+      <Setting
+        title="Follows"
+        hint="The device remembers its bus. Changing it here tells the device, which switches over at once."
+      >
+        <Select
           aria-label="Bus this device follows"
           value={target.bus ?? ''}
           disabled={!target.online || action.busy}
@@ -245,11 +234,99 @@ function FollowBus(props: { target: Target; buses: Bus[] }): JSX.Element {
               {b.name}
             </option>
           ))}
-        </select>
-      </div>
-      {!target.online && <Notice>It isn't connected, so it can't be moved right now.</Notice>}
+        </Select>
+      </Setting>
+      {!target.online && <Notice tone="warn">It isn't connected, so it can't be moved right now.</Notice>}
       {action.error && <Notice>{action.error}</Notice>}
       {told && !action.error && <Notice tone="ok">Told it to follow {told}.</Notice>}
+    </Panel>
+  )
+}
+
+/**
+ * The face a device wears: the preset it is given, the one it is actually
+ * running, and anything it refused. A device is never sent a preset; it is
+ * told to ask, so one that is switched off takes the change when it next
+ * connects.
+ */
+function FacePreset(props: { device: Device; presets: PresetList | null; onChanged: () => Promise<void> }): JSX.Element {
+  const { device, presets } = props
+  const action = useAction()
+  const given = device.preset ?? BUILTIN_PRESET
+  const nameOf = (id: string): string =>
+    id === BUILTIN_PRESET ? 'the built-in face' : (presets?.presets.find((p) => p.id === id)?.name ?? 'a preset since deleted')
+
+  // What it says it runs: its live state while connected, else what it said
+  // when it last asked.
+  const running = device.state?.preset
+    ? { id: device.state.preset, version: device.state.preset_version ?? 0, at: null as number | null }
+    : (device.preset_running ?? null)
+  const givenVersion = presets?.presets.find((p) => p.id === given)?.version
+  const behind =
+    running !== null && (running.id !== given || (givenVersion !== undefined && running.version < givenVersion))
+  const refused = device.preset_error
+
+  return (
+    <Panel title="Face">
+      <Setting
+        title="Preset"
+        hint={
+          <>
+            Its emotions, verbs, sounds and colours. Presets are kept in the <TextLink to="/face">Face Editor</TextLink>;
+            the built-in one is compiled into every device.
+          </>
+        }
+      >
+        <Select
+          aria-label="Face preset for this device"
+          value={given}
+          disabled={action.busy || !presets}
+          onChange={(e) => {
+            const preset = e.target.value
+            void action.run(async () => {
+              await api('PATCH', `/api/devices/${encodeURIComponent(device.id)}`, {
+                preset: preset === BUILTIN_PRESET ? null : preset,
+              })
+              await props.onChanged()
+            })
+          }}
+        >
+          <option value={BUILTIN_PRESET}>Built-in</option>
+          {presets?.presets.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+          {/* Given a preset this list doesn't have (yet): still show it as chosen. */}
+          {given !== BUILTIN_PRESET && presets && !presets.presets.some((p) => p.id === given) && (
+            <option value={given}>A preset since deleted</option>
+          )}
+        </Select>
+      </Setting>
+      <p className="m-0 text-sm text-face-muted">
+        {running === null ? (
+          "It hasn't said which face it is running yet. A device says so when it connects."
+        ) : (
+          <>
+            Running {nameOf(running.id)}
+            {running.id !== BUILTIN_PRESET && `, version ${running.version}`}
+            {running.at !== null && ` (as of ${ago(running.at)})`}.
+            {behind &&
+              !refused &&
+              (device.online
+                ? ' It has been told to ask again, and switches within a few seconds.'
+                : ' It will switch when it next connects.')}
+          </>
+        )}
+      </p>
+      {refused && (
+        <Notice tone="warn">
+          It tried version {refused.version} of {nameOf(refused.id)} and went back to what it had: {refused.reason}.
+          It won't fetch that version again. Saving the preset makes a new version for it to try; choosing the
+          built-in and then the preset again makes it try the same one.
+        </Notice>
+      )}
+      {action.error && <Notice>{action.error}</Notice>}
     </Panel>
   )
 }
@@ -257,6 +334,8 @@ function FollowBus(props: { target: Target; buses: Bus[] }): JSX.Element {
 export function DevicePage(props: {
   target: Target
   buses: Bus[]
+  /** The account's presets; null on a local bridge, which keeps none, or while they load. */
+  presets: PresetList | null
   hosted: boolean
   onChanged: () => Promise<void>
 }): JSX.Element {
@@ -266,54 +345,57 @@ export function DevicePage(props: {
   const facts = [target.kind, target.state?.model ?? device?.model, target.state?.fw && `firmware ${target.state.fw}`]
     .filter(Boolean)
     .join(' · ')
+  // Robots and the desktop apps draw a face; an agent's machine or a tool does not.
+  const hasFace = device !== undefined && (device.kind === 'robot' || device.kind === 'app')
 
   return (
     <>
-      <header className="page-head">
-        <div>
-          <Link to={hosted ? '/devices' : '/'} className="back">
-            {hosted ? 'Devices' : 'This bridge'}
-          </Link>
-          <h1>
-            {device ? (
-              <Renamable
-                name={target.name}
-                onRename={async (name) => {
-                  await api('PATCH', `/api/devices/${encodeURIComponent(device.id)}`, { name })
-                  await props.onChanged()
-                }}
-              />
-            ) : (
-              target.name
-            )}
-          </h1>
-          <p className="sub">
+      <PageHead
+        back={hosted ? { to: '/devices', label: 'Devices' } : { to: '/bridge', label: 'This bridge' }}
+        title={
+          device ? (
+            <Renamable
+              name={target.name}
+              onRename={async (name) => {
+                await api('PATCH', `/api/devices/${encodeURIComponent(device.id)}`, { name })
+                await props.onChanged()
+              }}
+            />
+          ) : (
+            target.name
+          )
+        }
+        sub={
+          <span className="inline-flex flex-wrap items-center gap-x-2">
             {facts}
             {facts && ' · '}
             <Dot
               on={target.online}
               label={target.online ? (busName ? `Online, following ${busName}` : 'Online') : 'Offline'}
             />
-          </p>
-        </div>
-        {device && (
-          <Confirm
-            label="Remove device"
-            question="Its key stops working at once. To use it again it has to be paired again."
-            onConfirm={async () => {
-              await api('DELETE', `/api/devices/${encodeURIComponent(device.id)}`)
-              await props.onChanged()
-              navigate('/devices')
-            }}
-          />
-        )}
-      </header>
+          </span>
+        }
+        aside={
+          device ? (
+            <Confirm
+              label="Remove device"
+              question="Its key stops working at once. To use it again it has to be paired again."
+              onConfirm={async () => {
+                await api('DELETE', `/api/devices/${encodeURIComponent(device.id)}`)
+                await props.onChanged()
+                navigate('/devices')
+              }}
+            />
+          ) : undefined
+        }
+      />
 
       {hosted && <FollowBus target={target} buses={buses} />}
+      {hasFace && device && <FacePreset device={device} presets={props.presets} onChanged={props.onChanged} />}
       {target.robot && <RobotSettings target={target} />}
       {!target.robot && !hosted && (
         <Panel>
-          <p className="empty">There is nothing to set on this connection.</p>
+          <Empty>There is nothing to set on this connection.</Empty>
         </Panel>
       )}
     </>
