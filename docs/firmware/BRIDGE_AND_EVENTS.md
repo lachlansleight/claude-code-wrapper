@@ -123,9 +123,8 @@ handed to the registered `MessageHandler`. There is one slot, which
 `EventRouter`, which fans the document out to multiple parsers without
 involving the transport layer.
 
-The two robots' clients differ in one way: v4 keeps waiting frames in
-PSRAM; v3, which runs with PSRAM off, drops new frames once 48 KB of text
-is waiting.
+The two robots' clients are the same code: waiting frames are kept in
+PSRAM, or in internal RAM if a board has none.
 
 ## The hosted bridge: CloudConfig and CloudLink
 

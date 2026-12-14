@@ -1,6 +1,8 @@
 #include "Display.h"
 
 #include <TFT_eSPI.h>
+#include <esp_heap_caps.h>
+#include <esp_memory_utils.h>
 
 #include "../core/DebugLog.h"
 
@@ -27,6 +29,44 @@ void backlightInit() {
   ledcAttach(TFT_BL, 5000, 8);
   ledcWrite(TFT_BL, 255);
 #endif
+}
+
+/// What the sprite asks calloc() for: the pixels plus one spare.
+static constexpr size_t kFbBytes = ((size_t)kW * kH + 1) * 2;
+
+/**
+ * Allocate the framebuffer, in internal RAM.
+ *
+ * TFT_eSPI allocates a sprite with plain calloc(). With PSRAM on, the core
+ * sends any allocation over CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL (4 KB) to
+ * PSRAM first, and pushFrame()'s DMA cannot send from there. So that limit
+ * is raised past the framebuffer's size while the sprite allocates, then
+ * put back. An allocation under the limit still falls back to PSRAM when
+ * internal RAM has no block big enough, so where it landed is checked too.
+ */
+bool createFramebuffer() {
+  fb.setColorDepth(16);
+#if CONFIG_SPIRAM
+  const bool psram = psramFound();
+  if (psram) heap_caps_malloc_extmem_enable(kFbBytes + 4096);
+#endif
+  fb.createSprite(kW, kH);
+#if CONFIG_SPIRAM
+  if (psram) heap_caps_malloc_extmem_enable(CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL);
+#endif
+  if (!fb.created()) {
+    LOG_ERR("framebuffer alloc failed (%u bytes)", (unsigned)kFbBytes);
+    return false;
+  }
+  if (!esp_ptr_internal(fb.getPointer())) {
+    LOG_ERR("framebuffer is not in internal RAM (%u bytes, largest internal block %u); not using it",
+            (unsigned)kFbBytes, (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL));
+    fb.deleteSprite();
+    return false;
+  }
+  LOG_INFO("framebuffer: %u bytes in internal RAM, %u KB of it left", (unsigned)kFbBytes,
+           (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024));
+  return true;
 }
 
 }  // namespace
@@ -58,11 +98,8 @@ void begin() {
   tft.fillScreen(kBackground565);
   tft.initDMA();
 
-  fb.setColorDepth(16);
-  fb.createSprite(kW, kH);
-  fbReady = fb.created();
+  fbReady = createFramebuffer();
   if (!fbReady) {
-    LOG_ERR("framebuffer alloc failed (%d bytes)", kW * kH * 2);
     backlightInit();
     return;
   }

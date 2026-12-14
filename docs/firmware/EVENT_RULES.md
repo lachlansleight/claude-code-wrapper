@@ -28,8 +28,7 @@ events (Claude's Stop gives `message.assistant` then `turn.ended`); they
 usually land in the same loop, but a burst of more than 6, or a second event
 that arrives after the queue was drained, is applied on a later loop, so a
 tick can run between two events of one hook. If the main loop falls far
-behind, frames are dropped (the queue holds 24; v3 also stops at 48 KB of
-waiting text). The host build feeds frames in directly, so `make test`
+behind, frames are dropped (the queue holds 24). The host build feeds frames in directly, so `make test`
 doesn't exercise the queue.
 
 ## Session latch

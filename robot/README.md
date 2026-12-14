@@ -9,8 +9,7 @@ Everything for the physical Sultana: its firmware and its body.
 | [`cad/`](cad/README.md) | Parametric build123d model of the v4 body: printed parts, fit and torque checks, an assembly viewer. |
 
 Both firmwares share most of their code: `src/agents/`, `src/app/` and
-`src/behaviour/` are identical; `src/bridge/` differs only in how waiting
-frames are stored (v3 has no PSRAM in use) and the model name reported; and
+`src/behaviour/` are identical; `src/bridge/` differs only in the model name and settings reported; and
 `src/face/` differs by scaling to 360 px and v4's LED-ring code. Behaviour fixes need making in both. Each has a `host/`
 folder that builds the firmware for a desktop and runs replay tests
 (`make test`).

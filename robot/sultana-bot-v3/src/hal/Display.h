@@ -12,8 +12,10 @@ class TFT_eSprite;
  * never talks to the panel directly. The implementation maintains a single
  * 16 bpp `TFT_eSprite` framebuffer (240×240×2 bytes) which **must live in
  * internal SRAM**, since PSRAM is not DMA-safe for SPI master writes on
- * the ESP32-S3. All renderers draw into this sprite; pushFrame() then
- * blits it to the panel via DMA.
+ * the ESP32-S3. The board's PSRAM is on, and a plain allocation this size
+ * would go there, so begin() places the framebuffer in internal RAM itself
+ * and refuses to use one that landed anywhere else. All renderers draw into
+ * this sprite; pushFrame() then blits it to the panel via DMA.
  *
  * Pin selection is baked in at compile time via `robot/sultana-bot-v3/User_Setup.h`
  * (see TFT_eSPI docs); the runtime `config.h` cannot override it. The
@@ -30,7 +32,8 @@ namespace Display {
  * Initialize the panel and DMA, allocate the sprite framebuffer, light
  * the backlight, draw a "Sultana / Booting" splash and push it. Logs
  * `LOG_ERR` and leaves ready() == false if the framebuffer allocation
- * fails. Must be called once from `setup()`.
+ * fails or lands outside internal RAM. Must be called once from `setup()`,
+ * early, while internal RAM still has a block that size.
  */
 void begin();
 

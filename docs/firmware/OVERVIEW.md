@@ -231,7 +231,9 @@ settings are in
 ## Key invariants and gotchas
 
 - **The framebuffer must live in internal SRAM.** PSRAM is not DMA-safe for
-  SPI master writes on the ESP32-S3 (v3; v4 uses QSPI and PSRAM).
+  SPI master writes on the ESP32-S3 (v3; v4 uses QSPI and PSRAM). v3 has
+  PSRAM on, so `Display::begin()` places the framebuffer in internal RAM
+  itself.
 - **TFT_eSPI bakes pins at compile time** from `User_Setup.h`, not
   `config.h`. The same file's `DISABLE_MOTORS` builds a v3 that never
   starts its servo.

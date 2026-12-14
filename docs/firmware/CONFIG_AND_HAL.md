@@ -77,8 +77,12 @@ sets:
 
 `Display::begin()` allocates a full-screen 16-bpp `TFT_eSprite`:
 240 × 240 × 2 = 115 200 bytes. It **must live in internal SRAM**, not
-PSRAM: the ESP32-S3's SPI master DMA isn't safe from PSRAM. If allocation
-fails, `ready()` returns false and nothing renders.
+PSRAM: the ESP32-S3's SPI master DMA isn't safe from PSRAM. The build has
+PSRAM on, and the core sends any plain allocation over 4 KB there first, so
+`begin()` raises that limit (`heap_caps_malloc_extmem_enable`) while the
+sprite allocates and then checks the result with `esp_ptr_internal`. If
+allocation fails, or lands outside internal RAM, `ready()` returns false
+and nothing renders.
 
 ## Settings
 

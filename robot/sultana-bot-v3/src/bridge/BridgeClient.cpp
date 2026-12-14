@@ -29,10 +29,6 @@ static constexpr uint8_t kInboxLength = 24;
 static constexpr uint8_t kOutboxLength = 8;
 /// Frames handed to the handlers per tick(), so a burst can't stall a frame.
 static constexpr uint8_t kMaxPerTick = 6;
-/// Most text that may wait for the main loop at once. This board runs
-/// without PSRAM, so waiting frames share internal RAM with the framebuffer,
-/// WiFi and TLS; past this, new frames are dropped.
-static constexpr size_t kMaxWaitingBytes = 48 * 1024;
 
 /// What the socket task passes to the main loop.
 struct Inbound {
@@ -52,11 +48,11 @@ bool connected = false;
 MessageHandler sMessageHandler = nullptr;
 ConnectionHandler sConnectionHandler = nullptr;
 String sExtraHeaders;
-/// Bytes of text in the inbox, not yet freed by tick().
-std::atomic<size_t> waitingBytes{0};
 
+/// A frame can be 15 KB and several may wait: keep them out of internal RAM.
 char* copyText(const uint8_t* payload, size_t length) {
-  char* copy = (char*)malloc(length + 1);
+  char* copy = (char*)heap_caps_malloc(length + 1, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+  if (!copy) copy = (char*)malloc(length + 1);
   if (!copy) return nullptr;
   memcpy(copy, payload, length);
   copy[length] = '\0';
@@ -71,7 +67,6 @@ void post(Inbound::Kind kind, char* text = nullptr, size_t length = 0) {
     // those wait.
     if (kind == Inbound::Text) {
       free(text);
-      waitingBytes -= length;
       LOG_WARN("ws: inbox full, frame dropped");
     } else {
       xQueueSend(inbox, &item, portMAX_DELAY);
@@ -96,18 +91,9 @@ void onWsEvent(WStype_t type, uint8_t* payload, size_t length) {
       }
       break;
     case WStype_TEXT: {
-      if (waitingBytes + length > kMaxWaitingBytes) {
-        LOG_WARN("ws: %u bytes already waiting, %u-byte frame dropped", (unsigned)waitingBytes.load(),
-                 (unsigned)length);
-        break;
-      }
       char* copy = copyText(payload, length);
-      if (copy) {
-        waitingBytes += length;
-        post(Inbound::Text, copy, length);
-      } else {
-        LOG_WARN("ws: no memory for a %u-byte frame", (unsigned)length);
-      }
+      if (copy) post(Inbound::Text, copy, length);
+      else LOG_WARN("ws: no memory for a %u-byte frame", (unsigned)length);
       break;
     }
     case WStype_ERROR:
@@ -188,7 +174,6 @@ void tick() {
         JsonDocument doc;
         const DeserializationError err = deserializeJson(doc, item.text, item.length);
         free(item.text);
-        waitingBytes -= item.length;
         if (err) {
           LOG_WARN("json parse failed: %s", err.c_str());
           break;

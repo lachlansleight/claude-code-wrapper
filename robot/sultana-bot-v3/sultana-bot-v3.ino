@@ -89,6 +89,15 @@ void setup() {
   SerialDebugging::displayStartMessage();
   delay(1000);
 
+  // The board has 8 MB of PSRAM, which only a build with PSRAM=opi turns on.
+  // Frames waiting from the bridge are kept there (src/bridge/BridgeClient.cpp).
+  if (psramFound()) {
+    LOG_INFO("psram: %u KB", (unsigned)(ESP.getPsramSize() / 1024));
+  } else {
+    LOG_WARN("psram: none found. Build with PSRAM=opi (see README); without it, waiting bridge frames "
+             "share internal RAM with the framebuffer, WiFi and TLS.");
+  }
+
   Settings::begin();
   Display::begin();
   Motion::begin();

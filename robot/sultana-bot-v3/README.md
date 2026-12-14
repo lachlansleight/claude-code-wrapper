@@ -40,13 +40,13 @@ ArduinoJson 7, WebSockets (Markus Sattler's), ESP32Servo.
    |---|---|---|
    | Partition Scheme | Default with spiffs (3MB APP/1.5MB SPIFFS) | The sketch is 1.33 MB: too big for a 1.2 MB app slot since it gained TLS for the hosted bridge. |
    | Flash Size | 8MB | What the board has, and what that partition scheme needs. |
-   | PSRAM | Disabled | Nothing uses it; see below. |
+   | PSRAM | OPI PSRAM | The board has 8 MB. Frames waiting from the bridge are kept there; see below. |
 
    ```bash
-   arduino-cli compile -b esp32:esp32:XIAO_ESP32S3:PSRAM=disabled,FlashSize=8M,PartitionScheme=default_8MB robot/sultana-bot-v3
+   arduino-cli compile -b esp32:esp32:XIAO_ESP32S3:PSRAM=opi,FlashSize=8M,PartitionScheme=default_8MB robot/sultana-bot-v3
    ```
 
-   That build is about 1.33 MB, 39% of the 3.3 MB slot. A board last
+   That build is about 1.32 MB, 39% of the 3.3 MB slot. A board last
    flashed with a 1.2 MB app scheme keeps its stored WiFi and bridge
    settings: both schemes put them (NVS) in the same place.
 
@@ -57,9 +57,15 @@ the body bob that follows the arm stays still. The boot log says "motors
 disabled in this build" when the switch took.
 
 The sprite framebuffer must stay in internal SRAM: PSRAM isn't DMA-safe for
-SPI on the ESP32-S3. With PSRAM off, everything else shares internal RAM
-with it too, so the bridge client limits how much text it holds waiting for
-the main loop (48 KB; `kMaxWaitingBytes` in `src/bridge/BridgeClient.cpp`).
+SPI on the ESP32-S3. With PSRAM on, an allocation that size would go to
+PSRAM, so `Display::begin()` places it in internal RAM itself and refuses
+one that landed anywhere else. The boot log says which happened
+("framebuffer: … bytes in internal RAM"), and how much PSRAM was found
+("psram: … KB").
+
+A build with PSRAM off still runs, and warns at boot. Frames waiting from
+the bridge then share internal RAM with the framebuffer, WiFi and TLS,
+with no limit on how much they take.
 
 ## First run
 
@@ -91,8 +97,8 @@ boot, pairing, `hal/CloudConfig`, `bridge/CloudLink`, the serial commands
 [`docs/firmware/BRIDGE_AND_EVENTS.md`](../../docs/firmware/BRIDGE_AND_EVENTS.md#the-hosted-bridge-cloudconfig-and-cloudlink).
 The bridge client runs its socket on its own task for both kinds of bridge,
 so a slow connect or a TLS handshake never stalls the face. Two things are
-particular to this board: it has no PSRAM in use, so waiting frames are
-capped as above, and the pairing screen is laid out for 240 pixels.
+particular to this board: its framebuffer is in internal RAM, as above,
+and the pairing screen is laid out for 240 pixels.
 
 This runs on the built robot, against the hosted bridge at
 `sultanabridge.of.glass`.

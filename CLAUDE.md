@@ -249,7 +249,7 @@ all adapter memory) and infers the resolution
   3.x), which also reports the sketch size; each robot's README has the
   board options behind these:
   ```
-  arduino-cli compile -b esp32:esp32:XIAO_ESP32S3:PSRAM=disabled,FlashSize=8M,PartitionScheme=default_8MB robot/sultana-bot-v3
+  arduino-cli compile -b esp32:esp32:XIAO_ESP32S3:PSRAM=opi,FlashSize=8M,PartitionScheme=default_8MB robot/sultana-bot-v3
   arduino-cli compile -b esp32:esp32:waveshare_esp32_s3_touch_lcd_185:CDCOnBoot=cdc,PSRAM=enabled,PartitionScheme=app3M_fat9M_16MB robot/sultana-bot-v4
   ```
 - Firmware behaviour has a regression test: `cd robot/sultana-bot-v4/host && make test`
@@ -316,18 +316,21 @@ v3 detail is given and `robot/sultana-bot-v4/README.md` has v4's):
   `DISABLE_MOTORS` build switch (the servo is then never attached). v4 only
   uses TFT_eSPI to draw into memory and drives its panel itself.
 - **v3's sprite framebuffer must be in internal SRAM, not PSRAM** —
-  PSRAM is not DMA-safe for SPI master writes on ESP32-S3. v4's 360×360
-  sprite is too big for that: it lives in PSRAM and is pushed through a DMA
-  band buffer in internal SRAM.
+  PSRAM is not DMA-safe for SPI master writes on ESP32-S3. v3 builds with
+  PSRAM on (`PSRAM=opi`), where a plain allocation that size goes to PSRAM,
+  so `Display::begin()` places the framebuffer in internal RAM itself and
+  checks where it landed. v4's 360×360 sprite is too big for internal RAM:
+  it lives in PSRAM and is pushed through a DMA band buffer in internal
+  SRAM.
 - **Both robots can reach a hosted bridge.** The setup page offers Sultana
   cloud: the robot pairs by showing a code, then connects over TLS with its
   key, following the bus stored in NVS (`hal/CloudConfig`,
   `bridge/CloudLink`). `BridgeClient` runs the socket on its own task and
   hands frames to `Bridge::tick()` on the main loop, so a slow connect never
   stalls the face; `EventRouter` is untouched and still single-threaded.
-  The two `bridge/` folders differ only where the hardware does: v3 has no
-  PSRAM in use, so its client caps the text waiting for the main loop. v3
-  needs the 3 MB app partition scheme (`PartitionScheme=default_8MB`).
+  The two `bridge/` folders differ only in `CloudLink.cpp`: the model name
+  reported, and v4's sound settings. v3 needs the 3 MB app partition scheme
+  (`PartitionScheme=default_8MB`).
 - **`activity-classify.ts` (bridge) ≠ `AgentEvents::classifyActivity`
   (firmware).** The bridge classifies tool names → ActivityKind; the
   firmware classifies ActivityKind + shell-command shape → READ vs WRITE.
