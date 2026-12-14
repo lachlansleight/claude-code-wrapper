@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { openFeed, type Bus } from '../api'
-import type { Expression } from '../face-engine/FACE_CONFIG_DATA'
+import type { Expression } from '../face-engine/engineBase'
 import type { TriggerName } from '../face-engine/faceConfigTypes'
 import { createFrameController, type FrameController } from '../face-engine/frameController'
-import { buildFaceConfigStateFromSource } from '../face-engine/mutableFaceConfig'
+import { builtinFaceConfig } from '../face-engine/builtin'
 import { TextLink } from '../ui'
 import { LiveBehaviour } from './liveBehaviour'
 import { RobotFigure, setArmAngle } from './RobotFigure'
@@ -13,9 +13,9 @@ import { RobotFigure, setArmAngle } from './RobotFigure'
 // mirrors that agent, and goes back to the pretend turn after a minute with
 // nothing heard.
 //
-// She always wears the built-in face preset, which is compiled into this
-// page (face-engine/FACE_CONFIG_DATA.ts), so the page is the same on a
-// bridge that keeps no presets.
+// She always wears the built-in face preset, which is bundled into this
+// page (face-engine/builtin.ts), so the page is the same on a bridge that
+// keeps no presets.
 
 /**
  * One pass of the pretend turn, looped: the firmware's triggers in the order
@@ -75,7 +75,7 @@ interface Readout {
 
 /** `bus` is the one to watch for a real turn, or null when there is none to watch. */
 export function Home(props: { bus: Bus | null; hosted: boolean }): JSX.Element {
-  const config = useMemo(() => buildFaceConfigStateFromSource(), [])
+  const config = useMemo(() => builtinFaceConfig(), [])
   const fc = useMemo(() => createFrameController({ faceConfig: config, armOverlay: false }), [config])
   const { bus, hosted } = props
 

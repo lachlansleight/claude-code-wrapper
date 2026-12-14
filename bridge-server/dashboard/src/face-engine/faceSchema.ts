@@ -1,45 +1,11 @@
 /**
- * Dynamic face schema: emotion/verb slugs, expression naming, system verb guards.
+ * Dynamic face schema: emotion/verb slugs and expression naming.
  */
-
-/**
- * Verbs the editor will not remove. They were once named in the firmware's
- * EventRouter. The firmware names triggers now, and the config's `triggers`
- * says which verb each plays, so nothing but this editor depends on the
- * list. VerbCelebrating is not in it, though the celebrating trigger plays
- * it: removing that verb leaves the trigger playing nothing.
- */
-export const SYSTEM_VERB_EXPRESSION_NAMES = [
-    "VerbThinking",
-    "VerbReading",
-    "VerbWriting",
-    "VerbExecuting",
-    "VerbStraining",
-    "VerbSleeping",
-    "VerbWaking",
-    "VerbAttractingAttention",
-] as const;
-
-export type SystemVerbExpressionName = (typeof SYSTEM_VERB_EXPRESSION_NAMES)[number];
-
-/** VerbSystem::Verb slugs in enum order (index 0 = None). */
-export const SYSTEM_VERB_SLUGS = [
-    "none",
-    "thinking",
-    "reading",
-    "writing",
-    "executing",
-    "straining",
-    "sleeping",
-    "waking",
-    "attracting_attention",
-] as const;
 
 const SLUG_RE = /^[a-z][a-z0-9_]*$/;
 const RESERVED_SLUGS = new Set(["none", "count"]);
 
 export function emotionSlugToExpressionName(slug: string): string {
-    if (slug === "neutral") return "Neutral";
     return slug.charAt(0).toUpperCase() + slug.slice(1);
 }
 
@@ -96,10 +62,6 @@ export function validateUniqueSlugs(
         seen.set(key, "verb");
     }
     return null;
-}
-
-export function isSystemVerbExpression(name: string): boolean {
-    return (SYSTEM_VERB_EXPRESSION_NAMES as readonly string[]).includes(name);
 }
 
 export function verbSlugsFromConfig(

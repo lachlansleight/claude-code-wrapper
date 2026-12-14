@@ -231,9 +231,16 @@ function HostedSite(props: { path: string; query: URLSearchParams }): JSX.Elemen
       </Page>
     )
   }
-  if (path === '/face') {
+  if (path === '/face' || path.startsWith('/face/')) {
     return (
-      <FaceEditorPage presets={presets.data ?? null} error={presets.error} devices={devices.data} onChanged={refresh} />
+      <FaceEditorPage
+        sub={path.slice('/face/'.length)}
+        presets={presets.data ?? null}
+        error={presets.error}
+        devices={devices.data}
+        buses={buses.data}
+        onChanged={refresh}
+      />
     )
   }
 

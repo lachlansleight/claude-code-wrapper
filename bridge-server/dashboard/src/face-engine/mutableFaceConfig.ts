@@ -1,4 +1,3 @@
-import * as data from "./FACE_CONFIG_DATA";
 import {
     buildEmotionTriangulationFromPoints,
     cloneMutableEmotionTriangulation,
@@ -13,10 +12,9 @@ import {
     type Rgb,
 } from "./faceConfigTypes";
 import { FieldIndex } from "./faceConfigTypes";
-import { ensureSystemVerbTimelines } from "./faceConfigMutations";
+import { ensureVerbTimelines } from "./faceConfigMutations";
 import { FACE_CONFIG_SCHEMA_VERSION, migrateFaceConfig } from "../face-config-codegen/migrateSchema";
 import {
-    cloneMutableVerbTimelines,
     cloneVerbNotes,
     type MutableVerbTimeline,
 } from "./mutableVerbTimelines";
@@ -72,43 +70,4 @@ export function cloneFaceConfigState(src: FaceConfigState): FaceConfigState {
             foreground: [...src.colours.foreground],
         },
     } as FaceConfigState);
-}
-
-/** Build mutable session state from shipped tables (requires regenerated `FACE_CONFIG_DATA.ts`). */
-export function buildFaceConfigStateFromSource(): FaceConfigState {
-    const emotionNames = [...data.kEmotionNames];
-    const emotionPoints = data.kEmotionPoints.map((p: { v: number; a: number }) => ({
-        v: p.v,
-        a: p.a,
-    }));
-    const emotionTriangulation = buildEmotionTriangulationFromPoints(emotionNames, emotionPoints);
-    const base: FaceConfigState = {
-        // FACE_CONFIG_DATA.ts is written by this editor at the current schema.
-        schemaVersion: FACE_CONFIG_SCHEMA_VERSION,
-        expressions: [...data.EXPRESSIONS],
-        expressionIsEmotion: [...data.kExpressionIsEmotion],
-        emotionNames,
-        emotionPoints,
-        pickOrderIndices: [...data.kPickOrderIndices],
-        namedEmotionToExpressionIndex: [...data.kNamedEmotionToExpressionIndex],
-        baseTargets: cloneBaseTargets(data.kBaseTargets),
-        verbKeyframeOverridesMax: data.kVerbKeyframeOverridesMax,
-        verbKeyframesMax: data.kVerbKeyframesMax,
-        verbTimelines: cloneMutableVerbTimelines() as MutableVerbTimeline[],
-        bobAmpFollowEmotionArm: BOB_AMP_FOLLOW_EMOTION_ARM,
-        idleAnim: cloneIdleAnim(data.kIdleAnim),
-        emotionSim: { ...data.kEmotionSim },
-        frameAnim: { ...data.kFrameAnim },
-        verbSim: { ...data.kVerbSim },
-        verbTransitionDurMs: data.kVerbTransitionDurMs,
-        emotionTriangulation,
-        triggers: { ...data.kTriggers },
-        emotionBreathes: [...data.kEmotionBreathes],
-        restingEmotion: data.kRestingEmotion,
-        colours: {
-            background: [...data.kColours.background] as Rgb,
-            foreground: [...data.kColours.foreground] as Rgb,
-        },
-    };
-    return migrateFaceConfig(ensureSystemVerbTimelines(base));
 }

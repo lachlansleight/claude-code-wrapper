@@ -20,8 +20,6 @@ export interface FaceConfigArtifactPaths {
     faceConfigSnapshot: string;
     /** The bridge's copy of the built-in preset, which new presets start from. */
     bridgeBuiltin: string;
-    /** The site's copy of the generated TypeScript: its home page draws the built-in face. */
-    siteFaceConfigTs: string;
     firmware: FirmwareArtifactPaths[];
 }
 
@@ -39,7 +37,6 @@ export function faceConfigArtifactPaths(repoRoot: string): FaceConfigArtifactPat
             "face-editor/src/app/_lib/face-engine/FACE_CONFIG_DATA.snapshot.json"
         ),
         bridgeBuiltin: path.join(repoRoot, "bridge-server/presets/builtin.json"),
-        siteFaceConfigTs: path.join(repoRoot, "bridge-server/dashboard/src/face-engine/FACE_CONFIG_DATA.ts"),
         firmware: FIRMWARE_TARGETS.map(target => firmwareArtifactPaths(path.join(repoRoot, target))),
     };
 }

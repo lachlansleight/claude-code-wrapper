@@ -7,9 +7,8 @@ import {
     FieldIndex,
     type ParamI16,
     kVerbKeyframeOverridesMax,
-    kVerbTimelines,
     kVerbTransitionDurMs,
-} from "./FACE_CONFIG_DATA";
+} from "./engineBase";
 
 const FIELD_COUNT = FieldIndex.Count;
 
@@ -19,12 +18,6 @@ function clamp01f(x: number): number {
     return x;
 }
 
-function tableFor(verb: Expression): (typeof kVerbTimelines)[number] | undefined {
-    for (const tab of kVerbTimelines) {
-        if (tab.verb === verb) return tab;
-    }
-    return undefined;
-}
 
 /** Minimal shape for sampling (shipped `VerbTimeline` or editor `MutableVerbTimeline`). */
 export type VerbTimelineSampleSource = {
@@ -43,9 +36,24 @@ export type VerbTimelineSampleSource = {
 
 export type VerbTimelineTableResolver = (verb: Expression) => VerbTimelineSampleSource | undefined;
 
-/** True when `kVerbTimelines` contains a row for this expression index. */
+/**
+ * Where the timelines are: the preset of whichever engine is running. An
+ * engine names itself here each tick (`setVerbTimelineResolver`), since
+ * this file's cross-fade state is shared by every engine on the page.
+ */
+let sResolveTable: VerbTimelineTableResolver = () => undefined;
+
+export function setVerbTimelineResolver(resolve: VerbTimelineTableResolver): void {
+    sResolveTable = resolve;
+}
+
+function tableFor(verb: Expression): VerbTimelineSampleSource | undefined {
+    return sResolveTable(verb);
+}
+
+/** True when the running preset has a timeline for this expression index. */
 export function expressionUsesVerbTimeline(e: Expression): boolean {
-    return kVerbTimelines.some(tab => tab.verb === e);
+    return tableFor(e) !== undefined;
 }
 
 /** @deprecated Use `expressionUsesVerbTimeline` (name aligned with firmware). */

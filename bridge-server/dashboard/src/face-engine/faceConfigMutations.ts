@@ -7,8 +7,6 @@ import type { ParamI16 } from "./faceConfigTypes";
 import { FieldIndex, P, TRIGGER_NAMES } from "./faceConfigTypes";
 import {
     emotionSlugToExpressionName,
-    isSystemVerbExpression,
-    SYSTEM_VERB_EXPRESSION_NAMES,
     validateSlug,
     verbSlugToExpressionName,
 } from "./faceSchema";
@@ -20,14 +18,17 @@ function cloneRow(row: ParamI16[]): ParamI16[] {
     return row.map(c => ({ value: c.value, strength: c.strength }));
 }
 
+/** A new emotion starts as a copy of the resting one. */
 function defaultEmotionRow(config: FaceConfigState): ParamI16[] {
-    const neutralIdx = config.namedEmotionToExpressionIndex[0] ?? 0;
-    const src = config.baseTargets[neutralIdx];
+    const resting = config.emotionNames.indexOf(config.restingEmotion);
+    const row = config.namedEmotionToExpressionIndex[resting >= 0 ? resting : 0] ?? 0;
+    const src = config.baseTargets[row];
     return src ? cloneRow(src) : EMPTY_PARAM_ROW();
 }
 
+/** A new verb blinks, bobs and looks about as the Thinking trigger's verb does, or else as the first row. */
 function defaultVerbIdleRow(config: FaceConfigState) {
-    const thinking = config.expressions.findIndex(n => n === "VerbThinking");
+    const thinking = config.triggers.thinking ? config.expressions.indexOf(config.triggers.thinking) : -1;
     const idx = thinking >= 0 ? thinking : 0;
     return { ...config.idleAnim[idx]! };
 }
@@ -65,9 +66,6 @@ export function removeEmotion(
         return { error: "need at least 3 emotions for triangulation" };
     }
     const slug = config.emotionNames[emotionIndex]!;
-    if (slug === "neutral") {
-        return { error: "cannot remove neutral emotion" };
-    }
     if (slug === config.restingEmotion) {
         return { error: "cannot remove the resting emotion" };
     }
@@ -179,9 +177,6 @@ export function renameEmotion(
         return { error: "invalid emotion index" };
     }
     const oldSlug = config.emotionNames[emotionIndex]!;
-    if (oldSlug === "neutral" && newSlug !== "neutral") {
-        return { error: "cannot rename neutral" };
-    }
     if (
         config.emotionNames.some(
             (n, i) => i !== emotionIndex && n.toLowerCase() === newSlug.toLowerCase()
@@ -219,9 +214,6 @@ export function removeVerb(
 ): { config: FaceConfigState } | { error: string } {
     const exprName = config.expressions[expressionIndex];
     if (!exprName) return { error: "invalid verb" };
-    if (isSystemVerbExpression(exprName)) {
-        return { error: `cannot remove system verb "${exprName}"` };
-    }
     if (!exprName.startsWith("Verb")) return { error: "not a verb expression" };
 
     const expressions = [...config.expressions];
@@ -299,15 +291,44 @@ export function addVerb(
     };
 }
 
-/** Ensure every system verb has a timeline row (migration helper). */
-export function ensureSystemVerbTimelines(config: FaceConfigState): FaceConfigState {
+/**
+ * Rename a verb. Its expression name changes ("VerbThinking" for
+ * "thinking"), and with it every trigger that plays the verb.
+ */
+export function renameVerb(
+    config: FaceConfigState,
+    expressionIndex: number,
+    newSlug: string
+): { config: FaceConfigState } | { error: string } {
+    const err = validateSlug(newSlug, "verb");
+    if (err) return { error: err };
+    const oldName = config.expressions[expressionIndex];
+    if (!oldName || !oldName.startsWith("Verb")) return { error: "not a verb expression" };
+    const newName = verbSlugToExpressionName(newSlug);
+    if (newName === oldName) return { config };
+    if (config.expressions.some((n, i) => i !== expressionIndex && n.toLowerCase() === newName.toLowerCase())) {
+        return { error: `verb "${newSlug}" already exists` };
+    }
+    if (config.emotionNames.some(n => n.toLowerCase() === newSlug.toLowerCase())) {
+        return { error: `"${newSlug}" is an emotion's name` };
+    }
+    const expressions = [...config.expressions];
+    expressions[expressionIndex] = newName;
+    const triggers = { ...config.triggers };
+    for (const name of TRIGGER_NAMES) {
+        if (triggers[name] === oldName) triggers[name] = newName;
+    }
+    return { config: applyConfigPatch(config, { expressions, triggers }) };
+}
+
+/** Give every verb a timeline: one without can be neither edited nor played. */
+export function ensureVerbTimelines(config: FaceConfigState): FaceConfigState {
     const verbTimelines = config.verbTimelines.map(t => ({
         ...t,
         keyframes: t.keyframes.map(k => ({ ...k, overrides: k.overrides.map(o => ({ ...o })) })),
     }));
-    for (const name of SYSTEM_VERB_EXPRESSION_NAMES) {
-        const idx = config.expressions.indexOf(name);
-        if (idx < 0) continue;
+    for (let idx = 0; idx < config.expressions.length; idx++) {
+        if (config.expressionIsEmotion[idx]) continue;
         if (verbTimelines.some(t => t.verb === idx)) continue;
         verbTimelines.push(defaultVerbTimeline(idx));
     }

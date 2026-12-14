@@ -3,8 +3,8 @@
 //
 //   node scripts/build-dashboard.mjs [outdir] [--local]     (default: dist/dashboard)
 //
-// --local leaves out the Firebase sign-in code, which only a hosted bridge
-// uses: that is the build the Mac app carries.
+// --local leaves out what only a hosted bridge uses, the Firebase sign-in
+// code and the Face Editor: that is the build the Mac app carries.
 //
 // The pages are React, bundled by esbuild; the styles are Tailwind
 // (dashboard/tailwind.config.cjs, dashboard/src/site.css).
@@ -28,6 +28,14 @@ const local = args.includes('--local')
 const outdir = resolve(args.find((a) => !a.startsWith('--')) ?? join(root, 'dist/dashboard'))
 const noFirebase = join(src, 'src/no-firebase.ts')
 
+/** A local bridge keeps no presets, so its site has no editor for them. */
+const withoutFaceEditor = {
+  name: 'without-face-editor',
+  setup(build) {
+    build.onResolve({ filter: /^\.\/FaceEditor$/ }, () => ({ path: join(src, 'src/no-face-editor.tsx') }))
+  },
+}
+
 rmSync(outdir, { recursive: true, force: true })
 mkdirSync(join(outdir, 'assets'), { recursive: true })
 
@@ -45,6 +53,7 @@ await build({
   jsx: 'automatic',
   define: { 'process.env.NODE_ENV': '"production"' },
   alias: local ? { 'firebase/app': noFirebase, 'firebase/auth': noFirebase } : {},
+  plugins: local ? [withoutFaceEditor] : [],
   // Licence comments of the bundled packages go in a .LEGAL.txt beside each file.
   legalComments: 'linked',
   logLevel: 'warning',
@@ -64,6 +73,11 @@ copyFileSync(
   join(root, 'node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'),
   join(outdir, 'assets/inter-latin.woff2'),
 )
+
+// The verb editor's synth is an AudioWorklet, which a page loads by address.
+if (!local) {
+  copyFileSync(join(src, 'public/verb-synth.worklet.js'), join(outdir, 'assets/verb-synth.worklet.js'))
+}
 
 copyFileSync(join(src, 'index.html'), join(outdir, 'index.html'))
 copyFileSync(join(src, 'favicon.svg'), join(outdir, 'favicon.svg'))

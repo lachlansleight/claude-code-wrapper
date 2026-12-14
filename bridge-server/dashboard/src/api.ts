@@ -92,6 +92,8 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
+    /** What the bridge said was wrong, when it says (a preset it won't take). */
+    readonly reason?: string,
   ) {
     super(code)
   }
@@ -128,8 +130,12 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
     // Not JSON: leave it null.
   }
   if (!res.ok) {
-    const code = (data as { error?: unknown } | null)?.error
-    throw new ApiError(res.status, typeof code === 'string' ? code : `http_${res.status}`)
+    const { error: code, reason } = (data ?? {}) as { error?: unknown; reason?: unknown }
+    throw new ApiError(
+      res.status,
+      typeof code === 'string' ? code : `http_${res.status}`,
+      typeof reason === 'string' ? reason : undefined,
+    )
   }
   return data as T
 }
@@ -163,7 +169,11 @@ const ERRORS: Record<string, string> = {
 }
 
 export function explain(err: unknown): string {
-  if (err instanceof ApiError) return ERRORS[err.code] ?? `The bridge said: ${err.code.replace(/_/g, ' ')}.`
+  if (err instanceof ApiError) {
+    if (err.code === 'invalid_preset' && err.reason) return `The bridge wouldn't take that as a preset: ${err.reason}.`
+    if (err.status === 413) return 'That is more than a preset may hold.'
+    return ERRORS[err.code] ?? `The bridge said: ${err.code.replace(/_/g, ' ')}.`
+  }
   return "Couldn't reach the bridge."
 }
 

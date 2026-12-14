@@ -3,7 +3,7 @@ import {
     FieldIndex,
     kVerbKeyframeOverridesMax,
     kVerbKeyframesMax,
-} from "./FACE_CONFIG_DATA";
+} from "./engineBase";
 import {
     PARAM_FIELDS,
     fieldIndexFromParamField,

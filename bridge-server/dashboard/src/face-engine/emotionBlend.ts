@@ -9,10 +9,8 @@ import {
     FieldIndex,
     GazeStyle,
     BOB_AMP_FOLLOW_EMOTION_ARM,
-    kBaseTargets,
-    kIdleAnim,
-} from "./FACE_CONFIG_DATA";
-import { expressionIndexFromName, expressionIndexInList } from "./faceConfigHelpers";
+} from "./engineBase";
+import { expressionIndexInList } from "./faceConfigHelpers";
 import type { FaceParams } from "./faceParams";
 import { PARAM_FIELDS, faceParamsFromIndexed } from "./faceParams";
 import type { BlendTriangle, EmotionTriangulationTable } from "./types";
@@ -157,11 +155,11 @@ function blendIdleThree(
 
 export interface EmotionBlendDeps {
     triangulation: EmotionTriangulationTable;
-    /** Live expression names (same order as `baseTargets` rows). Defaults to shipped `EXPRESSIONS`. */
-    expressions?: readonly string[];
-    /** When set, blend geometry rows come from this table (same shape as `kBaseTargets`). */
-    baseTargets?: readonly (readonly ParamI16[])[];
-    idleAnim?: readonly IdleAnimRow[];
+    /** The preset's expression names (same order as `baseTargets` rows). */
+    expressions: readonly string[];
+    /** The preset's rows of face parameters, one per expression. */
+    baseTargets: readonly (readonly ParamI16[])[];
+    idleAnim: readonly IdleAnimRow[];
 }
 
 export interface EmotionBlendApi {
@@ -174,12 +172,11 @@ export interface EmotionBlendApi {
 
 export function createEmotionBlend(deps: EmotionBlendDeps): EmotionBlendApi {
     const { triangulation: t } = deps;
-    const baseTable = deps.baseTargets ?? kBaseTargets;
-    const idleTable = deps.idleAnim ?? kIdleAnim;
+    const baseTable = deps.baseTargets;
+    const idleTable = deps.idleAnim;
 
     function expressionIndex(emotion: string): number {
-        if (deps.expressions) return expressionIndexInList(deps.expressions, emotion);
-        return expressionIndexFromName(emotion);
+        return expressionIndexInList(deps.expressions, emotion);
     }
 
     function ready(): boolean {

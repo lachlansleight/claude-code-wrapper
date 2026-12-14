@@ -10,7 +10,7 @@ import {
     GazeStyle,
     type IdleAnimRow,
     type ParamI16,
-} from "./FACE_CONFIG_DATA";
+} from "./engineBase";
 import { expressionIndexInList, isEmotionExpressionIndexInList } from "./faceConfigHelpers";
 import type { FaceConfigState } from "./faceConfigState";
 import {
@@ -18,6 +18,8 @@ import {
     addVerb as addVerbToConfig,
     removeEmotion as removeEmotionFromConfig,
     removeVerb as removeVerbFromConfig,
+    renameEmotion as renameEmotionInConfig,
+    renameVerb as renameVerbInConfig,
 } from "./faceConfigMutations";
 import { cloneFaceConfigState } from "./mutableFaceConfig";
 import { verbTimelineExpressionNames } from "./verbCatalog";
@@ -49,12 +51,12 @@ import {
 } from "./sceneFaceCombine";
 import { TFTSprite, tft } from "./tftSprite";
 import type { BlendTriangle, EmotionTriangulationTable } from "./types";
-import { kVerbTransitionDurMs } from "./FACE_CONFIG_DATA";
+import { kVerbTransitionDurMs } from "./engineBase";
 import { ledLinearRgb, ledRingLights } from "./ledRing";
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from "./screenGeometry";
 import {
-    expressionUsesVerbTimeline,
     isVerbExpression,
+    setVerbTimelineResolver,
     resetVerbTransition,
     sampleEffectiveVerb,
     type VerbTimelineTableResolver,
@@ -178,6 +180,11 @@ export interface FrameController {
     removeEmotion(emotionIndex: number): string | null;
     addVerb(slug: string): string | null;
     removeVerb(expressionName: string): string | null;
+    /** Rename an emotion (by its place in `emotionNames`) or a verb (by its expression name). Null, or why not. */
+    renameEmotion(emotionIndex: number, newSlug: string): string | null;
+    renameVerb(expressionName: string, newSlug: string): string | null;
+    /** The expression the face shows with nothing else to go on: the resting emotion's. */
+    restingExpressionName(): string;
     /** When set, `tick()` uses `timeMs` as verb phase for that verb instead of wall-clock verb time. */
     setVerbTimelinePreview(p: { verb: Expression; timeMs: number } | null): void;
     /**
@@ -296,7 +303,7 @@ export function createFrameController(opts: CreateFrameControllerOptions): Frame
     let sFromGdy = 0;
     let sLastGdx = 0;
     let sLastGdy = 0;
-    let sLastVerbForXfade = Expression.Count;
+    let sLastVerbForXfade: Expression = Expression.Count;
 
     let sGazePhaseRad = 0;
     let sGazePhaseLastMs = 0;
@@ -312,7 +319,13 @@ export function createFrameController(opts: CreateFrameControllerOptions): Frame
     let sLiveBlinkAmt = 0;
     let sLiveGdx = 0;
     let sLiveGdy = 0;
-    let sCurrentExpr = "Neutral";
+    /** The resting emotion's expression: what the face shows with nothing else to go on. */
+    function restingExpressionName(): string {
+        const emotion = faceConfig.emotionNames.indexOf(faceConfig.restingEmotion);
+        const row = faceConfig.namedEmotionToExpressionIndex[emotion >= 0 ? emotion : 0] ?? 0;
+        return faceConfig.expressions[row] ?? faceConfig.expressions[0] ?? "";
+    }
+    let sCurrentExpr = restingExpressionName();
 
     let sStaticMode = false;
     let sStaticOverride: StaticOverrideState = {
@@ -320,7 +333,7 @@ export function createFrameController(opts: CreateFrameControllerOptions): Frame
         blinkAmt: 0,
         gdx: 0,
         gdy: 0,
-        expression: "Neutral",
+        expression: restingExpressionName(),
     };
 
     let sBlendMode = false;
@@ -390,6 +403,13 @@ export function createFrameController(opts: CreateFrameControllerOptions): Frame
 
     const resolveLiveVerbTable: VerbTimelineTableResolver = (verb: Expression) =>
         faceConfig.verbTimelines.find(t => t.verb === verb);
+    /** True when this engine's preset has a timeline for the expression. */
+    const usesVerbTimeline = (verb: Expression): boolean => resolveLiveVerbTable(verb) !== undefined;
+    // verbTimeline.ts keeps one cross-fade for the page, and looks verbs up
+    // in whichever engine named itself last: this one, from here and again
+    // on each of its ticks (tickDispatch), so that an engine made later and
+    // then dropped (the home page's, the editor's) doesn't leave its table behind.
+    setVerbTimelineResolver(resolveLiveVerbTable);
 
     const listeners: Array<(name: string) => void> = [];
     let rafHandle: number | null = null;
@@ -401,6 +421,7 @@ export function createFrameController(opts: CreateFrameControllerOptions): Frame
     }
 
     function tickDispatch(): void {
+        setVerbTimelineResolver(resolveLiveVerbTable);
         if (sStaticMode) tickStatic();
         else if (sBlendMode) tickBlend();
         else tick();
@@ -565,7 +586,7 @@ export function createFrameController(opts: CreateFrameControllerOptions): Frame
     }
 
     function armVerbTimeMs(exprEnum: Expression, verbTime: number): number | undefined {
-        if (!expressionUsesVerbTimeline(exprEnum)) return undefined;
+        if (!usesVerbTimeline(exprEnum)) return undefined;
         return verbTime;
     }
 
@@ -690,7 +711,7 @@ export function createFrameController(opts: CreateFrameControllerOptions): Frame
         const emoAlpha = 1.0 - Math.exp(-emoDt / animCfg().emotion_geometry_smooth_tau_ms);
 
         let targetRow: ParamI16[] = [...faceConfig.baseTargets[exprIdx]!];
-        if (expressionUsesVerbTimeline(exprEnum) && emotionBlend.ready()) {
+        if (usesVerbTimeline(exprEnum) && emotionBlend.ready()) {
             const v = sVerbTimelinePreview !== null ? sVerbPreviewBaseVa.v : sBlendV;
             const a = sVerbTimelinePreview !== null ? sVerbPreviewBaseVa.a : sBlendA;
             const blended = emotionBlend.blendedFaceParamsIndexed(v, a);
@@ -734,7 +755,7 @@ export function createFrameController(opts: CreateFrameControllerOptions): Frame
         sMoodB += (pFlat.ring_b - sMoodB) * moodAlpha;
         sLastMoodMs = t;
 
-        if (!expressionUsesVerbTimeline(exprEnum) && breathesAt(exprIdx)) {
+        if (!usesVerbTimeline(exprEnum) && breathesAt(exprIdx)) {
             const b = breathPhase(t) * animCfg().breath_eye_amp_px;
             pFlat = {
                 ...pFlat,
@@ -761,7 +782,7 @@ export function createFrameController(opts: CreateFrameControllerOptions): Frame
 
         let liveGdx = 0;
         let liveGdy = 0;
-        if (!expressionUsesVerbTimeline(exprEnum)) {
+        if (!usesVerbTimeline(exprEnum)) {
             const gaze = gazeFor(idle, t);
             liveGdx = gaze[0]!;
             liveGdy = gaze[1]!;
@@ -936,7 +957,7 @@ export function createFrameController(opts: CreateFrameControllerOptions): Frame
         sLastTickMs = 0;
         sBlendLastTri = null;
         if (!faceConfig.expressions.includes(sCurrentExpr)) {
-            sCurrentExpr = faceConfig.expressions[0] ?? "Neutral";
+            sCurrentExpr = restingExpressionName();
             notifyExpression();
         }
         if (prevBlendVerb !== null && prevBlendVerb < prevExpressions.length) {
@@ -1045,6 +1066,24 @@ export function createFrameController(opts: CreateFrameControllerOptions): Frame
             syncConfig(r.config);
             return null;
         },
+
+        renameEmotion(emotionIndex: number, newSlug: string): string | null {
+            const r = renameEmotionInConfig(faceConfig, emotionIndex, newSlug);
+            if ("error" in r) return r.error;
+            syncConfig(r.config);
+            return null;
+        },
+
+        renameVerb(expressionName: string, newSlug: string): string | null {
+            const idx = faceConfig.expressions.indexOf(expressionName);
+            if (idx < 0) return "verb not found";
+            const r = renameVerbInConfig(faceConfig, idx, newSlug);
+            if ("error" in r) return r.error;
+            syncConfig(r.config);
+            return null;
+        },
+
+        restingExpressionName,
 
         onExpressionChange(fn: (name: string) => void): void {
             listeners.push(fn);
@@ -1163,7 +1202,7 @@ export function createFrameController(opts: CreateFrameControllerOptions): Frame
         },
 
         setBlendVerbPreview(verb: Expression | null): void {
-            if (verb !== null && !expressionUsesVerbTimeline(verb)) return;
+            if (verb !== null && !usesVerbTimeline(verb)) return;
             sBlendVerbTransient = null;
             if (verb === sBlendVerbPreview) return;
             sBlendVerbPreview = verb;
@@ -1191,7 +1230,7 @@ export function createFrameController(opts: CreateFrameControllerOptions): Frame
             durationMs: number,
             postVerb: Expression | null = null
         ): void {
-            if (!expressionUsesVerbTimeline(verb)) return;
+            if (!usesVerbTimeline(verb)) return;
             const t = now();
             const blendMs = kVerbTransitionDurMs;
             let dur = durationMs > 0 ? durationMs : 1;

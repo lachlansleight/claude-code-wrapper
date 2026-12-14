@@ -1,5 +1,4 @@
 import type { FaceConfigState } from "./faceConfigState";
-import { isSystemVerbExpression } from "./faceSchema";
 
 /** PascalCase expression names that have a verb timeline row. */
 export function verbTimelineExpressionNames(config: FaceConfigState): string[] {
@@ -15,6 +14,10 @@ export function isVerbTimelineName(config: FaceConfigState, name: string): boole
     return verbTimelineExpressionNames(config).includes(name);
 }
 
+/**
+ * Any verb can go. A trigger that played it plays nothing afterwards, which
+ * the Triggers page shows.
+ */
 export function canRemoveVerbExpression(config: FaceConfigState, expressionName: string): boolean {
-    return !isSystemVerbExpression(expressionName);
+    return isVerbTimelineName(config, expressionName);
 }

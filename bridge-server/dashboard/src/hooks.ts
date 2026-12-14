@@ -9,8 +9,22 @@ function current(): string {
 
 const listeners = new Set<() => void>()
 
+/**
+ * A page with something to lose can ask to be consulted before the site
+ * moves on: the guard is given where to, and says whether to go. (It is not
+ * asked about the browser's own Back, which has already happened.)
+ */
+let leaveGuard: ((to: string) => boolean) | null = null
+
+export function setLeaveGuard(guard: ((to: string) => boolean) | null): void {
+  leaveGuard = guard
+}
+
 export function navigate(to: string): void {
-  if (to !== current()) history.pushState(null, '', to)
+  if (to !== current()) {
+    if (leaveGuard && !leaveGuard(to)) return
+    history.pushState(null, '', to)
+  }
   for (const fn of listeners) fn()
 }
 
