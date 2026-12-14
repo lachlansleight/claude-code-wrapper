@@ -380,6 +380,28 @@ the design's SVG), its position, hinge and rest angle, which way a positive
 offset moves the arms, the motor rate and the shadow. In the design the left
 arm sits 2 points further out than the right; the app draws them mirrored.
 
+## Face presets
+
+A Mac signed in to Sultana cloud is a device there, and a device can be given
+a face preset: other emotions, verbs, sounds and colours than the ones built
+in. The app asks the hosted bridge which it should run when it launches,
+when it connects, and whenever the bridge says the answer may have changed.
+A different preset, or a newer version, is downloaded and takes over at
+once: the engine starts again on it, and the face picks the turn back up at
+the agent's next event. Settings ▸ Bridge ▸ Sultana cloud shows which is
+running, as **Face**.
+
+The preset is kept in `~/Library/Application Support/Sultana/Presets`, so it
+is there at the next launch without a network. A new one is on trial for its
+first 30 seconds: if the app quits or dies in that time, the next launch
+goes back to the one before and tells the bridge, and Settings says which
+version wasn't used and why. A Mac that isn't signed in runs the built-in
+face, and signing out forgets what was stored.
+
+The rules are the robots' own, run through SultanaCore; the app's part is
+`SultanaDock/Presets.swift`. See
+[`docs/firmware/STORED_PRESETS.md`](../../docs/firmware/STORED_PRESETS.md#the-desktop-apps).
+
 ## Sleep and wake
 
 Before the Mac sleeps, the app stops drawing and closes the socket, so the
@@ -451,7 +473,8 @@ and port and the debug directory are there, disabled) or in the shell:
 | `SULTANA_CLOUD_URL` | The hosted bridge, overriding Sultana cloud ▸ Server (for example `http://127.0.0.1:8798`, from `bridge-server/scripts/dev-bridges.mjs`). |
 | `SULTANA_CLOUD_KEY` | This Mac's device key there. With it set the app counts as signed in and the Keychain is never touched. |
 | `SULTANA_CLOUD_SHARE_BUS` / `_FOLLOW_BUS` | Override the bus this Mac shares to, and the bus the Dock robot follows. |
-| `SULTANA_REPLAY=/path/log.jsonl` | Replay a recording at launch. |
+| `SULTANA_PRESET_DIR=/some/dir` | Keep downloaded face presets there instead of in Application Support, so a debug build doesn't share the installed app's. |
+| `SULTANA_REPLAY=/path/log.jsonl` | Replay a recording at launch, on the built-in face: no stored preset is loaded and none is asked for. |
 | `SULTANA_REPLAY_CLOCK=log` | Replay on the log's clock and report the frame hash (see above). |
 | `SULTANA_DEBUG_DIR=/some/dir` | Once a second, write `dock.png` (the tile as drawn), `robot.png` (the robot's layers on a transparent background, while shown), `settings.png` (while Settings is open) and `state.json` (connection status, Dock push rate, the firmware's verb/expression/emotion/latch/arm); append connections, built-in bridge states, bounces, replays and sleep/wake to `events.log`. |
 | `SULTANA_DEBUG_SETTINGS=setup` | Open Settings at launch, on that tab (`setup`, `bridge` or `general`). |

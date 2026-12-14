@@ -4,7 +4,8 @@ A robot on a hosted bridge can be given a face preset other than the one
 compiled into it. It downloads that preset as a
 [blob](PRESET_BLOB.md), keeps it in flash, and runs it from then on, with or
 without a network. This page is how it does that without ever being left
-unable to start.
+unable to start. The desktop apps do the same with the same code:
+[the last section](#the-desktop-apps) is what differs.
 
 A robot on a bridge on its own network does none of this: it runs the
 built-in preset and its store is left alone. The bridge's side (who gives a
@@ -15,13 +16,15 @@ robot which preset, and the two routes a robot calls) is in
 |---|---|
 | `src/hal/PresetStore` | The storage: two slots and one record. |
 | `src/app/StoredPreset` | What to run at start-up, the trial, what is refused. No network. |
-| `src/bridge/PresetSync` | Asking the bridge which preset to run, and fetching it. |
+| `src/app/PresetCheck` | What a device sends when it asks which preset to run, and what each answer means. No network, no state. |
+| `src/bridge/PresetSync` | Asking the bridge and fetching the blob, on a task of its own. |
 | `src/bridge/CloudHttp` | One HTTPS request at a time to the hosted bridge. |
 
-All four are the same file in both robots. `StoredPreset` is not part of
-SultanaCore (the desktop apps keep their presets themselves); the host
-build compiles it only into v4's preset test, over an in-memory store
-(`host/hal/PresetStore_host.cpp`).
+All five are the same file in both robots. `StoredPreset` and `PresetCheck`
+are also part of SultanaCore, over a host version of the store
+(`host/hal/PresetStore_host.cpp`), which is how the desktop apps come to
+follow the same rules and how v4's preset test can restart a "robot" at
+will.
 
 ## What is kept
 
@@ -149,5 +152,52 @@ the crash count, the built-in chosen, the escape at run time and at
 start-up, and a robot that is not on a hosted bridge. The rule for what to
 download (`StoredPreset::shouldFetch`) is checked there too.
 
+The same test covers `PresetCheck` (every status and shape of answer, and
+what counts as the blob that was described) and the core's side for the
+desktop apps, with the presets in a real directory: a launch, an answer, a
+download, a relaunch during a trial, a damaged blob, a record that is not
+one, signing out.
+
 `PresetStore.cpp` (LittleFS and NVS), `PresetSync` and `CloudHttp` run only
 on a robot. They have run on v3; v4's have been compiled and nothing more.
+
+## The desktop apps
+
+A Mac or PC signed in to the hosted bridge is a device there like any
+other, and can be given a preset. The apps run the firmware through
+SultanaCore, so the rules above are theirs too; the core's "Stored presets"
+functions (`host/core/sultana_core.h`) are the way in. What an app adds is
+in `Presets.swift` and `Presets.cs` (`PresetSync`), and is small:
+
+- **A connection of its own to the hosted bridge**, as itself, following no
+  bus. `device.preset_changed` arrives on it. (The app's robot usually
+  watches the app's own bridge, and the relay only goes up, so neither would
+  hear it.)
+- **The two HTTP requests.** The core writes the check's body
+  (`sultana_core_presets_check_body`) and reads the answer
+  (`sultana_core_presets_check_answer`), which says what to do next: fetch
+  the blob, ask again, ask later, wait, or nothing.
+  `sultana_core_presets_blob` takes the download.
+- **Telling the engine where things stand** after it starts again on
+  another preset. The core goes back to asleep and disconnected, as a robot
+  does when it restarts; the app tells it whether its socket is open, and
+  the firmware asks the bridge which sessions are live.
+
+What differs from a robot:
+
+| | Robot | Desktop app |
+|---|---|---|
+| Where presets are kept | LittleFS on a flash partition; the record in NVS | A folder: `a.blob`, `b.blob`, `state.txt`, each written to a temporary file and renamed into place. `~/Library/Application Support/Sultana/Presets` on a Mac, `%LOCALAPPDATA%\Sultana\Presets` on Windows. |
+| Switching to a new preset | Restarts the robot | Starts the engine again, at once |
+| A trial cut short | The robot restarted within 30 s | The app quit or died within 30 s, and is launched again |
+| Three crashed starts | Refuses a kept preset | Not applied: an app has no reset reason to read |
+| Not on a hosted bridge | The built-in; the store is left alone | Not signed in: the built-in. Signing out empties the store. |
+| The way back by hand | `/preset-builtin`, or v4's button | Choose the built-in for it on the bridge, sign out, or delete the folder |
+
+During a replay started with `SULTANA_REPLAY` the apps load no stored preset
+and ask for none, so that the frame hash still equals `sultana-replay`'s.
+`SULTANA_PRESET_DIR` keeps the presets in another folder, for a second copy
+of an app run beside the installed one.
+
+The Mac app has been run through all of it against the dev bridges. The
+Windows app's code compiles, and has not been run.

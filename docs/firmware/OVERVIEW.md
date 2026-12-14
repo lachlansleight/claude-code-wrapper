@@ -31,7 +31,7 @@ robot/sultana-bot-v3/
                 PresetSync
     agents/     AgentEvents, BridgeControl
     behaviour/  EmotionSystem, EmotionBlend, VerbSystem
-    app/        EventRouter, SceneContextFill, StoredPreset
+    app/        EventRouter, SceneContextFill, StoredPreset, PresetCheck
     face/       FrameController, FrameEffective,
                 Scene, SceneTypes, FaceRenderer, EffectsRenderer,
                 MoodRingRenderer, ActivityDots, TextScene, VerbTimeline,
@@ -210,6 +210,7 @@ built-in preset's.
 | `CloudLink` | Pairing with a hosted bridge, `device.state` reports, following a bus |
 | `PresetSync`, `CloudHttp` | Asking a hosted bridge which face preset to run, and downloading it, on a task of their own |
 | `StoredPreset` | Which preset to run at start-up; the trial of a new one; what is refused |
+| `PresetCheck` | What a device sends when it asks which preset to run, and what each answer means |
 | `PresetStore` | Two slots for downloaded presets (LittleFS) and the record of which to run (NVS) |
 | `CloudConfig` | NVS-backed hosted-bridge address, and this robot's device ID, key and bus |
 | `AgentEvents` | Parse `agent_event` envelopes into `AgentState`; session latch |

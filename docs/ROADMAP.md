@@ -39,27 +39,28 @@ it has run on the v4 board yet.
 
 ## Planned: face presets
 
-Agreed, with its first five steps built (PSRAM on v3; the firmware naming
+Agreed, with its first six steps built (PSRAM on v3; the firmware naming
 triggers, not verbs, and reading its face data through an active preset;
 the compiled preset, the bridge's compiler for it and the firmware's
 loader; presets stored with an account on a hosted bridge, given to devices
 and served to them compiled; the robots fetching the preset they are given,
-trying it and keeping it): the plan is
+trying it and keeping it; the desktop apps doing the same): the plan is
 [`face-presets/PLAN.md`](face-presets/PLAN.md), and its §6 says where each
 step stands. The face data moves out of
 the firmware's headers into presets stored with an account on the hosted
 bridge. Devices download the preset they are given, an account can hold
 several, and the face editor becomes part of the bridge's site, which takes
-on the editor's look. Next is step 6: the desktop apps doing the same.
+on the editor's look. Next is step 7: the site rebuilt in the editor's look,
+with the choice of preset on each device's page.
 
 Presets are only reachable by the bridge's API so far
 ([`bridge-server/README.md`](../bridge-server/README.md#face-presets)): no
-page makes or assigns a preset until steps 7 and 8, and no desktop app asks
-for one until step 6. The hosted bridge at `sultanabridge.of.glass` has not
-been deployed with it, so a robot on the new firmware asks, is told 404, and
-keeps the built-in. How a robot keeps a preset is in
-[`firmware/STORED_PRESETS.md`](firmware/STORED_PRESETS.md); it has run on v3
-and not on v4.
+page makes or assigns a preset until steps 7 and 8. The hosted bridge at
+`sultanabridge.of.glass` answers the preset routes as of 2026-12-14. How a
+robot or an app keeps a preset is in
+[`firmware/STORED_PRESETS.md`](firmware/STORED_PRESETS.md). It has run on v3
+and in the Mac app; not on v4, and not in the Windows app, which has only
+been compiled.
 
 Until the site has a Colours page (step 8), a robot's background and
 foreground can only be changed by editing the built-in preset: the

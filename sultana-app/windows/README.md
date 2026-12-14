@@ -229,6 +229,30 @@ The Mac app lives in the Dock; this one lives on the taskbar
 
 Starting Sultana while it's already running shows the running one.
 
+## Face presets
+
+A PC signed in to Sultana cloud is a device there, and a device can be given
+a face preset: other emotions, verbs, sounds and colours than the ones built
+in. The app asks the hosted bridge which it should run when it launches,
+when it connects, and whenever the bridge says the answer may have changed.
+A different preset, or a newer version, is downloaded and takes over at
+once: the engine starts again on it, and the face picks the turn back up at
+the agent's next event. Settings ▸ Bridge ▸ Sultana cloud shows which is
+running, as **Face**.
+
+The preset is kept in `%LOCALAPPDATA%\Sultana\Presets`, so it is there at
+the next launch without a network. A new one is on trial for its first 30
+seconds: if the app quits or dies in that time, the next launch goes back to
+the one before and tells the bridge, and Settings says which version wasn't
+used and why. A PC that isn't signed in runs the built-in face, and signing
+out forgets what was stored.
+
+The rules are the robots' own, run through SultanaCore.dll; the app's part
+is `Sultana/Presets.cs`, the Mac's `Presets.swift`. See
+[`docs/firmware/STORED_PRESETS.md`](../../docs/firmware/STORED_PRESETS.md#the-desktop-apps).
+**None of this has run on Windows.** The C# compiles; the core's side is
+tested on the host build, which is not the DLL.
+
 ## Sleep and wake
 
 Before the PC sleeps, the app stops drawing and closes the socket, so the
@@ -267,7 +291,8 @@ Set these in the shell before starting `Sultana.exe`:
 | `SULTANA_CLOUD_URL` | The hosted bridge, overriding Sultana cloud ▸ Server (for example `http://127.0.0.1:8798`, from `bridge-server/scripts/dev-bridges.mjs`). |
 | `SULTANA_CLOUD_KEY` | This PC's device key there (`sdk_dev_mac` on the dev bridges). With it set the app counts as signed in and Credential Manager is never touched. |
 | `SULTANA_CLOUD_SHARE_BUS` / `_FOLLOW_BUS` | Override the bus this PC shares to, and the bus the robot follows. |
-| `SULTANA_REPLAY=C:\path\log.jsonl` | Replay a recording at launch. |
+| `SULTANA_PRESET_DIR=C:\some\dir` | Keep downloaded face presets there instead of in `%LOCALAPPDATA%\Sultana\Presets`, so a second copy doesn't share the installed app's. |
+| `SULTANA_REPLAY=C:\path\log.jsonl` | Replay a recording at launch, on the built-in face: no stored preset is loaded and none is asked for. |
 | `SULTANA_REPLAY_CLOCK=log` | Replay on the log's clock and report the frame hash (see above). |
 | `SULTANA_DEBUG_DIR=C:\some\dir` | Once a second, write `taskbar.png` (the icon as drawn), `robot.png` (the robot on a transparent background, while shown), `settings.png` (while Settings is open) and `state.json` (connection status, icon push rate, the firmware's verb/expression/emotion/latch/arm); append connections, built-in bridge states, flashes, replays and sleep/wake to `events.log`. |
 | `SULTANA_DEBUG_SETTINGS=setup` | Open Settings at launch, on that tab (`setup`, `bridge` or `general`). |

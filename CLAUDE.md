@@ -271,11 +271,21 @@ all adapter memory) and infers the resolution
   in flash ([`docs/firmware/STORED_PRESETS.md`](docs/firmware/STORED_PRESETS.md)):
   `hal/PresetStore` (two slots and a record), `app/StoredPreset` (what to
   run at start-up, the 30 s trial, what is refused), `bridge/PresetSync`
-  (asking and fetching, on its own task). They are the same files in both
-  robots. `StoredPreset` is the part that must never leave a robot unable to
-  start: any change to it wants a case in v4's preset test, which restarts a
-  "robot" over an in-memory store. It is not in `FIRMWARE_SRCS` or
-  SultanaCore; the host builds it only for that test.
+  (asking and fetching, on its own task), with the rules of the exchange in
+  `app/PresetCheck`. They are the same files in both robots. `StoredPreset`
+  is the part that must never leave a robot unable to start: any change to
+  it wants a case in v4's preset test, which restarts a "robot" over an
+  in-memory store.
+- The desktop apps keep and try presets with the same code. `StoredPreset`
+  and `PresetCheck` are in SultanaCore, behind the "Stored presets"
+  functions of `sultana_core.h`, over a store that keeps files in a folder
+  (`host/hal/PresetStore_host.cpp`). Each app's `PresetSync`
+  (`Presets.swift`, `Presets.cs`) only holds a device connection to the
+  hosted bridge, makes the two HTTP requests and tells the engine it has
+  started again. A new function in `sultana_core.h` must be added to
+  `sultana-app/windows/core/SultanaCore.def`, or the Windows app cannot find
+  it. Run a debug copy with `SULTANA_PRESET_DIR` set, so it does not share
+  the installed app's presets.
 - To try a real robot against a test bridge without losing its pairing:
   `bridge-dev-lan` (the dev bridges on every interface), then over serial
   `/cloud-stash`, `/set-cloud http://<this machine>:8798`, claim the code it

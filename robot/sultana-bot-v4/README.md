@@ -17,7 +17,7 @@ is the primary target, and the Sultana Mac app builds `robot/sultana-bot-v4/host
 
 Nothing here has run on its board yet. What has been checked:
 
-- A full build with `arduino-cli` (core 3.3.2): 1,463,267 bytes, 46% of the
+- A full build with `arduino-cli` (core 3.3.2): 1,463,715 bytes, 46% of the
   3 MB app slot. It has not been uploaded.
 - `cd host && make test` passes: the behaviour traces match `sultana-bot-v3`'s
   apart from one arm angle that now rounds instead of truncating, the

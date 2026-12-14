@@ -293,10 +293,16 @@ receives `device.preset_changed` and reports what it is running. The relay
 stays one-way.
 
 The app runs the check at launch and whenever it is nudged. On a change it
-downloads the blob, hands it to the core, and starts the engine again
-(`sultana_core_init`, which both apps already call to reset). It keeps the
-last good blob on disk and applies the same trial rule across launches. An
-app that is not signed in runs the built-in.
+downloads the blob, hands it to the core, and the engine starts again. It
+keeps the last good blob on disk and applies the same trial rule across
+launches. An app that is not signed in runs the built-in.
+
+As built (step 6), the rules are not written again in each app: the core
+runs the robots' own `StoredPreset` and `PresetCheck` over a store that
+keeps files in a folder, and an app's part is the connection, the two HTTP
+requests, and telling the engine where things stand after it starts again.
+[`docs/firmware/STORED_PRESETS.md`](../firmware/STORED_PRESETS.md#the-desktop-apps)
+has it.
 
 ## 5. Work by area
 
@@ -656,7 +662,71 @@ Where each step stands:
     its active slot. It does load it, but with no WiFi at all `setup()`
     opens the provisioning portal and stays there, as it always has, so no
     face is shown. With WiFi up and the bridge unreachable the face runs.
-- Steps 6 to 9: not started.
+- **Step 6** (2026-12-14): done on the Mac; written for Windows, where it
+  compiles and has not run. What it did:
+  - The rules of the check moved into one file, `app/PresetCheck` (what a
+    device sends, what each answer means, what counts as the blob that was
+    described), which the robots' `PresetSync` now calls. v3 was flashed
+    with it and run again against the test bridge: given a preset, kept,
+    back to the built-in.
+  - SultanaCore gained the robots' `StoredPreset` and `PresetCheck`, a
+    store that keeps its two slots and its record as files in a folder
+    (written to a temporary file and renamed), and the "Stored presets"
+    functions of `sultana_core.h`: begin, forget, the check's body, its
+    answer, the blob. The answer and the blob each return what the app
+    should do next. `sultana_core_tick` keeps a preset once it has run its
+    30 s.
+  - Each app has a `PresetSync` (`Presets.swift`, `Presets.cs`): a device
+    connection of its own to the hosted bridge, following no bus; the check
+    on `hello`, on `device.preset_changed`, and when a trial ends; and a
+    callback that tells the engine whether its socket is open after it has
+    started again. `device.state` reports the running preset. Settings ▸
+    Bridge ▸ Sultana cloud has a **Face** line, and a second line when a
+    version was refused.
+  - A trial cut short is the app quitting or dying within 30 s of taking a
+    preset: the next launch goes back and reports it. The three-crashes
+    rule is not applied to an app, which has no reset reason to read.
+    Signing out empties the store.
+  - Checked on the host: v4's preset test now covers `PresetCheck` and the
+    core's functions over a real folder (launch, answer, download, a
+    relaunch during a trial, a blob the loader refuses, one too large, the
+    built-in chosen, signing out, a record that is rubbish). Breaking the
+    code three ways (any download accepted as the blob; the record never
+    written; a refused version fetched again) each fails it. Both robots'
+    `make test` pass and both firmwares build.
+  - Checked on the Mac, with a debug build on its own port against
+    `bridge-dev`, reading its event log, its engine state, the files it
+    keeps and the bridge's record of it:
+    - Given a preset: fetched, and the engine running it within 20 ms. The
+      Dock tile's background went from black to the preset's dark green.
+      Kept after 30 s.
+    - A new version saved, and the app killed 5 s into its trial: launched
+      again, it ran the version before from disk, Settings said which
+      version wasn't used and why, and the bridge's record had the refusal.
+      A later version was then kept, and once its trial ended the record's
+      error cleared.
+    - A turn under way when a new version arrived: the engine started again
+      asleep, latched the session again, and followed the next event.
+    - The built-in chosen: back on it, with the folder empty.
+    - A replay on the log's clock gives the same frame hash as
+      `sultana-replay` (`da1f46b81ca3d969`, 1107 frames, for
+      `claude-turn`): a replay loads no stored preset.
+  - Not checked:
+    - The Windows app has not been run, and its DLL has not been built
+      (there is no Windows machine or mingw here). Its C# and XAML compile
+      against .NET 9 with Windows targeting; the export list
+      (`SultanaCore.def`) names every function it imports. The store's use
+      of `std::filesystem` with a UTF-8 path is the part most worth trying
+      first on Windows.
+    - Signing in and out through the Mac app's own pairing (the test ran
+      with a key from the environment, which counts as signed in), so the
+      store being emptied on sign-out has only run on the host.
+    - Sleep and wake.
+    - Nothing was run against the live bridge from an app.
+  - The live bridge: `main` was pushed and `sultanabridge.of.glass`
+    redeployed during this step (not by this work), so it now answers the
+    preset routes. v3, back on it, asked and was told to run the built-in.
+- Steps 7 to 9: not started.
 
 ## 7. Open decisions
 
