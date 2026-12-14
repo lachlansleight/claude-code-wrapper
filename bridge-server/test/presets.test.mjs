@@ -125,6 +125,16 @@ describe("the bridge's copy of the built-in preset", () => {
     assert.deepEqual(JSON.parse(readFileSync(join(repo, 'bridge-server/presets/builtin.json'), 'utf8')), builtin())
   })
 
+  test("is the face the site's home page draws", () => {
+    // The site carries the face engine and, with it, the editor's generated
+    // data file. npm run emit-config in face-editor writes both copies.
+    const generated = 'src/app/_lib/face-engine/FACE_CONFIG_DATA.ts'
+    assert.equal(
+      readFileSync(join(repo, 'bridge-server/dashboard/src/face-engine/FACE_CONFIG_DATA.ts'), 'utf8'),
+      readFileSync(join(repo, 'face-editor', generated), 'utf8'),
+    )
+  })
+
   test('is a preset, and each caller gets a copy of its own', () => {
     const a = builtinPreset()
     assert.equal(validatePreset(a), null)

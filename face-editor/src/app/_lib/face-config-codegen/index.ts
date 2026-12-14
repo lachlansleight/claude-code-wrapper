@@ -32,8 +32,11 @@ export function emitAllFaceConfigArtifacts(
     // ships with and hands out as the built-in preset.
     const snapshot = JSON.stringify(faceConfigToSnapshot(config), null, 2) + "\n";
 
+    const faceConfigTs = emitFaceConfigTs(config);
     const writes: { file: string; content: string }[] = [
-        { file: paths.faceConfigTs, content: emitFaceConfigTs(config) },
+        { file: paths.faceConfigTs, content: faceConfigTs },
+        // The bridge's site carries the face engine too, for its home page.
+        { file: paths.siteFaceConfigTs, content: faceConfigTs },
         { file: paths.faceConfigSnapshot, content: snapshot },
         { file: paths.bridgeBuiltin, content: snapshot },
         ...paths.firmware.map(fw => ({ file: fw.builtinPresetH, content: builtinPresetH })),
