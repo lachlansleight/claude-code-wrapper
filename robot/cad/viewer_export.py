@@ -212,8 +212,10 @@ def steps_for(m, names):
         },
         {
             "title": "Motor plate, on the bench",
-            "text": "Press the brass pinion onto the X27's shaft, flush with its end, with a drop of retaining "
-                    "compound (Loctite 603 or 638) or thin CA. Push the X27 into the motor plate's sleeve, its two "
+            "text": "Press the brass pinion onto the X27's shaft until it's 0.4 mm short of the collar at the shaft's "
+                    "root (a business card as a spacer), with a drop of retaining compound (Loctite 603 or 638) or "
+                    "thin CA. The shaft's end carries on through the gear into a hole in the front carrier. "
+                    "Push the X27 into the motor plate's sleeve, its two "
                     "ears in the notches, then put a strap over each ear's rear peg and screw it to its post (M2×6). "
                     "Wire the X27 to the VID6606 board and stick that on with foam tape. Power it and drive the X27 "
                     "into its end stop. Fill the left gear's hex pocket with epoxy and press the gear onto the "

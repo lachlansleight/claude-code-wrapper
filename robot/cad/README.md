@@ -225,8 +225,12 @@ The viewer animates these same steps.
    behind) until it stops. The lugs ride up a ramp in the groove and pull the
    glass down onto the face lip.
 5. Press the bearing into `gear_right` and push it onto the pin.
-6. On the bench: press the brass pinion onto the X27's shaft, flush with its
-   end, with Loctite 603/638 or thin CA. Push the X27 into `carrier_back`'s
+6. On the bench: press the brass pinion onto the X27's shaft until its back
+   end is 0.4 mm short of the collar at the shaft's root, 2.6 mm from the
+   housing face (a business card makes a good spacer; don't let it touch the
+   collar, which doesn't turn), with Loctite 603/638 or thin CA. The pinion then
+   sits in the gear's hex pocket and the shaft's end carries on through the
+   gear, 1.9 mm into a hole in `carrier_front`: don't cut it. Push the X27 into `carrier_back`'s
    sleeve with its two ears in the notches, put a strap over each ear's rear peg
    and screw it to its post (M2×6). Stick the VID6606 board on with foam tape
    and wire it up. Power it and drive the X27 into its end stop. Fill
