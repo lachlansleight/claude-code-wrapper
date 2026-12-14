@@ -62,7 +62,7 @@ bridge-server/                # the bridge service (Node); local or hosted
     env-json.ts               # how the hosted bridge's Firebase settings are encoded in its environment
     turn-logs.ts, logger.ts, types.ts, mojibake.ts, dotenv.ts
   presets/builtin.json        # the built-in face preset, as the face editor's Save wrote it
-  dashboard/                  # the site (React, Tailwind), served by the bridge at /; src/face-engine is the face in TypeScript
+  dashboard/                  # the site (React, Tailwind), served by the bridge at /; src/face-engine is the face in TypeScript, src/editor the Face Editor
   forwarders/                 # hook forwarders: Codex, Cursor, OpenCode; Claude Code with a remote bridge
   scripts/bundle.mjs          # esbuild: the bridge as one file plus the dashboard, for the app
   scripts/dev-bridges.mjs     # a throwaway hosted + local pair on 8798/8797
@@ -200,16 +200,29 @@ all adapter memory) and infers the resolution
   (the bridge README's "The dashboard" has the pages). It is styled with
   Tailwind in the face editor's look; build every page from the pieces in
   `dashboard/src/ui.tsx` rather than new one-off classes. The app's bundle
-  builds it with `--local`, which leaves out the Firebase sign-in code.
+  builds it with `--local`, which leaves out the Firebase sign-in code and
+  the Face Editor.
   `npm run build` does not type-check it: run `npx tsc -p dashboard --noEmit`
   in `bridge-server/`. Check changes in a browser against `bridge-dev`, on
   both bridges (8798 hosted, sign in with `dev-user-token`; 8797 local,
   `/#token=dev`).
-- The face engine in TypeScript exists twice until the editor has moved
-  into the site: `bridge-server/dashboard/src/face-engine/` (the site's home
-  page) and `face-editor/src/app/_lib/face-engine/`. Change both. Their
-  generated `FACE_CONFIG_DATA.ts` is written to both by the editor's Save or
-  `npm run emit-config`, and a bridge test fails if they differ.
+- The Face Editor on the site (`dashboard/src/FaceEditor.tsx`,
+  `dashboard/src/editor/`) edits the presets stored with an account, through
+  the preset routes: one preset is loaded into a face engine that all its
+  pages share (`editor/session.ts`), and Save sends the whole document. It
+  names no emotion and no verb, like the firmware. A change to what the
+  editor may save wants a case in `test/editor-document.test.mjs`, which runs
+  the editor's rules against the bridge's validator and compiler.
+- The face engine in TypeScript exists twice until `face-editor/` is
+  retired: `bridge-server/dashboard/src/face-engine/` (the site) and
+  `face-editor/src/app/_lib/face-engine/`. Change both. They have drifted on
+  purpose in one way: the site's holds no face data and is given a preset
+  (`createFrameController({ faceConfig })`; the home page's is the bridge's
+  `presets/builtin.json`), while the old editor's still starts from its
+  generated `FACE_CONFIG_DATA.ts`. The editor's panels, the document's
+  checks and its migrations are copied the same way
+  (`dashboard/src/{editor,face-editor,face-config-codegen}` from the old
+  editor's `_components` and `_lib`).
 - To run a debug build of the Mac app beside the installed one, give it its
   own port and a test cloud: `SULTANA_BRIDGE_PORT=8796 SULTANA_BRIDGE_TOKEN=test
   SULTANA_CLOUD_URL=http://127.0.0.1:8798 SULTANA_CLOUD_KEY=sdk_dev_mac`
@@ -254,10 +267,11 @@ all adapter memory) and infers the resolution
   has it) owns the built-in face preset: Save, or `npm run emit-config`,
   writes `src/face/BuiltinPreset.generated.h` into every robot in
   `FIRMWARE_TARGETS` (`face-config-codegen/paths.ts`), the bridge's
-  `presets/builtin.json`, and the site's and its own `FACE_CONFIG_DATA.ts`.
-  Don't hand-edit any of them. Its home, Control and Logs pages have been
-  taken over by the bridge's site; what is left for it is editing the
-  built-in's emotions and verbs, until that moves too.
+  `presets/builtin.json`, and its own `FACE_CONFIG_DATA.ts`.
+  Don't hand-edit any of them. Everything else it did has been taken over
+  by the bridge's site, the editing of presets included; what is left for
+  it is the built-in, until a script writes the firmware's headers from
+  `presets/builtin.json` (the plan's step 9).
   It is data only; the types are the firmware's (`src/face/FacePreset.h`).
   Its `/control` page drives the robot through the bridge; point it at a
   test bridge, not the live one on 8787, when trying things.
@@ -340,12 +354,13 @@ all adapter memory) and infers the resolution
   app reads the Makefile's lists, so it needs nothing). v4's hardware
   drivers get a host version under `robot/sultana-bot-v4/host/hal/` instead
   (also added to SultanaCore).
-- The robot's synth exists twice: `robot/sultana-bot-v4/src/audio/Synth.cpp`
-  and the face editor's preview, `face-editor/public/verb-synth.worklet.js`
-  (plain JavaScript, loaded by URL as an AudioWorklet). Change both. The rule
-  for when a verb's notes start and stop is likewise in
-  `robot/sultana-bot-v4/src/app/VerbSound.cpp` and the editor's
-  `_lib/face-editor/verbSoundPreview.ts`. `make test` in v4's `host/` covers
+- The robot's synth exists in three places: `robot/sultana-bot-v4/src/audio/Synth.cpp`
+  and the editors' preview of it, `verb-synth.worklet.js` in
+  `bridge-server/dashboard/public/` and `face-editor/public/` (plain
+  JavaScript, loaded by URL as an AudioWorklet; the two files are the same).
+  Change all three. The rule for when a verb's notes start and stop is
+  likewise in `robot/sultana-bot-v4/src/app/VerbSound.cpp` and each editor's
+  `face-editor/verbSoundPreview.ts`. `make test` in v4's `host/` covers
   the firmware side.
 - The arm angle is a float in both robots' APIs (`Motion::holdPosition`,
   `currentOffsetDeg`, `sultana_core_arm_offset_deg`, `set_servo_position`);

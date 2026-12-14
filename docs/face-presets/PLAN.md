@@ -457,9 +457,9 @@ board, so its half of step 5 (FFat, the escape button) waits for that.
 Steps 1 to 3 and step 7 don't depend on each other. Step 4 needs 3; step 8
 needs 4 and 7.
 
-From step 2 until step 8, colours can only be changed by editing the
-built-in preset: the pickers are gone and the Colours page doesn't exist
-yet.
+From step 2 until step 8, colours could only be changed by editing the
+built-in preset: the pickers were gone and the Colours page didn't exist.
+It does now.
 
 Where each step stands:
 
@@ -775,7 +775,81 @@ Where each step stands:
     here and in `face-editor/`, until the editor has moved; and the engine
     still starts from the generated built-in data, which is why the Face
     Editor has no preview of a stored preset.
-- Steps 8 and 9: not started.
+- **Step 8** (2026-12-14): done. What it did:
+  - **The engine holds no face data.** The site's copy of the face engine
+    (`dashboard/src/face-engine/`) no longer starts from a generated
+    `FACE_CONFIG_DATA.ts`: that file is gone from the site, and an engine is
+    made from a preset (`createFrameController({ faceConfig })`). The home
+    page's is the bridge's `presets/builtin.json`; the editor's is whatever
+    preset it opened. With that went every place the port named an emotion
+    or a verb ("neutral", the "system" verbs that could not be removed): the
+    resting emotion is the preset's, any verb can be renamed or removed, and
+    a trigger whose verb goes plays nothing. `face-editor/`'s copy is as it
+    was.
+  - **The editor's pages, moved.** The old editor's simulator and panels
+    (`dashboard/src/editor/`, from its `_components`) with what they need
+    (`dashboard/src/face-editor/`, `face-config-codegen/`: the document, its
+    checks and migrations, the sound preview, whose synth worklet is now
+    also `dashboard/public/verb-synth.worklet.js`). Emotions and Verbs are
+    as they were, plus renaming. Their buttons can also drive whatever
+    follows a bus, chosen on the page, in place of the old editor's bridge
+    address.
+  - **One editing session** (`editor/session.ts`): the chosen preset is
+    fetched and loaded into one engine that every page shares. Save sends
+    the document with the version the edit began from; the built-in's Save
+    makes a new preset instead. Unsaved changes are noticed by comparing the
+    document with what was loaded, and leaving the editor asks first. A save
+    that was overtaken (409) keeps the page's changes and says so; saving
+    again puts them on top as the next version.
+  - **General, Triggers, Colours** (`editor/GeneralPage.tsx`,
+    `TriggersPage.tsx`, `ColoursPage.tsx`), each with a live preview: the
+    resting emotion, `emotionSim`, which emotions breathe, `frameAnim` and
+    each row's idle animation; a verb or nothing for each of the nine
+    triggers, played on the preview, with `verbSim`; background, foreground
+    and every emotion's ring colour.
+  - **The Preset page** keeps what step 7 built (versions, devices, rename,
+    delete) and gains **Export as JSON**.
+  - The `--local` build leaves the Face Editor out, as it does Firebase.
+  - `test/editor-document.test.mjs`: the editor's own rules, bundled and run
+    against the bridge. Opening the built-in and saving it gives the same
+    document; a renamed emotion (the resting one included), a renamed or
+    removed verb, added ones, and changed colours, triggers and tuning are
+    each taken by the bridge's validator, compiled, and loaded by the
+    firmware's checker. It found the port's own validator still requiring
+    "neutral" and the old system verbs, which is how those went.
+  - Checked in a browser against `bridge-dev`: a preset made from the
+    built-in; its background changed on Colours and saved (version 2); a
+    trigger set to nothing and the strain delay changed on Triggers and
+    saved; a verb renamed on Verbs and found under its new name on
+    Triggers; the question on leaving with unsaved changes, and none when
+    moving between the editor's pages; a save overtaken by one made with
+    curl, then saved on top; the built-in changed and kept as a new preset;
+    a verb button reaching a bus; the synth worklet loading; the export.
+    The stand-in robot fetched each version as it was saved.
+  - **Seen on devices.** The Mac app (debug build, test cloud) fetched the
+    edited preset and restarted its engine on it: its Dock tile took the
+    new background, and a turn's end played nothing, as the preset's
+    Celebrating trigger now said. The v3 robot, pointed at the test bridge
+    (`/cloud-stash`, `/set-cloud`, paired by its code): given the preset, it
+    fetched version 5 and kept it after the trial; a background change
+    saved in the editor reached it by itself within a second (fetched
+    version 6, restarted, kept, and the bridge's record said so); given the
+    built-in, it went back and emptied its store; `/cloud-unstash` put it
+    back on its own bridge with its own pairing.
+  - The bridge's 111 tests pass; the site and the old editor type-check;
+    the app's bundle builds and its site runs (home page, no Face Editor);
+    `npm run emit-config` in `face-editor/` still writes the same files,
+    less the site's copy.
+  - Not checked: the robot's screen by eye (the log says what it ran, not
+    what it showed); v4; the sound preview by ear; signing in with Firebase;
+    the live bridge, which serves the old site until `main` is deployed; the
+    desktop apps rebuilt with this site in them.
+  - Differs from §5.3: no import to go with the export. The verb cross-fade
+    is not on General: it is a firmware constant, and the blob does not
+    carry it. The document's shape was not tidied (step 3 suggested doing it
+    here): the old editor still reads and writes it, so it waits until
+    there is one editor.
+- Step 9: not started.
 
 ## 7. Open decisions
 

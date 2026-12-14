@@ -604,7 +604,7 @@ paste it. On a hosted bridge you sign in.
 | Buses | `/buses`, `/bus/:id` | Hosted. The list, and each bus: its live events, what is connected, the sessions heard from, rename and delete. |
 | This bridge | `/bridge` | Local. The same page for the one bus. |
 | Devices | `/devices`, `/device/:id`, `/pair?code=` | Hosted: the list, adding a robot or a computer by its code, making a key for a machine or tool; and each device: the bus it follows, its face preset, a robot's settings, rename and remove. Local: `/device/:client` for a connected robot's settings. |
-| Face Editor | `/face` | Hosted. The account's [face presets](#face-presets): make one (a copy of the built-in, or of another), rename, delete, see which devices wear it, and go back to an earlier version. What is in a preset cannot be edited here yet. |
+| Face Editor | `/face`, `/face/general`, `/face/emotions`, `/face/verbs`, `/face/triggers`, `/face/colours` | Hosted. The account's [face presets](#face-presets), and what is in each: see [The Face Editor](#the-face-editor). |
 
 A bus's page can be driven by hand (**Drive this bus by hand…**): a pretend
 agent that publishes a session, turns, activities and a permission request
@@ -617,6 +617,39 @@ stored on the robot. The page shows what the robot last reported in
 A device's face preset is chosen on its page (`PATCH /api/devices/:id`); the
 page shows what the device says it is running, and any version it refused.
 
+### The Face Editor
+
+The header's second row is the editor's: which preset is open, its pages,
+and Save. One preset at a time is loaded into a face engine in the page
+(`dashboard/src/editor/session.ts`), which every page shares, so an edit made
+on one page is still there on the next. Nothing reaches the bridge or a
+device until **Save**, which sends the whole document with the version the
+edit began from (`PUT /api/presets/:id`); the bridge makes the next version
+and tells the devices wearing the preset, which fetch it. The built-in can
+be opened and changed but not saved over: its Save keeps the changes as a
+new preset.
+
+| Page | What it edits |
+|---|---|
+| Preset | Nothing in the preset: its name, which devices wear it, its versions (and going back to one), a copy, a JSON export, deleting it. |
+| General | The resting emotion, how the mood moves and settles, which emotions breathe, frame timing, and each emotion's and verb's blinking, bobbing and gaze. |
+| Emotions | Where each emotion sits on the mood map and its face and arm values. Add, rename, remove. |
+| Verbs | Each verb's keyframes and notes. Add, rename, remove. |
+| Triggers | Which verb the firmware's nine triggers each play (or none), the strain delay, and how long a verb played once lasts. |
+| Colours | Background and foreground, and every emotion's ring colour side by side. |
+
+Leaving the editor with unsaved changes asks first. If the preset was saved
+somewhere else meanwhile, Save says so and keeps what is in the page; saving
+again puts it on top as the next version, and the other save stays among
+the versions. The Emotions and Verbs pages can also drive whatever follows a
+bus (`/api/raw/…`) as their buttons are pressed: that moves the face a device
+already has, and is not a preview of unsaved changes.
+
+The pages came from `face-editor/`, which still exists for the built-in
+preset (it writes the firmware's headers). A preset's names are its own:
+the editor requires no particular emotion or verb, only that the resting
+emotion exists and that each trigger's verb does.
+
 How it is built (`scripts/build-dashboard.mjs`):
 
 - The pages are bundled by esbuild. The styles are Tailwind
@@ -628,9 +661,22 @@ How it is built (`scripts/build-dashboard.mjs`):
 - The font is Inter, bundled (`@fontsource-variable/inter`, latin only), so
   no page asks a font service for it.
 - `dashboard/src/face-engine/` is the TypeScript port of the firmware's face
-  code, which the home page draws with. It came from `face-editor/`, which
-  still has its own copy until the editor has moved here; its
-  `FACE_CONFIG_DATA.ts` is generated, and the editor's Save writes both.
+  code, which the home page and the Face Editor draw with. It holds no face
+  data of its own: an engine is made from a preset (`createFrameController`),
+  the home page's from the bridge's `presets/builtin.json` and the editor's
+  from the preset it opened. `face-editor/` still has its own copy of the
+  engine, until it is retired.
+- `dashboard/src/editor/` is the Face Editor's pages, `dashboard/src/face-editor/`
+  and `dashboard/src/face-config-codegen/` what they need from the old
+  editor (the document a preset is stored as, its checks, the sound
+  preview). `dashboard/public/verb-synth.worklet.js`, the robot's synth for
+  that preview, is copied into the built site, where the page loads it by
+  address.
+- `--local` (the build the desktop apps carry) leaves out the Firebase
+  sign-in code and the Face Editor, neither of which a local bridge uses.
+- `test/editor-document.test.mjs` bundles the editor's rules and runs them
+  against the bridge's validator and compiler, and the firmware's loader
+  when its host build is there: what the editor saves, the bridge takes.
 - `npx tsc -p dashboard --noEmit` type-checks the site (`npm run build` does
   not).
 

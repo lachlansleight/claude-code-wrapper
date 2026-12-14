@@ -1,5 +1,12 @@
 # Face editor
 
+> The bridge's site now has the Face Editor (`/face` on a hosted bridge:
+> [`bridge-server/README.md`](../bridge-server/README.md#the-face-editor)),
+> where the presets stored with an account are made and edited, with pages
+> this app never had (General, Triggers, Colours). This app is still what
+> writes the **built-in** preset into the firmware, and is kept for that
+> until a script does it ([the plan](../docs/face-presets/PLAN.md), step 9).
+
 A Next.js app for designing Sultana's face. It runs a TypeScript port of the
 firmware's face engine in the browser, so you see exactly what the robot will
 draw, and its **Save** button generates the face data the firmware compiles:

@@ -39,37 +39,46 @@ it has run on the v4 board yet.
 
 ## Planned: face presets
 
-Agreed, with its first seven steps built (PSRAM on v3; the firmware naming
-triggers, not verbs, and reading its face data through an active preset;
-the compiled preset, the bridge's compiler for it and the firmware's
+Agreed, with eight of its nine steps built (PSRAM on v3; the firmware
+naming triggers, not verbs, and reading its face data through an active
+preset; the compiled preset, the bridge's compiler for it and the firmware's
 loader; presets stored with an account on a hosted bridge, given to devices
 and served to them compiled; the robots fetching the preset they are given,
 trying it and keeping it; the desktop apps doing the same; the bridge's
-site rebuilt in the editor's look, opening on the live robot, with presets
-kept and given to devices from it): the plan is
+site rebuilt in the editor's look, opening on the live robot; and the Face
+Editor on that site, editing what is in a preset): the plan is
 [`face-presets/PLAN.md`](face-presets/PLAN.md), and its §6 says where each
-step stands. The face data moves out of
-the firmware's headers into presets stored with an account on the hosted
-bridge. Devices download the preset they are given, an account can hold
-several, and the face editor becomes part of the bridge's site, which takes
-on the editor's look. Next is step 8: editing what is in a preset on the
-site (emotions, verbs, and the new General, Triggers and Colours pages).
+step stands. The face data has moved out of the firmware's headers into
+presets stored with an account on the hosted bridge. Devices download the
+preset they are given, an account can hold several, and they are made and
+edited on the bridge's site: a preset can be made, changed on every page
+(General, Emotions, Verbs, Triggers, Colours), saved, and is on the robot
+wearing it a few seconds later, with nothing in the repo touched.
 
-A preset can be made, copied, given to a device and gone back to from the
-site, but until step 8 every preset is a copy of the built-in: nothing in
-one can be changed there. The hosted bridge at `sultanabridge.of.glass`
-answers the preset routes as of 2026-12-14; the rebuilt site reaches it
-when `main` is next deployed. How a
-robot or an app keeps a preset is in
+Next is step 9, the last: retire `face-editor/`, which is now only what
+writes the built-in preset into the firmware's headers (a script takes that
+over, from `bridge-server/presets/builtin.json`), finish the docs, and
+deploy. Until `main` is deployed, `sultanabridge.of.glass` answers the
+preset routes (as of 2026-12-14) but serves the site from before the Face
+Editor.
+
+How a robot or an app keeps a preset is in
 [`firmware/STORED_PRESETS.md`](firmware/STORED_PRESETS.md). It has run on v3
 and in the Mac app; not on v4, and not in the Windows app, which has only
 been compiled.
 
-Until the site has a Colours page (step 8), a robot's background and
-foreground can only be changed by editing the built-in preset: the
-dashboard's colour pickers are gone. The hosted bridge needs deploying for
-them to go from `sultanabridge.of.glass`; until then they are still shown
-there and do nothing to a robot on this firmware.
+Left from step 8, none of it in the way of step 9:
+
+- The editor has no import: a preset exported as JSON can only be brought
+  back with `POST /api/presets`.
+- A stored document is still the old editor's shape, redundancies and all
+  (`keyframe_count` beside `keyframes`, `verbTransitionDurMs`, which no
+  device reads). Tidying it is a schema bump, easier once there is one
+  editor.
+- The Emotions and Verbs pages are the old editor's panels as they were:
+  their text still says things like "Auto-Send (robot)", and renaming is a
+  browser prompt.
+- The sound preview has been loaded in the site but not listened to.
 
 It takes in two things that used to be listed under Later: behaviour mapped
 by something other than hard-coded verbs in `EventRouter` (the plan's

@@ -80,6 +80,12 @@ The loader, the two writers and the page that describes them
 The editor has its own TypeScript copy of the face engine
 (`face-editor/src/app/_lib/face-engine/`), and it writes the data.
 
+The bridge's site has the same files a second time, for its home page and
+its Face Editor: `bridge-server/dashboard/src/face-engine/`, `face-editor/`
+and `face-config-codegen/`. Make every change in the table there too (it has
+no `format.ts`: it writes no firmware headers). Until `face-editor/` is
+retired, both are needed.
+
 | Where | What to add |
 |---|---|
 | `face-engine/faceConfigTypes.ts` | The field in `enum FieldIndex`, in the same position as the firmware's. |
