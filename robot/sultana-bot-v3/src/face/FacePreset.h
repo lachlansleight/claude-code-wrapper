@@ -10,9 +10,9 @@
  * emotions, verbs and expressions are indices, and how many there are is
  * known at run time.
  *
- * The built-in preset is compiled in (`BuiltinPreset.generated.h`, written by
- * the face editor) and is what active() returns until setActive() is given
- * another. Everything reads the tables through active(), so that a preset
+ * The built-in preset is compiled in (`BuiltinPreset.generated.h`, written
+ * from `bridge-server/presets/builtin.json` by `npm run builtin` there) and
+ * is what active() returns until setActive() is given another. Everything reads the tables through active(), so that a preset
  * from elsewhere can take the built-in's place.
  *
  * What a preset cannot change is how a face is drawn: a row's fields are

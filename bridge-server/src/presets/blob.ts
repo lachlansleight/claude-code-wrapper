@@ -109,7 +109,7 @@ export function crc32(bytes: Uint8Array): number {
 
 // --- What the firmware calls things -----------------------------------------
 
-interface PresetVerb {
+export interface PresetVerb {
   slug: string
   /** The verb's row in the expression tables. */
   row: number
@@ -120,7 +120,7 @@ interface PresetVerb {
  * is the resting emotion's, and is never drawn as a verb), then each verb's
  * row in the order of the expressions.
  */
-function presetVerbs(doc: PresetDocument, restingRow: number): PresetVerb[] {
+export function presetVerbs(doc: PresetDocument, restingRow: number): PresetVerb[] {
   const verbs: PresetVerb[] = [{ slug: 'none', row: restingRow }]
   doc.expressions.forEach((name, row) => {
     if (doc.expressionIsEmotion[row]) return
@@ -131,7 +131,7 @@ function presetVerbs(doc: PresetDocument, restingRow: number): PresetVerb[] {
 }
 
 /** Delaunay triangles over the emotions' points, as triples of emotion indices. */
-function triangulate(doc: PresetDocument): [number, number, number][] {
+export function triangulate(doc: PresetDocument): [number, number, number][] {
   if (doc.emotionPoints.length < 3) return []
   const d = Delaunator.from(
     doc.emotionPoints,

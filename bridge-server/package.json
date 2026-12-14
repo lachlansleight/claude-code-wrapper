@@ -13,6 +13,7 @@
     "build:server": "tsc",
     "build:dashboard": "node scripts/build-dashboard.mjs",
     "bundle": "node scripts/bundle.mjs",
+    "builtin": "tsc && node scripts/builtin-preset.mjs",
     "start": "node dist/index.js",
     "dev": "tsx watch --clear-screen=false src/index.ts",
     "build:watch": "tsc --watch",

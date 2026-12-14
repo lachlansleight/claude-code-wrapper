@@ -4,9 +4,10 @@
 // The blob is read by firmware, so the tests are tied to the firmware's own
 // files: the built-in preset as the firmware writes it out
 // (robot/sultana-bot-v4/host/fixtures/builtin.blob) must be exactly what
-// this compiler makes of the editor's saved copy of that preset. Where the
-// firmware's host build is there (robot/sultana-bot-v4/host, `make`), its
-// loader is also asked directly about blobs made here.
+// this compiler makes of presets/builtin.json, which the firmware's copy of
+// the built-in is written from (src/presets/header.ts). Where the firmware's
+// host build is there (robot/sultana-bot-v4/host, `make`), its loader is
+// also asked directly about blobs made here.
 
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -19,10 +20,11 @@ import { BLOB_FORMATS, compilePreset, crc32, isPresetId } from '../dist/presets/
 import { builtinPreset } from '../dist/presets/builtin.js'
 import { TRIGGER_NAMES } from '../dist/presets/document.js'
 import { FIELDS } from '../dist/presets/fields.js'
+import { BUILTIN_HEADER, FIRMWARE_TARGETS, builtinHeader } from '../dist/presets/header.js'
 import { validatePreset } from '../dist/presets/validate.js'
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
-const BUILTIN_DOC = join(repo, 'face-editor/src/app/_lib/face-engine/FACE_CONFIG_DATA.snapshot.json')
+const BUILTIN_DOC = join(repo, 'bridge-server/presets/builtin.json')
 const BUILTIN_BLOB = join(repo, 'robot/sultana-bot-v4/host/fixtures/builtin.blob')
 const BUILTIN_BLOB_V3 = join(repo, 'robot/sultana-bot-v3/host/fixtures/builtin.blob')
 const REPLAY = join(repo, 'robot/sultana-bot-v4/host/build', process.platform === 'win32' ? 'sultana-replay.exe' : 'sultana-replay')
@@ -117,12 +119,18 @@ describe('a preset document', () => {
   })
 })
 
-describe("the bridge's copy of the built-in preset", () => {
-  test('is the one the face editor saved', () => {
-    // presets/builtin.json is written by the editor's Save, with its own
-    // snapshot. If they differ, one was changed by hand: npm run emit-config
-    // in face-editor rewrites both.
-    assert.deepEqual(JSON.parse(readFileSync(join(repo, 'bridge-server/presets/builtin.json'), 'utf8')), builtin())
+describe('the built-in preset', () => {
+  for (const robot of FIRMWARE_TARGETS) {
+    test(`${robot} compiles in what presets/builtin.json says`, () => {
+      // The header is written from the JSON by `npm run builtin`. If they
+      // differ, one was changed without the other (or the header by hand).
+      assert.equal(readFileSync(join(repo, robot, BUILTIN_HEADER), 'utf8'), builtinHeader(builtin()),
+        `${robot}/${BUILTIN_HEADER} is not what presets/builtin.json gives: npm run builtin, in bridge-server`)
+    })
+  }
+
+  test('a header is only written for a preset', () => {
+    assert.throws(() => builtinHeader(changed((d) => (d.restingEmotion = 'nobody'))), /resting/i)
   })
 
   test('is a preset, and each caller gets a copy of its own', () => {

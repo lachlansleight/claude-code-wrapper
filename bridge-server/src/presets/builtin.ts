@@ -1,8 +1,9 @@
 // The built-in preset: the one compiled into the firmware, which a device
 // runs until it is given another, and which a new preset starts as a copy of.
 //
-// presets/builtin.json is written by the face editor's Save, beside the
-// firmware's own copy of it (robot/*/src/face/BuiltinPreset.generated.h).
+// presets/builtin.json is the source: the firmware's own copy of it
+// (robot/*/src/face/BuiltinPreset.generated.h) is written from it by
+// `npm run builtin` (scripts/builtin-preset.mjs, header.ts).
 // The app's bundle of the bridge leaves the file out: a local bridge keeps
 // no presets and never asks for it.
 

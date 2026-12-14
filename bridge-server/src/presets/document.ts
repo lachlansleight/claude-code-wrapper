@@ -1,7 +1,7 @@
-// A face preset as it is stored and edited: a JSON document. This is the
-// face editor's saved config at schema 7 (its `FaceConfigSnapshot`), so the
-// shape is the editor's, redundancies and all (`keyframe_count` beside
-// `keyframes`, and so on).
+// A face preset as it is stored and edited: a JSON document, at schema 7.
+// The shape is the one the Face Editor reads and writes (its
+// `FaceConfigSnapshot`, dashboard/src/preset-document/snapshot.ts),
+// redundancies and all (`keyframe_count` beside `keyframes`, and so on).
 //
 // A device never sees this. The bridge compiles it to a blob (blob.ts), and
 // the limits below are the firmware's (robot/*/src/face/FacePreset.h).
