@@ -17,12 +17,13 @@ is the primary target, and the Sultana Mac app builds `robot/sultana-bot-v4/host
 
 Nothing here has run on its board yet. What has been checked:
 
-- A full build with `arduino-cli` (core 3.3.2): 1,416,879 bytes, 45% of the
+- A full build with `arduino-cli` (core 3.3.2): 1,409,371 bytes, 44% of the
   3 MB app slot. It has not been uploaded.
 - `cd host && make test` passes: the behaviour traces match `sultana-bot-v3`'s
   apart from one arm angle that now rounds instead of truncating, the
-  stepper's step-pulse logic passes its simulation, and the synth and the
-  verb sound player pass their test.
+  stepper's step-pulse logic passes its simulation, the synth and the
+  verb sound player pass their test, and the firmware obeys a face preset
+  other than the built-in one (the preset test).
 - Frames rendered on the Mac at 360×360 match `sultana-bot-v3`'s 240×240 frames
   scaled up.
 
@@ -108,7 +109,7 @@ Wiring notes:
 ## Rendering at 360×360
 
 The face is still described in the 240-unit space it was designed in:
-`FaceParams`, `FACE_CONFIG_DATA.h` (the face editor's output), gaze and bob
+`FaceParams`, `BuiltinPreset.generated.h` (the face editor's output), gaze and bob
 amplitudes and verb keyframes are all unchanged from `sultana-bot-v3`. Renderers
 multiply by 1.5 at the point where they draw
 ([`src/core/ScreenGeometry.h`](src/core/ScreenGeometry.h)), so the editor
@@ -161,7 +162,8 @@ powered up late still pick up the colour.
 ## Sound
 
 Each verb can carry notes, drawn in the face editor's piano roll (Verbs ▸
-Audio) and saved into `FACE_CONFIG_DATA.h` as `kVerbSounds`. Three parts play
+Audio) and saved into the built-in face preset (`kVerbSounds` in
+`BuiltinPreset.generated.h`, the preset's `verbSounds`). Three parts play
 them:
 
 - [`src/audio/Synth`](src/audio/Synth.h): four voices, each a sine, triangle,
@@ -257,6 +259,6 @@ cd host
 make test
 ```
 
-Replays recorded bridge sessions through the firmware and diffs the
-behaviour traces, then runs the stepper simulation and the sound test. See
-[`host/README.md`](host/README.md).
+Replays bridge sessions through the firmware and diffs the behaviour
+traces, then runs the stepper simulation, the sound test and the preset
+test. See [`host/README.md`](host/README.md).

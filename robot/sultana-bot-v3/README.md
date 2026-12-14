@@ -38,7 +38,7 @@ ArduinoJson 7, WebSockets (Markus Sattler's), ESP32Servo.
 
    | Tools menu | Setting | Why |
    |---|---|---|
-   | Partition Scheme | Default with spiffs (3MB APP/1.5MB SPIFFS) | The sketch is 1.33 MB: too big for a 1.2 MB app slot since it gained TLS for the hosted bridge. |
+   | Partition Scheme | Default with spiffs (3MB APP/1.5MB SPIFFS) | The sketch is 1.32 MB: too big for a 1.2 MB app slot since it gained TLS for the hosted bridge. |
    | Flash Size | 8MB | What the board has, and what that partition scheme needs. |
    | PSRAM | OPI PSRAM | The board has 8 MB. Frames waiting from the bridge are kept there; see below. |
 
@@ -109,23 +109,27 @@ This runs on the built robot, against the hosted bridge at
 sultana-bot-v3.ino     setup() and loop(): the order everything ticks in
 User_Setup.h           TFT_eSPI pins and driver for the GC9A01
 src/
-  agents/              AgentEvents (parses the bridge's events, latches one session), BridgeControl (palette, display mode, motors, arm frames)
-  app/                 EventRouter (events → verbs and emotions), SceneContextFill
-  behaviour/           VerbSystem, EmotionSystem, EmotionBlend, EmotionTriangulation.h (generated)
+  agents/              AgentEvents (parses the bridge's events, latches one session), BridgeControl (display mode, motors, arm frames)
+  app/                 EventRouter (events → triggers and emotions), SceneContextFill
+  behaviour/           VerbSystem, EmotionSystem, EmotionBlend
   bridge/              WebSocket client (local or hosted), BridgeDiscovery, CloudLink (pairing, device state)
-  face/                rendering, FrameController, verb timelines, FACE_CONFIG_DATA.h (generated)
+  face/                rendering, FrameController, verb timelines, FacePreset (what a face preset is), BuiltinPreset.generated.h (generated)
   hal/                 display, servo, settings, WiFi, provisioning, CloudConfig, serial commands
   core/                small helpers
 host/                  the same code built for a desktop: SultanaCore, the replay CLI, tests
 docs/api/              how to generate API docs with Doxygen
 ```
 
-`FACE_CONFIG_DATA.h`, `EmotionTriangulation.h` and `VerbEnum.generated.h` are
-written by the [face editor](../../face-editor/README.md); edit them there.
+The firmware names no emotion, verb or expression. They are data in a face
+preset, and the one compiled in is `src/face/BuiltinPreset.generated.h`,
+written by the [face editor](../../face-editor/README.md); edit it there.
+That includes the face's background and foreground colours, which are not a
+setting of the robot. See
+[`docs/firmware/OVERVIEW.md`](../../docs/firmware/OVERVIEW.md#the-face-preset).
 
 ## Tests
 
-`cd host && make test` replays recorded bridge sessions through the
+`cd host && make test` replays bridge sessions through the
 unmodified firmware and diffs the results against golden traces. Run it after
 behaviour changes; see [`host/README.md`](host/README.md).
 

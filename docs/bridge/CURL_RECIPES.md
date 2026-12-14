@@ -149,15 +149,6 @@ curl -X POST "$BRIDGE_URL/api/raw/servo/hold" \
   -d '{"angle": 30, "duration_ms": 3000}'
 ```
 
-Set a palette colour by index:
-
-```bash
-curl -X POST "$BRIDGE_URL/api/raw/config/set-color" \
-  -H "Authorization: Bearer $BRIDGE_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"color": 0, "r": 20, "g": 20, "b": 40}'
-```
-
 Send an arbitrary WS frame verbatim:
 
 ```bash

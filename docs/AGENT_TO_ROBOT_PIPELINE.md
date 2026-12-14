@@ -41,7 +41,7 @@ deeper on each stage.
    │ BridgeClient ──► EventRouter        │
    │   1) raw behaviour commands         │
    │   2) AgentEvents (agent_event)      │
-   │   3) BridgeControl (palette/mode/   │
+   │   3) BridgeControl (mode/motors/    │
    │      arm)                           │
    │                                     │
    │ VerbSystem          EmotionSystem   │
@@ -226,7 +226,7 @@ into an `ArduinoJson::JsonDocument` on the main loop and handed, through
    first so you can test behaviour independently of any agent.
 2. **Semantic `agent_event`** frames are parsed into `AgentEvents::AgentState`
    (a side-effect-free store) and routed into tiny behaviour writes (Verb/Emotion).
-3. **Bridge controls** (`config_change`, `setColor`, `set_servo_position`) are
+3. **Bridge controls** (`config_change`, `set_servo_position`) are
    routed via `BridgeControl` into Settings / motion hold overrides.
 
 Behaviour is split into `VerbSystem` + `EmotionSystem`, and composed into a
@@ -256,11 +256,19 @@ robot. See [`sultana-app/macos/README.md`](../sultana-app/macos/README.md).
 
 The firmware keeps behaviour in two systems and combines them:
 
-- `VerbSystem` holds a discrete “what it’s doing” verb (plus timed overlays).
+- `VerbSystem` holds a discrete “what it’s doing” state (plus timed overlays):
+  a **trigger**, one of nine situations the firmware recognises (Thinking,
+  Reading, Asleep, …), and the verb that trigger plays.
 - `EmotionSystem` holds continuous valence/arousal and snaps to a named emotion.
 - `SceneContextFill` combines these into a single effective `Face::Expression`.
 
 That single effective expression drives **both** motion and face rendering.
+
+Which emotions and verbs exist, how each looks and sounds, which verb each
+trigger plays and the face's two colours are data: the **face preset**. The
+firmware names none of them and draws whatever preset is active, which
+today is the one compiled in from the face editor's output. See
+[`firmware/OVERVIEW.md`](firmware/OVERVIEW.md#the-face-preset).
 
 ## Stage 8 — MotionBehaviors + FrameController react each tick
 
@@ -274,7 +282,7 @@ Two output systems consume the same effective `Face::Expression`:
 
 - **`Face::FrameController`** picks a target `FaceParams` row for the
   current expression, tweens between rows, and layers procedural
-  modulators (blink, gaze, breath, body-bob, thinking tilt-flip). It
+  modulators (blink, gaze, breath, body-bob). It
   dispatches to `Scene` (face mode) or `TextScene` (text mode), then
   pushes via `Display::pushFrame()`.
 

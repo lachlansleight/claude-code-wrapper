@@ -39,13 +39,21 @@ it has run on the v4 board yet.
 
 ## Planned: face presets
 
-Agreed, with its first step (PSRAM on v3) under way: the plan is
-[`face-presets/PLAN.md`](face-presets/PLAN.md). The face data moves out of
+Agreed, with its first two steps built (PSRAM on v3; the firmware naming
+triggers, not verbs, and reading its face data through an active preset):
+the plan is [`face-presets/PLAN.md`](face-presets/PLAN.md), and its §6 says
+where each step stands. The face data moves out of
 the firmware's headers into presets stored with an account on the hosted
 bridge. Devices download the preset they are given, an account can hold
 several, and the face editor becomes part of the bridge's site, which takes
-on the editor's look. The plan's build order starts with turning PSRAM on
-for v3.
+on the editor's look. Next is step 3: the compiled preset (the blob) and
+the firmware's loader for it.
+
+Until the site has a Colours page (step 8), a robot's background and
+foreground can only be changed by editing the built-in preset: the
+dashboard's colour pickers are gone. The hosted bridge needs deploying for
+them to go from `sultanabridge.of.glass`; until then they are still shown
+there and do nothing to a robot on this firmware.
 
 It takes in two things that used to be listed under Later: behaviour mapped
 by something other than hard-coded verbs in `EventRouter` (the plan's

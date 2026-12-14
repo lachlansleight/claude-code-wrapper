@@ -27,7 +27,7 @@ a stored user preference, not a behavioural state.
 
 `Scene::renderScene()` draws in this order:
 
-1. **Background fill** in the palette's Background colour.
+1. **Background fill** in the preset's background colour.
 2. **`drawFace()`** — eyes and mouth (`FaceRenderer`).
 3. **`drawEffects()`** — the read/write code streams (`EffectsRenderer`),
    over the face.
@@ -57,17 +57,24 @@ it.
 ## SceneContext and SceneRenderState
 
 `SceneContext` (in `SceneTypes.h`) is the flat snapshot `SceneContextFill`
-builds each loop: the effective expression and when it started, the raw
-mood point, `base_face_params` (the emotion blend), the per-turn read/write
-counts, the text strings, foreground, background and accent colours as
-RGB888, the render mode and settings version, and diagnostic fields (snap,
-verb chain, held drivers) for the debug screen.
+builds each loop: the effective expression and when it started, the
+effective trigger (`effective_trigger`), the raw mood point,
+`base_face_params` (the emotion blend), the per-turn read/write counts, the
+text strings, foreground, background and accent colours as RGB888, the
+render mode and settings version, and diagnostic fields (snap, verb chain,
+held drivers) for the debug screen. Foreground and background are the
+active preset's.
 
 `SceneRenderState` is what `FrameController` derives for one frame: the
-expression, the smoothed mood-ring colour, the stream alphas, the
-activity-dot fade start and frozen counts, foreground, background and
-divider colours as RGB565, and the eye and mouth wave phases. Both go down
-to the renderers.
+expression, the trigger behind it, the smoothed mood-ring colour, the
+stream alphas, the activity-dot fade start and frozen counts, foreground,
+background and divider colours as RGB565, and the eye and mouth wave
+phases. Both go down to the renderers.
+
+The renderers draw whichever expression they are given and name none.
+What depends on the situation goes by the trigger, whichever verb the
+preset plays for it: the code streams follow Reading and Writing, and the
+hidden activity dots and the text screen's sleep display follow Asleep.
 
 ## FaceRenderer — eyes and mouth
 
@@ -147,8 +154,8 @@ around its midline, so a closed mouth stays visible.
 `*_wave_amp`, `*_wave_freq` and `*_wave_speed` shift both edges of a shape
 by `amp · sin(2π · freq · 0.02 · n + phase)`: a `wave_freq` of 50 gives
 one cycle per half-width (two across the shape), and an amplitude of 0
-turns it off. Today Straining's zig-zag mouth and the Shocked and
-Frustrated presets use it. The phase is
+turns it off. Today the built-in preset's `straining` verb (a zig-zag
+mouth) and its Shocked and Frustrated emotions use it. The phase is
 integrated by `FrameController` from `wave_speed` (degrees per second) and
 passed in through `SceneRenderState`; deriving it from
 `nowMs × speed` in the renderer would jump whenever the blend changes the
@@ -166,10 +173,10 @@ slightly as it bobs and stays inside the round display.
 
 Two procedural "scrolling token" streams, drawn at up to half strength:
 
-- **Read stream** — left half, narrow lines, fast scroll. Shown during
-  `VerbReading`.
+- **Read stream** — left half, narrow lines, fast scroll. Shown while the
+  Reading trigger is active.
 - **Write stream** — right half, chunkier blocks, slower scroll. Shown
-  during `VerbWriting`.
+  while the Writing trigger is active.
 
 Indentation and token colours are hash-derived per line, so it looks like
 code without drawing glyphs. `FrameController` supplies the alphas and
@@ -195,11 +202,14 @@ As a count grows toward 48 (the cap), its arc widens from 40° to 170° and
 the dots shrink from 5 px to 2 px radius. The dots are the smoothed
 mood-ring colour.
 
-The dots aren't drawn while the expression is `VerbSleeping` or `Neutral`.
-Since the emotion snap always gives `Neutral`, in practice they show only
-while a verb is active. `FrameController` can fade them out over 280 ms on
-a `Happy → Neutral` change, using counts frozen in `SceneRenderState`, but
-that change doesn't happen today.
+The dots aren't drawn while the Asleep trigger is active, or while the
+expression is the resting emotion's (Neutral in the built-in preset): at
+rest there is no turn to count. Since the emotion snap always gives the
+resting emotion, in practice they show only while a verb is active.
+`FrameController` can fade them out over 280 ms
+(`frameAnim.progress_fade_ms`) when the expression returns to the resting
+emotion's from any other emotion's, using counts frozen in
+`SceneRenderState`, but that change doesn't happen today.
 
 ## TextScene
 
@@ -210,7 +220,7 @@ that change doesn't happen today.
 From the top:
 
 ```
-title       status_line ("Idle" if empty, "Zzz..." while sleeping)
+title       status_line ("Idle" if empty, "Zzz..." while the Asleep trigger is active)
 subtitle    Thinking: seconds so far · Done: turn length · else the tool subtitle
 divider
 body        body_text, wrapped to the circle, 14 px per line
@@ -250,29 +260,58 @@ A left-aligned dump for development:
 
 This is the easiest way to read live behaviour state off the device.
 
-## FACE_CONFIG and the generated headers
+## The face preset and the generated header
 
-- **`FACE_CONFIG.h`** (hand-written) — includes the data and adds the
-  lookup helpers `expressionForNamedEmotion`, `emotionName` and
-  `expressionName`. `isEmotionExpression` is in `FaceEnums.h`.
-- **`FACE_CONFIG_DATA.h`** (generated) — the tables:
-  - `Expression` enum: 22 entries, 13 emotions and 9 verb expressions.
-  - `NamedEmotion` enum (13), `kNamedEmotionToExpression[]`, the name
-    tables, `kExpressionIsEmotion[]`.
-  - `kEmotionPoints[]` (the 13 anchors in (v, a)) and `kPickOrder[]`.
-  - `kBaseTargets[]` — one `FaceParams` row (32 `ParamI16`: face, ring, LED ring and
-    arm) per expression. Emotions carry full presets; verb rows are
-    `FACE_ROW_EMPTY`.
-  - `kVerbTimelines[]` — the verb keyframe timelines.
-  - `kIdleAnim[]` — per-expression blink, gaze and body-bob amplitude (bob
-    position follows the arm; see [`MOTION.md`](MOTION.md)).
-  - `kEmotionSim`, `kFrameAnim`, `kVerbSim` — dynamics and animation
-    constants. `kFrameAnim`'s `thinking_flip_*` fields are unused.
-- **`VerbEnum.generated.h`** (generated) — the `Verb` enum,
-  `kVerbToExpression[]` and the verb slugs.
+Everything the renderers and the behaviour systems know about a particular
+face comes from the active preset, read through `FaceConfig::active()`.
+Three files in `src/face/` hold it:
 
-The generated headers come from the face editor's Save, along with
-`behaviour/EmotionTriangulation.h` from the same `kEmotionPoints`, so the
-two stay in sync. Keeping helpers out of the data files lets them be
-regenerated without touching C++ logic. See
+- **`FacePreset.h`** (hand-written) — what a preset is made of:
+  - `FaceConfig::Preset` and the structs it points at (`IdleAnimRow`,
+    `EmotionPoint`, `VerbTimeline`, `VerbSound`, the three tuning structs,
+    `Rgb`).
+  - The capacities: `kMaxEmotions` 32 and `kMaxVerbs` 24, with 16 keyframes
+    per verb, 32 overrides per keyframe and 48 notes per verb.
+  - The index types `Face::Expression`, `EmotionSystem::NamedEmotion` and
+    `VerbSystem::Verb`. They are opaque: none has a named member except
+    `Verb::None`.
+  - The fixed `VerbSystem::Trigger` enum (see
+    [`VERB_SYSTEM.md`](VERB_SYSTEM.md#triggers-and-verbs)).
+  - `FaceConfig::active()`, `builtin()` and `setActive()`.
+  - The lookups into the active preset: `restingExpression()`,
+    `expressionForNamedEmotion`, `expressionForVerb`, `verbForTrigger`,
+    `triggerForVerb`, `expressionFlags`, `emotionName`, `expressionName`
+    and `Face::isEmotionExpression`.
+- **`FacePreset.cpp`** — gathers the built-in tables into one `Preset`,
+  checks at compile time that they agree in length and fit the capacities,
+  and holds the pointer to the active preset.
+- **`BuiltinPreset.generated.h`** (generated, data only, included only by
+  `FacePreset.cpp`) — the built-in preset's tables, in
+  `namespace FaceConfig::Builtin`. By the `Preset` field each one fills:
+  - `expressionNames`, `expressionFlags`, `baseTargets`, `idleAnim` — one
+    row per expression: 22 in the built-in, 13 emotions and 9 verbs. The
+    flags say whether a row is an emotion's (`kExpressionIsEmotion`) and
+    whether the face breathes on it (`kExpressionBreathes`). A
+    `baseTargets` row is one `FaceParams` (32 `ParamI16`: face, ring, LED
+    ring and arm); emotions carry full rows, verb rows are
+    `FACE_ROW_EMPTY`. An `idleAnim` row is blink, gaze and body-bob
+    amplitude (bob position follows the arm; see [`MOTION.md`](MOTION.md)).
+  - `emotionNames`, `emotionPoints` (the 13 anchors in (v, a)),
+    `pickOrder`, `emotionExpressions` (each emotion's row),
+    `restingEmotion`, and the triangulation, `anchors` and `triangles`.
+  - `verbSlugs`, `verbExpressions` (each verb's row), `verbTimelines` (the
+    keyframe timelines), `verbSounds` (the notes, which only v4 plays) and
+    `triggerVerbs` (the verb each trigger plays).
+  - `emotionSim`, `frameAnim`, `verbSim` — dynamics and animation
+    constants. `frameAnim`'s `thinking_flip_*` fields are unused.
+  - `background`, `foreground` — the face's two colours.
+
+The generated header comes from the face editor's Save, which computes the
+triangulation from the same emotion points, so the two stay in sync.
+Keeping types and helpers out of the data file lets it be regenerated
+without touching C++ logic. See
 [`face-editor/EDITOR_OUTPUT.md`](../../face-editor/EDITOR_OUTPUT.md).
+
+`setActive()` restarts nothing. `VerbSystem`, `EmotionSystem` and the face
+hold indices into the preset that was active when they began, so whoever
+changes the preset starts them again before the next loop.

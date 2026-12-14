@@ -69,11 +69,13 @@ replay is deterministic.
 
 ## Fixtures and golden traces
 
-`fixtures/*.jsonl` are real bridge recordings; `fixtures/*.trace.txt` are
-the traces they produce today. `make test` fails if the firmware now
-behaves differently. If the change was intended, run `make golden` and
-commit the new traces with the firmware change, so the diff shows the
-behaviour change. Recording new fixtures: [`fixtures/README.md`](fixtures/README.md).
+`fixtures/*.jsonl` are real bridge recordings, except `commands.jsonl`,
+which is written by hand and drives the firmware with raw commands;
+`fixtures/*.trace.txt` are the traces they produce today. `make test` fails
+if the firmware now behaves differently. If the change was intended, run
+`make golden` and commit the new traces with the firmware change, so the
+diff shows the behaviour change. Recording new fixtures:
+[`fixtures/README.md`](fixtures/README.md).
 
 ## How it works
 
@@ -84,7 +86,8 @@ hal/          Display_host.cpp, Bridge_host.cpp: host versions of src/hal/Displa
 core/         sultana_core.h / .cpp: the C API (read the header for the contract)
 cli/          sultana-replay, plus a dependency-free PNG writer
 third_party/  ArduinoJson 7.4.3 (single header), TFT_eSPI licence
-fixtures/     recorded logs, golden traces, the scenario script that made them
+fixtures/     logs (recorded, and one written by hand), golden traces, the
+              scenario script that made the recordings
 ```
 
 - **The firmware files compile as they are.** `FIRMWARE_SRCS` in the
@@ -122,5 +125,5 @@ text/debug render modes. More detail in
 Behaviour the replays have surfaced, all real firmware behaviour:
 
 - A turn that starts within 1.5 s of `session.started` plays Waking again,
-  because the current verb is still Sleeping until the first Waking overlay
+  because the current trigger is still Asleep until the first Waking overlay
   finishes (`two-sessions` fixture, t=1535).

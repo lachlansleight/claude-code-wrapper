@@ -8,6 +8,14 @@ identical in `sultana-bot-v3` and `sultana-bot-v4`. If this page and the code
 disagree, the code wins; `cd robot/sultana-bot-v3/host && make test` replays
 recorded sessions through it and diffs the result.
 
+The rules are written in **triggers**. The firmware names situations
+(Thinking, Reading, Asleep, …) and the active preset says which verb each
+one plays, if any; see
+[`VERB_SYSTEM.md`](VERB_SYSTEM.md#triggers-and-verbs). In the built-in
+preset every trigger plays the verb of the same name (Asleep plays
+`sleeping`, Attention plays `attracting_attention`), which is what the
+traces show.
+
 ## Message path
 
 1. `BridgeClient` parses each text frame into a `JsonDocument`, in
@@ -53,17 +61,17 @@ The robot shows one session at a time and keeps no per-session state.
 
 These apply only to events that pass the latch.
 
-| `event.kind` | Verb | Emotion |
+| `event.kind` | Trigger | Emotion |
 |---|---|---|
 | `session.started` | `fireOverlay(Waking, 1500, None)` | `setValence(+0.6)`, `setArousal(+0.6)`: absolute values, not an impulse |
-| `session.ended` | `setVerb(Sleeping)` | — |
-| `turn.started` | If the current verb is Sleeping: `fireOverlay(Waking, 1500, Thinking)`. Otherwise `setVerb(Thinking)`. | — |
+| `session.ended` | `setTrigger(Asleep)` | — |
+| `turn.started` | If the current trigger is Asleep: `fireOverlay(Waking, 1500, Thinking)`. Otherwise `setTrigger(Thinking)`. | — |
 | `activity.started` | `shell.exec` → Executing. `file.write`, `file.delete`, `notebook.edit` → Writing. Everything else → Reading, including `shell.background`. | — |
 | `activity.finished`, `activity.failed` | `armLinger(1000)` | — |
 | `turn.ended`, `cause` `completed` or absent | `fireOverlay(Celebrating, 3000, None)` | `impulse(+0.7, +0.9)` |
 | `turn.ended`, `cause` `error` | `clearVerb()` | `impulse(−0.3, 0)` |
 | `turn.ended`, `cause` `aborted` | `clearVerb()` | — |
-| `notification` whose text starts with `Claude needs` (case-sensitive) | `fireOverlay(AttractingAttention, 1500)`: afterwards it returns to the verb that was current when it fired | — |
+| `notification` whose text starts with `Claude needs` (case-sensitive) | `fireOverlay(Attention, 1500)`: afterwards it returns to what was current when it fired | — |
 | anything else (`message.*`, `thinking`, `permission.*`, `todo.updated`, `subagent.*`, …) | — | — |
 
 Every event that passes the latch also updates `AgentState`, which the
@@ -75,7 +83,7 @@ for behaviour:
 - `activity.finished` and `activity.failed` add one to the read or write
   counter, using `AgentEvents::classifyActivity`. A `shell.exec` whose
   command looks like it writes (`>`, `tee`, `rm`, `mkdir`, package
-  installs, …) counts as a write here, though its verb is always Executing.
+  installs, …) counts as a write here, though its trigger is always Executing.
 - `permission.requested` sets `pending_permission` to the request id;
   `permission.resolved` with the same id clears it. `turn.ended` and
   `session.ended` clear it too.
@@ -88,47 +96,59 @@ an emotion driver to match:
 | Driver (id) | Held while | Valence target |
 |---|---|---|
 | PendingPermission (1) | `AgentState.pending_permission` is non-empty | −0.6 |
-| Straining (2) | the current verb is Straining and has been for ≥ 30 s | −0.4 |
+| Straining (2) | the current trigger is Straining and has been for ≥ 30 s | −0.4 |
 
 Valence moves toward the strongest held target with τ = 90 s, so a
 10 s permission wait moves it only about a tenth of the way.
 
 ## Verb rules
 
-`VerbSystem::begin()` starts in **Sleeping**.
+`VerbSystem::begin()` starts in the **Asleep** trigger.
 
-- **`setVerb(v)`** cancels any overlay at once, sets the current verb,
-  restarts its time and clears the linger. Setting the verb it already has
-  still restarts its time, which restarts the timeline phase and the strain
-  timer. `setVerb(None)` is `clearVerb()`. Every verb goes through the same
-  path: `setVerb(Waking)` makes Waking the current verb, not an overlay.
-- **`fireOverlay(v, ms[, post])`** plays `v` for `ms`, at least 501 ms
-  (the 500 ms cross-fade plus one). The verb after it is `post`, or, in the
-  two-argument form, the verb current when it fired. A new overlay replaces
-  one in flight. Firing an overlay doesn't clear the linger.
+What is playing is a trigger and the verb the preset gives it. A trigger
+with no verb is still a state: asleep with nothing to show is still asleep.
+
+- **`setTrigger(t)`** cancels any overlay at once, makes `t` current with
+  its verb, restarts its time and clears the linger. Setting the trigger it
+  already has still restarts its time, which restarts the timeline phase
+  and the strain timer. `setTrigger(None)` is `clearVerb()`. Every trigger
+  goes through the same path: `setTrigger(Waking)` makes Waking current,
+  not an overlay.
+- **`setVerb(v)`** does the same for a verb started by name (the bridge's
+  `startVerb`). Its trigger is the first one that plays `v` in the active
+  preset, or None if no trigger does. `setVerb(None)` is `clearVerb()`.
+- **`fireOverlay(t, ms[, after])`** plays `t`'s verb for `ms`, at least
+  501 ms (the 500 ms cross-fade plus one). What follows it is `after`, or,
+  in the two-argument form, whatever was current when it fired. A new
+  overlay replaces one in flight. Firing an overlay doesn't clear the
+  linger. If the preset gives `t` no verb there is nothing to play: with an
+  `after`, that becomes current at once, as `setTrigger(after)` would make
+  it; without one, nothing changes. Two more forms take verbs, for the
+  bridge's `setOverlay`.
 - **`effective()`** is the overlay verb until 500 ms before the overlay
-  ends, then the post verb, so the cross-fade happens inside the overlay's
-  duration.
+  ends, then the verb that follows, so the cross-fade happens inside the
+  overlay's duration. **`effectiveTrigger()`** is the trigger behind it.
 - **`timeInEffectiveMs()`**, the verb timeline's playhead, counts from the
   overlay's start while one is active (including its blend-out), then from
   when the overlay ended.
 - **`tick()`**, in order:
-  1. If the overlay has run out, apply the post verb, restart its time,
-     clear the linger, and return for this loop.
-  2. If the linger has run out and the current verb isn't None or Sleeping,
-     it becomes Thinking and its time restarts, even if it was already
-     Thinking and even while an overlay is playing.
-  3. If the current verb has been Executing for ≥ 5 s
-     (`kVerbSim.strain_delay_ms`), it becomes Straining. A linger doesn't
+  1. If the overlay has run out, make what follows it current, restart its
+     time, clear the linger, and return for this loop.
+  2. If the linger has run out, and something is playing that isn't the
+     Asleep trigger, the Thinking trigger becomes current and its time
+     restarts, even if it was already Thinking and even while an overlay
+     is playing.
+  3. If the current trigger has been Executing for ≥ 5 s (the preset's
+     `verbSim.strain_delay_ms`), it becomes Straining. A linger doesn't
      stop this.
 
 Nothing is protected or queued: a `turn.started` during Celebrating cuts it
 off at once, and the face still fades over 500 ms through the timeline
-cross-fade. There is no idle timeout into Sleeping; only boot and
+cross-fade. There is no idle timeout into Asleep; only boot and
 `session.ended` lead there. After a completed turn the face plays
 Celebrating, then shows no verb indefinitely. If no bridge is found at
-boot, `EventRouter::startIdle()` clears the boot Sleeping so the robot sits
-awake in idle.
+boot, `EventRouter::startIdle()` clears the boot Asleep trigger so the
+robot sits awake in idle.
 
 ## Emotion rules
 
@@ -143,9 +163,10 @@ awake in idle.
   |target|), or toward 0 with none, with τ = 90 s. Completed turns
   (+0.7 each) therefore build up toward +1.
 - **Snap.** The nearest-anchor snap has hysteresis (0.05, held 100 ms), but
-  `dist_sq_tie_eps` is −7, so `emotionForPoint` always returns Neutral.
-  With no verb, the effective expression is therefore always Neutral; the
-  face's look comes from the continuous blend at the raw point (see
+  `dist_sq_tie_eps` is −7, so `emotionForPoint` always returns the preset's
+  resting emotion (Neutral in the built-in). With no verb, the effective
+  expression is therefore always the resting emotion's; the face's look
+  comes from the continuous blend at the raw point (see
   [`EMOTION_SYSTEM.md`](EMOTION_SYSTEM.md)).
 
 ## Disconnect
@@ -155,7 +176,7 @@ When the WebSocket drops, `EventRouter::onBridgeConnection(false)`:
 - calls `AgentEvents::notifyConnection(false)`, which clears the latch,
   `pending_permission`, the current tool and the text-mode strings (the
   per-turn counters are kept);
-- clears the verb and any overlay, unless the current verb is Sleeping.
+- clears the verb and any overlay, unless the current trigger is Asleep.
 
 The emotion point is left alone. Both held drivers release on the next
 tick, because their conditions no longer hold. The client retries the
@@ -170,7 +191,7 @@ no longer applies.
 | Constant | Value | Where |
 |---|---|---|
 | `kVerbLingerMs` | 1000 | `EventRouter.cpp` |
-| `kOverlayMs` (Waking, AttractingAttention, `setOverlay` default) | 1500 | `EventRouter.cpp` |
+| `kOverlayMs` (Waking, Attention, `setOverlay` default) | 1500 | `EventRouter.cpp` |
 | Celebrating duration | 3000 | inline in `EventRouter.cpp` |
 | `kStrainStressDelayMs` | 30000 | `EventRouter.cpp` |
 | `kBlockedV` / `kStrainV` | −0.6 / −0.4 | `EventRouter.cpp` |
@@ -178,11 +199,13 @@ no longer applies.
 | `kSessionPollMs` | 5000 | `EventRouter.cpp` |
 | Session start / completed turn | +0.6 / +0.6 (set), +0.7 / +0.9 (impulse) | inline in `EventRouter.cpp` |
 | `kVerbTransitionDurMs` | 500 | `face/VerbTimeline.h` |
-| `kVerbSim.strain_delay_ms` | 5000 | `FACE_CONFIG_DATA.h` (`default_overlay_duration_ms` is unused) |
-| `kEmotionSim` | `tau_ms_activation` 6000, `tau_ms_valence` 90000, `tau_ms_raw_follow` 50, `snap_hysteresis_dist` 0.05, `snap_hysteresis_hold_ms` 100, `dist_sq_tie_eps` −7, `baseline_activation` 0.5 | `FACE_CONFIG_DATA.h` |
+| `verbSim.strain_delay_ms` | 5000 | the preset (`default_overlay_duration_ms` is unused) |
+| `emotionSim` | `tau_ms_activation` 6000, `tau_ms_valence` 90000, `tau_ms_raw_follow` 50, `snap_hysteresis_dist` 0.05, `snap_hysteresis_hold_ms` 100, `dist_sq_tie_eps` −7, `baseline_activation` 0.5 | the preset |
 | Text-mode tool linger | 1000 | `AgentEvents.cpp` |
 | WebSocket heartbeat / reconnect | 15 s ping, 3 s timeout, 2 misses; 2 s retry | `bridge/BridgeClient.cpp` |
 
-`FACE_CONFIG_DATA.h` is regenerated by the face editor's Save, so a hand
-edit to `kEmotionSim` or `kVerbSim` there is lost on the next Save; see
+The two preset rows give the built-in preset's values, from
+`face/BuiltinPreset.generated.h`. That file is regenerated by the face
+editor's Save, so a hand edit to `kEmotionSim` or `kVerbSim` there is lost
+on the next Save; see
 [`face-editor/EDITOR_OUTPUT.md`](../../face-editor/EDITOR_OUTPUT.md).

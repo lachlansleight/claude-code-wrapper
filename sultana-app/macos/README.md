@@ -221,7 +221,7 @@ network needs only WiFi and a code; the section has those steps too.
 - **Built in ▸ Open Dashboard** (also in the Sultana menu): opens the
   bridge's own web page in your browser, with its events as they happen and
   the settings of robots connected to this Mac (display mode, arm movement,
-  colours).
+  sound).
 
 ### Bridge ▸ Sultana cloud
 

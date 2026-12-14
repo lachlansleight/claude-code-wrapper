@@ -22,7 +22,8 @@ Needs a C++17 compiler (clang or gcc) and `make`.
 cd robot/sultana-bot-v4/host
 make          # build/libSultanaCore.a and build/sultana-replay
 make test     # replay every fixture, diff against its golden trace,
-              # then run the stepper simulation and the sound test
+              # then run the stepper simulation, the sound test and
+              # the preset test
 ```
 
 On Windows, use a mingw-w64 gcc and its `make` (WinLibs:
@@ -76,11 +77,13 @@ replay is deterministic.
 
 ## Fixtures and golden traces
 
-`fixtures/*.jsonl` are real bridge recordings; `fixtures/*.trace.txt` are
-the traces they produce today. `make test` fails if the firmware now
-behaves differently. If the change was intended, run `make golden` and
-commit the new traces with the firmware change, so the diff shows the
-behaviour change. Recording new fixtures: [`fixtures/README.md`](fixtures/README.md).
+`fixtures/*.jsonl` are real bridge recordings, except `commands.jsonl`,
+which is written by hand and drives the firmware with raw commands;
+`fixtures/*.trace.txt` are the traces they produce today. `make test` fails
+if the firmware now behaves differently. If the change was intended, run
+`make golden` and commit the new traces with the firmware change, so the
+diff shows the behaviour change. Recording new fixtures:
+[`fixtures/README.md`](fixtures/README.md).
 
 ## How it works
 
@@ -90,10 +93,13 @@ hal/          Display_host.cpp, LedRing_host.cpp, Stepper_host.cpp, Bridge_host.
               host versions of the matching src/hal/ headers and of
               src/bridge/BridgeClient.h
 stepper-sim/  the real src/hal/Stepper.cpp run against a simulated clock
+sound-test/   the synth and the verb sound player, checked against the host build
+preset-test/  the firmware run on a face preset other than the built-in
 core/         sultana_core.h / .cpp: the C API (read the header for the contract)
 cli/          sultana-replay, plus a dependency-free PNG writer
 third_party/  ArduinoJson 7.4.3 (single header), TFT_eSPI licence
-fixtures/     recorded logs, golden traces, the scenario script that made them
+fixtures/     logs (recorded, and one written by hand), golden traces, the
+              scenario script that made the recordings
 ```
 
 - **The firmware files compile as they are.** `FIRMWARE_SRCS` in the
@@ -142,6 +148,37 @@ replay CLI and the traces are unaffected by them.
 stays in range, starts and ends without a click, frees its voice), the
 player by counting what it asks the speaker for as a timeline is stepped.
 
+## The preset test
+
+The fixtures only ever run the built-in face preset, where each trigger
+plays a verb of its own. `preset-test/` checks that the firmware goes by
+the active preset and by triggers, not by what the built-in happens to
+contain. `make test` runs it last. It has three parts:
+
+- **The built-in is well formed.** Every count is within capacity, and
+  every index a table holds (an emotion's row, a trigger's verb, a
+  timeline's verb, a keyframe's field, an anchor's emotion, a triangle's
+  corners) points inside the table it indexes.
+- **A variant is obeyed.** A copy of the built-in is made active with
+  `FaceConfig::setActive()`: triggers moved to other verbs, three of them
+  (Asleep, Waking, Celebrating) playing nothing, other background and
+  foreground colours, another resting emotion and a shorter strain delay.
+  Events and direct calls then check that:
+  - the robot starts asleep with no verb, on the preset's resting
+    expression, and the frame is drawn on the preset's background;
+  - a turn that starts while asleep reaches Thinking although Waking plays
+    nothing;
+  - a reading tool sets the Reading trigger and plays the verb the preset
+    gives it, the verb lingers after its tool, and Executing becomes
+    Straining after the preset's delay;
+  - an overlay with a verb plays and gives back what was there, and one
+    with nothing to play only does what was to follow it;
+  - a verb started by name counts as the first trigger that plays it;
+  - `setActive(nullptr)` restores the built-in.
+- **Breathing follows the preset.** `Face::faceBreathes()` is true for an
+  emotion flagged as breathing, false for one flagged as holding still,
+  false while asleep, and false for a verb with a timeline.
+
 ## What matches the robot
 
 Identical: every rule in the event-to-verb and emotion logic, frame cadence,
@@ -154,5 +191,5 @@ text/debug render modes. More detail in
 Behaviour the replays have surfaced, all real firmware behaviour:
 
 - A turn that starts within 1.5 s of `session.started` plays Waking again,
-  because the current verb is still Sleeping until the first Waking overlay
+  because the current trigger is still Asleep until the first Waking overlay
   finishes (`two-sessions` fixture, t=1535).

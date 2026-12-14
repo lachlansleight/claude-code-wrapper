@@ -1,7 +1,8 @@
 # Fixtures
 
 Each `NAME.jsonl` is a real recording of the WebSocket frames a bridge sent
-while `scenarios.mjs NAME` posted a scripted Claude Code hook sequence to it.
+while `scenarios.mjs NAME` posted a scripted Claude Code hook sequence to it,
+except `commands.jsonl`, which is written by hand.
 `NAME.trace.txt` is the golden `sultana-replay --trace --seed 1` output.
 
 | Fixture | Covers |
@@ -11,6 +12,7 @@ while `scenarios.mjs NAME` posted a scripted Claude Code hook sequence to it.
 | `error-turn` | A failing tool (`PostToolUseFailure` → `activity.failed`) and a turn that dies on an API error (`StopFailure` → `turn.ended` with cause `error`): no Celebrating, a dip in mood |
 | `permission` | Claude permission prompts (`PermissionRequest` → `permission.requested`): pending set, Claude's 6 s notification fires AttractingAttention, approval clears it, an unanswered prompt clears when the turn ends |
 | `disconnect` | The bridge going away mid-command: the face drops back to idle instead of staying in Straining |
+| `commands` | Written by hand, not recorded: raw commands with no agent. Every verb of the built-in preset started by name (`startVerb`; Straining is reached through Executing), overlays that return to what was there and overlays followed by a named verb (`setOverlay`), `stopVerb`, `clearVerb`, a verb name that doesn't exist, the mood set, nudged and held (`setValence`, `setArousal`, `modifyValence`, `modifyArousal`, a held valence target) and `config_change` frames for the three display modes (the host build draws the face whichever is set) |
 
 ## Recording
 
@@ -36,6 +38,11 @@ cd "$REPO/robot/sultana-bot-v3/host" && make golden
 
 Recording from a real Claude Code session works the same way: point
 `record-ws.mjs` at your normal bridge and use Claude Code as usual.
+
+`commands.jsonl` has no scenario: edit it by hand, one
+`{"t": <ms>, "frame": {...}}` per line, then run `make golden`. It names
+the built-in preset's verbs, so it needs changing if they are renamed. Both
+robots have the same file.
 
 A recording made against a changed bridge (a new adapter mapping, say) is a
 new fixture, not a replacement: keep the old one so the firmware is still

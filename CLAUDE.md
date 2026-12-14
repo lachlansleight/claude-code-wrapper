@@ -236,12 +236,17 @@ all adapter memory) and infers the resolution
 - `robot/*/src/config.h` is tracked and holds real WiFi and bridge
   credentials (a known issue). Never print or quote its values.
 - The face editor (`face-editor/`, `npm run dev` on port 3999; `.claude/launch.json`
-  has it) owns the generated face headers: Save, or `npm run emit-config`,
-  writes `FACE_CONFIG_DATA.h`, `EmotionTriangulation.h` and
-  `VerbEnum.generated.h` into every robot in `FIRMWARE_TARGETS`
-  (`face-config-codegen/paths.ts`). Don't hand-edit them. Its `/control` page
-  drives the robot through the bridge; point it at a test bridge, not the
-  live one on 8787, when trying things.
+  has it) owns the built-in face preset: Save, or `npm run emit-config`,
+  writes `src/face/BuiltinPreset.generated.h` into every robot in
+  `FIRMWARE_TARGETS` (`face-config-codegen/paths.ts`). Don't hand-edit it.
+  It is data only; the types are the firmware's (`src/face/FacePreset.h`).
+  Its `/control` page drives the robot through the bridge; point it at a
+  test bridge, not the live one on 8787, when trying things.
+- Face data is on its way out of the firmware and into presets stored with
+  an account: [`docs/face-presets/PLAN.md`](docs/face-presets/PLAN.md) is
+  the plan and says which steps are done. Adding a drawing parameter touches
+  many places: [`docs/firmware/ADDING_A_FACE_PARAMETER.md`](docs/firmware/ADDING_A_FACE_PARAMETER.md)
+  lists them.
 - When editing firmware, **test on-device**. Type-checking / Arduino
   compile aren't enough for servo or display work. If no hardware is
   available, say so explicitly.
@@ -255,8 +260,12 @@ all adapter memory) and infers the resolution
 - Firmware behaviour has a regression test: `cd robot/sultana-bot-v4/host && make test`
   (and the same in `robot/sultana-bot-v3/host`) replays recorded bridge
   sessions through the unmodified firmware and diffs golden traces; v4's also
-  runs a stepper simulation. Run it after behaviour changes; if a change is
-  intended, `make golden` and commit the new traces with it. A new firmware
+  runs a stepper simulation, a sound test and a preset test (a preset other
+  than the built-in, to check nothing depends on what the built-in holds).
+  Run it after behaviour changes; if a change is intended, `make golden` and
+  commit the new traces with it. The traces record verbs, expressions and
+  mood, not pixels: for a change that must not alter what is drawn, compare
+  `sultana-replay --frame-hash` before and after. A new firmware
   `.cpp` must be added to `FIRMWARE_SRCS` in each robot's `host/Makefile`, and
   for v4 also to the SultanaCore target in `sultana-app/macos/` (the Windows
   app reads the Makefile's lists, so it needs nothing). v4's hardware
@@ -287,16 +296,25 @@ v3 detail is given and `robot/sultana-bot-v4/README.md` has v4's):
   into `VerbSystem` and `EmotionSystem` writes; each loop
   `SceneContextFill::fill` snapshots that state into a `SceneContext`
   that the face reads.
+- **Nothing in the code names an emotion or a verb.** They are indices into
+  the active preset (`FaceConfig::active()`, `face/FacePreset.h`), which is
+  the built-in one for now. The code names **triggers** instead
+  (`VerbSystem::Trigger`: Thinking, Reading, Writing, Executing, Straining,
+  Asleep, Waking, Attention, Celebrating), and the preset says which verb
+  each plays; one may play none. What depends on the situation (the sleep
+  display, the read and write streams, Executing becoming Straining) goes
+  by the trigger. Background and foreground colours are the preset's too.
 - **One session at a time.** `AgentEvents`' latch follows the session of
   the most recent `turn.started` / `session.started` and drops the rest.
 - **Pending permission is polled.** `EventRouter::tick` holds a −0.6
   valence driver while `AgentState.pending_permission` is set. Valence
   moves with τ = 90 s, so the effect is slow.
-- **Verbs.** Overlays (Waking and AttractingAttention 1.5 s, Celebrating
-  3 s) cross-fade out over their last 500 ms. Nothing is protected or
-  queued: `setVerb` cuts an overlay. Tools linger 1 s past
+- **Verbs.** Overlays (Waking and Attention 1.5 s, Celebrating 3 s)
+  cross-fade out over their last 500 ms. Nothing is protected or queued:
+  `setTrigger` and `setVerb` cut an overlay. Tools linger 1 s past
   `activity.finished` / `activity.failed`, then Thinking; Executing turns
-  into Straining after 5 s. Setting the current verb again restarts it.
+  into Straining after 5 s. Setting the current trigger again restarts it.
+  An overlay whose trigger plays no verb goes straight to what follows it.
 - **Turn ends by cause.** `completed` (or none) → Celebrating + happy
   impulse; `error` → idle with a valence dip; `aborted` → idle.
 - **Disconnects** clear the latch, pending permission and the verb

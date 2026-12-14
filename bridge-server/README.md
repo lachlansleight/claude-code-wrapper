@@ -362,7 +362,6 @@ robot does with each is in [`docs/bridge/CONTROL.md`](../docs/bridge/CONTROL.md)
 | `/api/raw/config/display-mode` | `{ display_mode: "face" \| "text" \| "debug" }` | `{ type: "config_change", display_mode }` |
 | `/api/raw/config/motors-disabled` | `{ motors_disabled: boolean }` | `{ type: "config_change", motors_disabled }` |
 | `/api/raw/config/sound` | `{ sound_volume?: 0…100, sound_muted?: boolean }` (at least one) | `{ type: "config_change", sound_volume?, sound_muted? }` |
-| `/api/raw/config/set-color` | `{ color, r, g, b }` (`color` a palette index) | `{ type: "setColor", color, r, g, b }` |
 | `/api/raw/servo/hold` | `{ angle, duration_ms? }` (−90…90; default 1000, ≤ 60 000) | `{ type: "set_servo_position", angle, duration_ms }` |
 
 A bad body gets `400` with an error code naming what's missing (for example
@@ -422,7 +421,7 @@ All frames are JSON objects with a `type`:
 | `inbound_message` | `{ content, chat_id, client_id, meta? }`, from `POST /api/messages` or `send_message`. |
 | `pong` | Reply to `ping`. |
 | `error` | `{ message }`: `invalid_json`, `missing_type`, `unknown_type:<type>`, or the request's own error (`invalid_servo_position`, …). |
-| `config_change`, `setColor`, `set_servo_position` | Relayed from a client (with `by` and `ts` added), or sent by `/api/raw/*`. |
+| `config_change`, `set_servo_position` | Relayed from a client (with `by` and `ts` added), or sent by `/api/raw/*`. |
 | `startVerb`, `clearVerb`, `setOverlay`, `emotion.command` | From `/api/raw/*`. |
 | anything | From `/api/raw/broadcast`. |
 
@@ -455,7 +454,6 @@ These are the only types the bridge accepts; anything else gets
 { type: "emit_raw_hook", agent?, hook_type, session_id?, ts?, payload? }  // relays
 { type: "config_change", display_mode?: "face"|"text"|"debug", motors_disabled?: boolean,
   sound_volume?: 0..100, sound_muted?: boolean }
-{ type: "setColor", key, r, g, b }                        // or color: { r, g, b }
 { type: "set_servo_position", angle, duration_ms? }       // degrees, fractional; default 5000 ms
 { type: "permission_verdict", request_id, behavior: "allow"|"deny" }   // see known bugs
 ```
@@ -465,7 +463,7 @@ These are the only types the bridge accepts; anything else gets
   `active_sessions`.
 - `device.state` is kept on the connection and shown by `GET /api/clients`
   and the dashboard. The robot sends `{ name, kind: "robot", model, fw, bus,
-  display_mode, motors_disabled, colors }`, and with a speaker
+  display_mode, motors_disabled }`, and with a speaker
   `sound_volume` and `sound_muted`.
 - A client following no bus may only send `ping`, `subscribe` and
   `device.state`; anything else gets `error` `no_bus`.
@@ -475,9 +473,6 @@ These are the only types the bridge accepts; anything else gets
   the bridge's clock is kept.
 - `config_change` takes any of its fields, and is relayed as given (the
   volume rounded to a whole number).
-- `setColor` needs a palette name in `key` (or `name`), such as
-  `background` or `foreground`. To set a colour by index, use
-  `POST /api/raw/config/set-color`.
 - Verb and emotion commands (`startVerb`, `clearVerb`, `setOverlay`,
   `emotion.command`) are rejected as `unknown_type`; send them with
   `POST /api/raw/*`.
@@ -568,10 +563,11 @@ settings and obeys the dashboard, printing what it receives.
 A static web app (`dashboard/`, React) that the bridge serves at `/`.
 
 - **Local bridge:** the one bus's live events, what is connected, and each
-  connected robot's settings (display mode, arm movement, an arm test, face
-  colours). It needs the bridge token: the Sultana app's Open Dashboard hands
-  it over in the address's fragment (`/#token=…`), which the page removes from
-  the address at once; or paste it.
+  connected robot's settings (display mode, arm movement, an arm test, and
+  the volume of a robot with a speaker). It needs the bridge token: the
+  Sultana app's Open Dashboard hands it over in the address's fragment
+  (`/#token=…`), which the page removes from the address at once; or paste
+  it.
 - **Hosted bridge:** sign in, then buses (create, rename, delete, live feed),
   devices (add a robot or Mac by code, make a key for a machine or tool,
   rename, remove), and each robot's settings and which bus it follows.
@@ -579,6 +575,9 @@ A static web app (`dashboard/`, React) that the bridge serves at `/`.
 Robot settings are sent to that one robot (`POST /api/clients/:id/send`) and
 stored on the robot. The page shows what the robot last reported in
 `device.state`; firmware that doesn't report shows what was last set there.
+The face's colours are not a robot setting: they are part of the face preset
+compiled into the firmware (see
+[`face-editor/EDITOR_OUTPUT.md`](../face-editor/EDITOR_OUTPUT.md)).
 
 ## Hosted mode
 

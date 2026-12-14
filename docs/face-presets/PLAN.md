@@ -1,8 +1,8 @@
 # Face presets: face data in the database, fetched by devices, edited on the bridge site
 
-> **Status (2026-12-14): agreed; step 1 under way.** This is the plan. It
-> becomes an archive entry once built; until then nothing here describes the
-> code. [§6](#6-build-order) says where each step stands.
+> **Status (2026-12-14): agreed; steps 1 and 2 built.** This is the plan. It
+> becomes an archive entry once built; until then it is not a description of
+> the code. [§6](#6-build-order) says where each step stands.
 
 ## 1. What this is for
 
@@ -429,15 +429,54 @@ yet.
 
 Where each step stands:
 
-- **Step 1** (2026-12-14): written, and built with `PSRAM=opi` (1.32 MB)
-  and with PSRAM off. `Display::begin()` places the framebuffer in internal
-  RAM and checks it; v3's `BridgeClient.cpp` is now v4's file. Flashed to
-  the robot the same day: its log shows 8192 KB of PSRAM, the framebuffer in
-  internal RAM with 188 KB of internal RAM left, a TLS connection to the
-  hosted bridge and a session latched, with no errors. Still to confirm by
-  eye: that the face draws as before and reacts to a turn. The arm was not
-  checked, because the build has `DISABLE_MOTORS` set.
-- Steps 2 to 9: not started.
+- **Step 1** (2026-12-14): done. v3 builds with `PSRAM=opi`;
+  `Display::begin()` places the framebuffer in internal RAM and checks it;
+  v3's `BridgeClient.cpp` is v4's file. On the robot: 8192 KB of PSRAM, the
+  framebuffer in internal RAM, a turn followed through the hosted bridge.
+  The arm was not checked, because the build has `DISABLE_MOTORS` set.
+- **Step 2** (2026-12-14): written and checked on the host, and flashed to
+  v3. What it did:
+  - `face/FacePreset.h` holds the preset's types, the capacities and the
+    triggers; `FaceConfig::active()` is what everything reads. The editor
+    writes one file per robot, `face/BuiltinPreset.generated.h`, data only.
+    `FACE_CONFIG_DATA.h`, `VerbEnum.generated.h`, `EmotionTriangulation.h`,
+    `FACE_CONFIG.h` and `FaceEnums.h` are gone.
+  - `VerbSystem` tracks the trigger as well as the verb, and `EventRouter`
+    sets triggers. The renderer's special cases go by trigger or by flag
+    (§4.2). `FaceConfig::setActive()` exists for step 3 to use.
+  - Colours are the preset's. The palette in `Settings`, `setColor` in the
+    firmware and the bridge, `/api/raw/config/set-color`, the dashboard's
+    pickers and `colors` in `device.state` are removed.
+  - The editor's schema is 7 (`triggers`, `emotionBreathes`,
+    `restingEmotion`, `colours`), with no UI for the new fields yet.
+  - Checked: both robots' replay traces are unchanged, and so is every
+    frame they draw (the frame hash of each fixture, run on for 200 s,
+    before and after). A new `commands` fixture drives verbs, overlays, the
+    mood and the display modes by name. v4's `make test` gained a preset
+    test, which makes a preset other than the built-in active. Both
+    firmwares and the Mac app build; the bridge's tests pass. v3's log on
+    the new build is clean.
+  - Not checked: the Windows app was not built (there is no Windows
+    machine here; its core build reads the host Makefile's lists, which
+    have the new file). The face on the v3 robot still wants looking at.
+  - Left for later steps: the editor's `liveBehaviour.ts` and its home
+    page still name the built-in's verbs (step 8 moves them to triggers).
+    `Face::kVerbTransitionDurMs` (the 500 ms verb cross-fade) is still a
+    constant in the firmware, though the editor's config carries a value
+    for it; step 3 decides whether the blob does.
+  - One finding: the built-in's `dist_sq_tie_eps` is -7, which turns
+    emotion snapping off (the snapped emotion is always the resting one).
+    So the face with no verb is always the resting emotion's row, blended
+    by mood, and the rules that depend on which emotion is showing never
+    fire with the built-in. The breathing rule is checked by the preset
+    test (`Face::faceBreathes`). The dots fading on a return to rest is
+    checked by nothing: no fixture or test reaches it.
+  - Another, for step 6: calling `sultana_core_init` a second time in one
+    process does not draw the same frames as the first. The arm keeps its
+    position across a restart, and the face's bob follows the arm. That is
+    what a desktop app restarting its engine on a new preset wants, but a
+    test cannot assume a restart is a clean slate.
+- Steps 3 to 9: not started.
 
 ## 7. Open decisions
 

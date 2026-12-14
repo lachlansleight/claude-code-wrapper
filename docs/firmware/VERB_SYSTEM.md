@@ -1,8 +1,10 @@
 # Verb system and verb timelines
 
 While the emotion system answers "how does the robot feel?", the **verb
-system** answers "what is the robot doing?". Verbs are discrete, named
-states like `Reading` or `Executing`. They are layered with emotions in
+system** answers "what is the robot doing?". It tracks a pair: the
+**trigger** that is active, one of a fixed list of situations such as
+Reading or Executing, and the **verb** the active preset plays for it, a
+named face animation such as `reading`. They are layered with emotions in
 two ways:
 
 - The **expression** displayed on the face is verb-derived if a verb is
@@ -15,116 +17,170 @@ two ways:
 Source files:
 
 - `src/behaviour/VerbSystem.{h,cpp}` — the state machine.
-- `src/face/VerbEnum.generated.h` — the `Verb` enum, the verb →
-  expression map and the verb slugs.
+- `src/face/FacePreset.h` — the `Trigger` and `Verb` types, and the lookups
+  between triggers, verbs and expressions in the active preset.
 - `src/face/VerbTimeline.{h,cpp}` — sample keyframed verb timelines for
   the active verb.
-- Verb timeline data lives in `src/face/FACE_CONFIG_DATA.h`.
+- The verbs themselves (slugs, timelines, which verb each trigger plays)
+  are the active preset's. The built-in preset's are in
+  `src/face/BuiltinPreset.generated.h`.
 
-The exact rules (which events set which verb, overlay timing, linger and
+The exact rules (which events set which trigger, overlay timing, linger and
 strain) are in [`EVENT_RULES.md`](EVENT_RULES.md#verb-rules).
 
-## Verb enum
+## Triggers and verbs
 
-`VerbEnum.generated.h` is written by the face editor's Save, system verbs
-first, then any verbs added in the editor's Verbs tab:
+The triggers are the situations the firmware plays a verb for. The list is
+fixed, in `FacePreset.h`:
 
 ```cpp
-enum class Verb : uint8_t {
+enum class Trigger : uint8_t {
   None = 0,
-  Thinking,
-  Reading,
-  Writing,
-  Executing,
-  Straining,
-  Sleeping,
-  Waking,
-  AttractingAttention,
-  Celebrating,
+  Thinking,     // A turn started, or a tool finished a moment ago.
+  Reading,      // A tool that reads is running.
+  Writing,      // A tool that writes is running.
+  Executing,    // A shell command is running.
+  Straining,    // A shell command has been running for a while.
+  Asleep,       // On start-up, and after a session ends.
+  Waking,       // A session started, or a turn started while asleep.
+  Attention,    // The agent says it needs the person.
+  Celebrating,  // A turn completed.
   Count
 };
+
+enum class Verb : uint8_t { None = 0 };   // an index into the active preset's verbs
 ```
 
-`None` means no verb: the face shows the emotion-derived expression.
-`Sleeping` is the boot state and follows `session.ended`; there is no
-idle timeout into it. `Thinking` is the "alive, between tools" state during
-a turn. `Waking`, `AttractingAttention` and `Celebrating` are what
-`EventRouter` plays as overlays with `fireOverlay()`. Nothing makes a verb
-an overlay except how it's started: `setVerb(Waking)` simply makes Waking
-the current verb. Face geometry for every verb lives in `kVerbTimelines`
-keyframes, not `kBaseTargets`.
+A `Verb` is one of the active preset's verbs, by index. Verb 0 is `None`;
+the rest have no names in code. The preset's `triggerVerbs` table says
+which verb each trigger plays, and a trigger may play none.
 
-Each verb maps 1:1 to a `Verb*` expression through `kVerbToExpression`
-(`VerbThinking`, `VerbCelebrating`, …); `None` maps to `Neutral`, though
-`SceneContextFill` uses the emotion's expression when no verb is active.
-The `Verb` enum is the behavioural layer; `Expression` is the rendering
-layer. The slugs (`thinking`, `attracting_attention`, …) are what raw
-commands use; `parseVerb` matches them case-insensitively.
+The built-in preset has nine verbs, and each trigger plays the verb it is
+named after:
+
+| Trigger | Verb (slug) |
+|---|---|
+| Thinking | `thinking` |
+| Reading | `reading` |
+| Writing | `writing` |
+| Executing | `executing` |
+| Straining | `straining` |
+| Asleep | `sleeping` |
+| Waking | `waking` |
+| Attention | `attracting_attention` |
+| Celebrating | `celebrating` |
+
+`EventRouter` sets triggers and never names a verb. Code that depends on
+the situation asks for the trigger (`currentTrigger()`,
+`effectiveTrigger()`): is the robot asleep, is it reading. Code that draws
+asks for the verb (`effective()`).
+
+A verb can also be started by name, by the bridge's `startVerb` and
+`setOverlay`. It then counts as the first trigger that plays it
+(`FaceConfig::triggerForVerb`). So starting the built-in's `sleeping` by
+name puts the robot to sleep as the Asleep trigger would, and `executing`
+started by name still turns into Straining. A verb that no trigger plays
+runs with `Trigger::None`.
+
+A trigger that plays no verb is still a state to be in: asleep with nothing
+to show is still asleep. The face then shows the emotion-derived
+expression, as it does with no verb at all.
+
+`Asleep` is the boot state and follows `session.ended`; there is no
+idle timeout into it. `Thinking` is the "alive, between tools" state during
+a turn. `Waking`, `Attention` and `Celebrating` are what
+`EventRouter` plays as overlays with `fireOverlay()`. Nothing makes a
+trigger or a verb an overlay except how it's started:
+`setTrigger(Trigger::Waking)` simply makes Waking current. Face geometry
+for every verb lives in its timeline's keyframes (the preset's
+`verbTimelines`), not in `baseTargets`.
+
+Each verb has one row in the preset's expression tables, named in
+`verbExpressions` (`verb_thinking`, `verb_celebrating`, … in the built-in).
+Verb 0's entry is the resting emotion's row, though `SceneContextFill` uses
+the snapped emotion's expression when no verb is active. `Verb` is the
+behavioural layer; `Expression` is the rendering layer. The slugs
+(`thinking`, `attracting_attention`, …) are what raw commands use;
+`parseVerb` matches them against the active preset's `verbSlugs`,
+case-insensitively.
 
 ## Layered state
 
 ```
-base       ── current long-running verb (Sleeping / Thinking / …)
+base       ── current long-running trigger and its verb (Asleep / Thinking / …)
 linger     ── optional hold-window after armLinger() before decay
-transient  ── an overlay (Waking / AttractingAttention / Celebrating) via fireOverlay()
+transient  ── an overlay (Waking / Attention / Celebrating) via fireOverlay()
 ```
 
-`current()` returns the base verb (unchanged during a transient).
-`effective()` returns the transient verb until the blend-out window,
-then the post verb. The `EventRouter` sets verbs; renderers read
-`effective()` via `SceneContextFill`.
+`current()` and `currentTrigger()` return the base verb and trigger
+(unchanged during a transient). `effective()` and `effectiveTrigger()`
+return the transient's until the blend-out window, then those of what
+follows it. The `EventRouter` sets triggers; renderers read the effective
+pair via `SceneContextFill`.
 
 ### Linger
 
 When an activity finishes, the router calls `armLinger(1000)`. The verb
-stays at its current value until that window elapses, then decays to
-`Thinking` (unless it is None or Sleeping). This prevents the verb from strobing
-between `Reading`, `Writing`, and `Thinking` during a burst of
-back-to-back tools. Any new `setVerb(...)` call clears the linger.
+stays at its current value until that window elapses, then the Thinking
+trigger takes over (unless nothing is playing, or the trigger is Asleep).
+This prevents the verb from strobing between Reading, Writing and Thinking
+during a burst of back-to-back tools. Any new `setTrigger(...)` or
+`setVerb(...)` call clears the linger.
 
 ### Transient overlays (`fireOverlay`)
 
-`fireOverlay(verb, durationMs)` plays a transient verb for `durationMs`
-total (`EventRouter` uses 1.5 s for Waking and AttractingAttention, 3 s
-for Celebrating). The verb timeline cross-fade is **500 ms**, so the hold
+`fireOverlay(trigger, durationMs)` plays a trigger's verb for `durationMs`
+total (`EventRouter` uses 1.5 s for Waking and Attention, 3 s
+for Celebrating). Two more overloads take verbs, for the bridge's
+`setOverlay`. The verb timeline cross-fade is **500 ms**, so the hold
 at full strength is `durationMs − 1000 ms` (500 ms in, 500 ms out).
-During the last 500 ms, `effective()` switches to the post verb so the
+During the last 500 ms, `effective()` switches to what follows so the
 face can blend out.
 
-- Without a post verb: the post verb is `current()` at fire time, so the
-  overlay returns to what was there (AttractingAttention).
-- With a post verb: that verb follows the overlay (e.g.
-  `session.started` → Waking 1.5 s → `None`).
+- Without an `after`: what follows is whatever was current at fire time,
+  so the overlay returns to what was there (Attention).
+- With an `after`: that trigger follows the overlay (e.g.
+  `session.started` → Waking 1.5 s → `Trigger::None`).
 
 The duration is raised to at least 501 ms so the blend-out fits.
 
 If a second `fireOverlay()` fires mid-flight, the new transient **replaces**
 the old one immediately; the previous post target is discarded.
 
+An overlay whose trigger plays no verb has nothing to show. With an
+`after`, that becomes current at once, as `setTrigger(after)` would make
+it; without one, nothing changes.
+
 ### Executing → Straining auto-promotion
 
-If the base verb has been `Executing` for ≥ `kVerbSim.strain_delay_ms`
-(default 5 s), `tick()` auto-promotes it to `Straining`. The intent is
+If the current trigger has been Executing for ≥ the preset's
+`verbSim.strain_delay_ms` (5 s in the built-in), `tick()` promotes it to
+the Straining trigger. The intent is
 that long-running shells start to look stressed. Combined with
-`EventRouter`'s held driver, after another 30 s in `Straining` the
+`EventRouter`'s held driver, after another 30 s in Straining the
 emotion goal is also pulled toward unhappy.
 
 ## Public API
 
 ```cpp
 namespace VerbSystem {
-    void begin();
+    void begin();                      // starts in Trigger::Asleep
     void tick();
 
-    void setVerb(Verb v);              // any verb, overlays included; None → clearVerb
-    void clearVerb();                  // → None
+    void setTrigger(Trigger t);        // play whatever verb the preset gives t
+    void setVerb(Verb v);              // by name: counts as the first trigger that plays it; None → clearVerb
+    void clearVerb();                  // → no verb, no trigger
     void armLinger(uint32_t ms);
 
+    void fireOverlay(Trigger overlay, uint32_t durationMs);
+    void fireOverlay(Trigger overlay, uint32_t durationMs, Trigger after);
     void fireOverlay(Verb v, uint32_t durationMs);
     void fireOverlay(Verb v, uint32_t durationMs, Verb postOverlayVerb);
 
     Verb     current();                // base verb
+    Trigger  currentTrigger();         // base trigger; None for a verb no trigger plays, or no verb
     Verb     effective();              // overlay if active, else base
+    Trigger  effectiveTrigger();       // the trigger behind effective()
     bool     overlayActive();
     uint32_t enteredAtMs();
     uint32_t timeInCurrentMs();
@@ -132,7 +188,7 @@ namespace VerbSystem {
     uint32_t effectiveEnteredAtMs();
     DebugState debugState();
 
-    const char* verbName(Verb v);      // slug
+    const char* verbName(Verb v);      // slug, from the active preset
     bool parseVerb(const char* text, Verb* outVerb);
 }
 ```
@@ -140,11 +196,11 @@ namespace VerbSystem {
 ## How EventRouter drives the verb system
 
 `EventRouter` is the only caller during normal running: agent events set
-verbs, fire overlays and arm the linger, and a bridge disconnect clears
+triggers, fire overlays and arm the linger, and a bridge disconnect clears
 the verb. The full table, with timings, is in
 [`EVENT_RULES.md`](EVENT_RULES.md#events). Raw `startVerb`, `clearVerb`
-and `setOverlay` commands from the bridge call the same functions (see
-[`BRIDGE_AND_EVENTS.md`](BRIDGE_AND_EVENTS.md#raw-commands)).
+and `setOverlay` commands from the bridge call the forms that take a verb
+(see [`BRIDGE_AND_EVENTS.md`](BRIDGE_AND_EVENTS.md#raw-commands)).
 
 ## Verb cross-fade
 
@@ -223,19 +279,20 @@ namespace Face {
 `tickEffectiveParams` (`face/FrameEffective.cpp`). It is the **only**
 path that should sample the verb timeline once the loop is running;
 calling `sampleVerbTimeline` directly bypasses the cross-fade. Passing an
-expression with no timeline (an emotion, or `Expression::Count`) as
+expression with no timeline (an emotion, or `kNoExpression`) as
 `currentVerbExpression` ramps the verb out toward an empty sample.
 
 ## Verb timeline (face geometry overrides)
 
 Each verb can override face geometry on top of whatever the emotion
 blend produced. All verb-specific face tuning lives in **`VerbTimeline`
-rows** in `FACE_CONFIG_DATA.h`: a `loop_duration_ms`, a small list of
+rows** in the active preset's `verbTimelines` (the built-in's are in
+`BuiltinPreset.generated.h`): a `loop_duration_ms`, a small list of
 **keyframes**, and per-keyframe **sparse overrides**
 (`KeyframeOverride`: field index, `targetValue`, `strength`). The
 sampler expands overrides into `hasField[32]` / `fieldVals[32]`, and
 `tickEffectiveParams` calls `combineEmotionVerbFace()` to merge with the
-smoothed emotion preset (see [`FRAME_CONTROLLER.md`](FRAME_CONTROLLER.md)).
+smoothed emotion row (see [`FRAME_CONTROLLER.md`](FRAME_CONTROLLER.md)).
 
 ```cpp
 struct KeyframeOverride {
@@ -258,11 +315,11 @@ struct VerbTimeline {
 };
 ```
 
-All nine verb expressions have a row in `kVerbTimelines[]`, up to 16
-keyframes each with up to 32 overrides per keyframe. Some verbs loop
-through several keyframes (Thinking, Reading and Celebrating at the time
-of writing); the rest hold one keyframe at `time_ms == 0`. Verb
-`kBaseTargets` rows are empty (`FACE_ROW_EMPTY`): geometry and arm come
+All nine of the built-in preset's verbs have a row in `verbTimelines`, up
+to 16 keyframes each with up to 32 overrides per keyframe. Some verbs loop
+through several keyframes (`thinking`, `reading` and `celebrating` at the
+time of writing); the rest hold one keyframe at `time_ms == 0`. Verb
+`baseTargets` rows are empty (`FACE_ROW_EMPTY`): geometry and arm come
 only from the timelines. Timelines are edited in the face editor's Verbs
 tab.
 
@@ -299,16 +356,15 @@ from 0). Fields absent from both cumulative endpoints stay off
 
 ## Verb colours
 
-Verbs have no palette colour of their own. The mood ring is the effective
+Verbs have no colour setting of their own. The mood ring is the effective
 row's `ring_r/g/b`, so a verb changes it only through `ring_*` overrides in
 its timeline, combined with the emotion's ring like any other field. The
 activity dots use the same smoothed ring colour.
 
 `SceneContextFill` also fills an accent colour: with a verb active it is
-the verb's `kBaseTargets` row's `ring_*`, which is (0, 0, 0) because those
+the verb's `baseTargets` row's `ring_*`, which is (0, 0, 0) because those
 rows are empty; with no verb it is the blended emotion ring. Only the
 debug screen's "DEBUG MODE" header uses it.
 
-The `Settings::NamedColor` slots named after verbs (`Thinking`, `Reading`,
-…) are leftovers: nothing draws with them (see
-[`CONFIG_AND_HAL.md`](CONFIG_AND_HAL.md#settings)).
+The face's background and foreground are the preset's `background` and
+`foreground`, the same for every verb and emotion.

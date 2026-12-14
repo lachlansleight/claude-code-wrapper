@@ -29,20 +29,45 @@ robot/sultana-bot-v3/
                 SerialDebugging
     bridge/     BridgeClient, BridgeDiscovery, CloudLink
     agents/     AgentEvents, BridgeControl
-    behaviour/  EmotionSystem, EmotionBlend, VerbSystem,
-                EmotionTriangulation.h (generated)
+    behaviour/  EmotionSystem, EmotionBlend, VerbSystem
     app/        EventRouter, SceneContextFill
     face/       FrameController, FrameEffective,
                 Scene, SceneTypes, FaceRenderer, EffectsRenderer,
                 MoodRingRenderer, ActivityDots, TextScene, VerbTimeline,
-                FaceEnums, FacePrimitives, FACE_CONFIG.h,
-                FACE_CONFIG_DATA.h, VerbEnum.generated.h (generated)
+                FacePrimitives, FacePreset,
+                BuiltinPreset.generated.h (generated)
   host/                   the same code built for a desktop, replay tests
 ```
 
-`FACE_CONFIG_DATA.h`, `EmotionTriangulation.h` and `VerbEnum.generated.h`
-are written into both firmwares by the face editor's Save (`npm run
-emit-config` does the same without the UI). Don't edit them by hand.
+`BuiltinPreset.generated.h` is written into both firmwares by the face
+editor's Save (`npm run emit-config` does the same without the UI). Don't
+edit it by hand.
+
+## The face preset
+
+The firmware names no emotion, verb or expression. A **face preset**
+(`face/FacePreset.h`) is a complete face: its emotions, its verbs with their
+timelines and notes, which verb each trigger plays, the background and
+foreground colours, and the tuning numbers. Emotions, verbs and expressions
+are indices into the preset, and how many there are is known at run time (at
+most 32 emotions and 24 verbs). Every module reads the tables through
+`FaceConfig::active()`.
+
+The built-in preset is compiled in: `BuiltinPreset.generated.h` holds its
+tables and `FacePreset.cpp` gathers them into one `FaceConfig::Preset`. It is
+what `active()` returns unless `FaceConfig::setActive()` is given another,
+which only v4's host tests do today.
+
+Two things stay fixed in the firmware. One is how a face is drawn: the 32
+`FaceParams` fields. The other is the list of **triggers**, the nine
+situations the firmware plays a verb for (Thinking, Reading, Writing,
+Executing, Straining, Asleep, Waking, Attention, Celebrating). The preset
+says which verb each trigger plays, and a trigger may play none. In the
+built-in preset each plays the verb of the same name (Asleep plays
+`sleeping`, Attention plays `attracting_attention`), so these docs often
+name the verb where the code names the trigger. See
+[`VERB_SYSTEM.md`](VERB_SYSTEM.md#triggers-and-verbs) and
+[`SCENE_AND_RENDERING.md`](SCENE_AND_RENDERING.md#the-face-preset-and-the-generated-header).
 
 ## Layering
 
@@ -61,7 +86,7 @@ emit-config` does the same without the UI). Don't edit them by hand.
                                 ▼
                  ┌─────────────────────────────┐
                  │  EventRouter                │   agent state →
-                 │     ↳ VerbSystem            │   verbs / emotion drivers
+                 │     ↳ VerbSystem            │   triggers / emotion drivers
                  │     ↳ EmotionSystem         │
                  └──────────────┬──────────────┘
                                 ▼
@@ -85,7 +110,7 @@ a second display) means one more `tick()` that reads the same state.
 
 1. **Serial** at 115200, then `SerialDebugging::displayStartMessage()`
    lists the serial commands.
-2. **HAL**: `Settings::begin()` (palette, face mode, motors flag from NVS),
+2. **HAL**: `Settings::begin()` (face mode and motors flag from NVS),
    `Display::begin()` (panel, DMA, sprite in internal SRAM, boot splash),
    `Motion::begin()` (servo at 50 Hz, 500–2400 µs, centred),
    `MotionBehaviors::begin()` (±45° safe range), `Face::begin()` (face
@@ -111,8 +136,8 @@ a second display) means one more `tick()` that reads the same state.
    the bridge client's message and connection slots and passes frames on to
    the router.
 7. **Bridge.** If discovery succeeded, `Bridge::begin(host, port, token)`
-   opens the WebSocket. Otherwise `EventRouter::startIdle()` swaps the boot
-   Sleeping verb for the idle face, and the robot stays offline until
+   opens the WebSocket. Otherwise `EventRouter::startIdle()` clears the boot
+   Asleep trigger, leaving the idle face, and the robot stays offline until
    reboot.
 
 ## Provisioning portal
@@ -160,13 +185,16 @@ its output, and before `Face::tick`, which draws it.
 |---|---|---|
 | Main loop | ≤ 100 Hz | `delay(10)` in `loop()` |
 | Servo PWM | 50 Hz | `Motion::begin()` |
-| Face render | 30 Hz (33 ms) | `kFrameAnim.tick_interval_ms` |
-| Face render while reading/writing | 60 Hz (16 ms) | `kFrameAnim.tick_interval_stream_ms` |
-| Emotion raw follow | τ = 50 ms | `kEmotionSim.tau_ms_raw_follow` |
-| Emotion geometry smoothing | τ = 250 ms | `kFrameAnim.emotion_geometry_smooth_tau_ms` |
-| Mood ring smoothing | τ = 200 ms | `kFrameAnim.mood_ring_tau_ms` |
-| Stream effect alpha | τ = 100 ms | `kFrameAnim.effects_fade_ms` |
-| Verb cross-fade | 500 ms | `kVerbTransitionDurMs` |
+| Face render | 30 Hz (33 ms) | `frameAnim.tick_interval_ms` |
+| Face render while reading/writing | 60 Hz (16 ms) | `frameAnim.tick_interval_stream_ms` |
+| Emotion raw follow | τ = 50 ms | `emotionSim.tau_ms_raw_follow` |
+| Emotion geometry smoothing | τ = 250 ms | `frameAnim.emotion_geometry_smooth_tau_ms` |
+| Mood ring smoothing | τ = 200 ms | `frameAnim.mood_ring_tau_ms` |
+| Stream effect alpha | τ = 100 ms | `frameAnim.effects_fade_ms` |
+| Verb cross-fade | 500 ms | `kVerbTransitionDurMs` in `face/VerbTimeline.h` |
+
+`frameAnim` and `emotionSim` are the active preset's; the figures are the
+built-in preset's.
 
 ## Module index
 
@@ -177,12 +205,13 @@ its output, and before `Face::tick`, which draws it.
 | `CloudLink` | Pairing with a hosted bridge, `device.state` reports, following a bus |
 | `CloudConfig` | NVS-backed hosted-bridge address, and this robot's device ID, key and bus |
 | `AgentEvents` | Parse `agent_event` envelopes into `AgentState`; session latch |
-| `BridgeControl` | Parse control frames (palette, display mode, motors, servo override) |
+| `BridgeControl` | Parse control frames (display mode, motors, sound, servo override) |
 | `EventRouter` | Composition root: wires bridge → behaviour, runs raw commands, holds derived drivers |
-| `VerbSystem` | Discrete verb state machine (Sleeping, Thinking, Reading, …) |
+| `VerbSystem` | Discrete state machine: the trigger that is active (Asleep, Thinking, Reading, …) and the verb it plays |
 | `EmotionSystem` | Continuous (valence, activation) point with held drivers and a snap |
-| `EmotionBlend` | Blend `FaceParams` over the emotion triangulation |
-| `EmotionTriangulation.h` | Generated: 13 anchors, 15 triangles |
+| `EmotionBlend` | Blend `FaceParams` over the preset's emotion triangulation |
+| `FacePreset` | What a face preset is made of, the trigger list, `FaceConfig::active()` and the lookups into it |
+| `BuiltinPreset.generated.h` | Generated: the built-in preset's tables (13 emotions, 9 verbs, 15 triangles) |
 | `SceneContextFill` | Snapshot live state into a flat `Face::SceneContext` |
 | `FrameEffective` | Smooth the emotion blend, sample the verb timeline, combine into the effective `FaceParams` |
 | `FrameController` | Per-frame face animation state (breath, bob, blink, gaze, mood ring); renders one frame |
@@ -192,10 +221,9 @@ its output, and before `Face::tick`, which draws it.
 | `MoodRingRenderer` | 6-px ring around the face |
 | `ActivityDots` | Per-turn read/write tool counts as arcs of dots |
 | `VerbTimeline` | Sample and cross-fade the active verb's keyframes |
-| `VerbEnum.generated.h` | Generated: the `Verb` enum, verb → expression map, verb slugs |
 | `Motion` | Layered single-channel servo driver |
 | `MotionBehaviors` | Drive the arm from the effective `arm_*` fields |
-| `Settings` | NVS-backed palette, face/text mode, motors-disabled |
+| `Settings` | NVS-backed face/text mode and motors-disabled (on v4, the speaker's volume and mute too) |
 | `Display` | GC9A01 panel, sprite framebuffer, splash screens |
 | `Provisioning*` | WiFi and bridge credential store, captive portal |
 | `WiFiManager` | Connect with timeout, reconnect |

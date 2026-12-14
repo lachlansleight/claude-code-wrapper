@@ -35,7 +35,7 @@ verb and emotion are in [`EVENT_RULES.md`](EVENT_RULES.md).
      │                    │
      ▼                    ▼
    AgentEvents          BridgeControl
-   (semantic)           (palette, mode, motors, servo)
+   (semantic)           (mode, motors, sound, servo)
      │                    │
      │                    ▼
      │            Settings / Motion / FaceMode
@@ -160,7 +160,7 @@ The parts:
 |---|---|
 | `hal/CloudConfig` | The hosted bridge's address, and this robot's device ID, key and bus, in their own NVS namespace (`cloud_cfg`). Stored once, not per WiFi network. See [`CONFIG_AND_HAL.md`](CONFIG_AND_HAL.md#cloudconfig). |
 | `bridge/BridgeClient` | The socket, on its own task, as above. A bridge on the LAN uses the same task. |
-| `bridge/CloudLink` | Pairing. Sending `device.state` (model, firmware version, display mode, arm movement, colours, bus) on every `hello`, to a local bridge too, and again when a setting changes, so the dashboard shows the robot's real settings. Obeying `device.set_bus` from the dashboard by storing the bus and sending `subscribe`, without reconnecting; when the bridge answers `subscribed`, it tells `EventRouter` the connection dropped and came back, so what the old bus's agent was doing is cleared. |
+| `bridge/CloudLink` | Pairing. Sending `device.state` (name, model, firmware version, display mode, arm movement, bus, and on v4 the speaker's volume and mute) on every `hello`, to a local bridge too, and again when a setting changes, so the dashboard shows the robot's real settings. Obeying `device.set_bus` from the dashboard by storing the bus and sending `subscribe`, without reconnecting; when the bridge answers `subscribed`, it tells `EventRouter` the connection dropped and came back, so what the old bus's agent was doing is cleared. |
 
 The key is valid for every bus in the account; which bus the robot follows
 is only stored on the robot, and the dashboard can change it while the robot
@@ -251,9 +251,9 @@ ActivityAccess classifyActivity(ActivityKind, tool, summary);
 This is **separate** from the bridge's `activity-classify.ts`. The
 bridge maps tool names → `ActivityKind` (file.read, shell.exec, …);
 the firmware then maps `ActivityKind` plus shell-command shape → a
-two-way READ/WRITE distinction used for the verb (see
-[`VERB_SYSTEM.md`](VERB_SYSTEM.md)) and the activity dot rings. Don't
-unify them — they answer different questions.
+two-way READ/WRITE distinction used to pick the Reading or Writing
+trigger (see [`VERB_SYSTEM.md`](VERB_SYSTEM.md)) and for the activity dot
+rings. Don't unify them — they answer different questions.
 
 ### Public API
 
@@ -287,19 +287,15 @@ agent activity:
 
 | Frame `type` | Payload | Effect |
 |---|---|---|
-| `setColor` | `{ key or name, r, g, b }`, or `{ color: <index>, r, g, b }` | Palette slot (`Settings::NamedColor`) |
 | `config_change` | `{ display_mode?, motors_disabled?, sound_volume?, sound_muted?, face_mode_enabled? }`, at the top level or under `config` | Display mode (`face`, `text`, `debug`); motors on/off; speaker volume (0..100) and mute |
 | `set_servo_position` | `{ angle, duration_ms }` (defaults 0 and 1000 ms) | Hold the arm at an angle |
 
-`setColor` keys are `background`, `foreground`, the verb names and the
-emotion names (with a few aliases such as `executing_long`, `blocked`,
-`wants_at`), or a slot index in `color`. Only the Background and
-Foreground slots are used for drawing; see
-[`CONFIG_AND_HAL.md`](CONFIG_AND_HAL.md#settings).
+There is no frame for colours: the face's background and foreground belong
+to the face preset, not to the robot's settings (see
+[`CONFIG_AND_HAL.md`](CONFIG_AND_HAL.md#settings)).
 
 `EventRouter` registers handlers that:
 
-- Apply palette changes via `Settings::setColorRgb()`.
 - Apply display mode via `Settings::setFaceModeEnabled()` and
   `AgentEvents::setRenderMode()`.
 - Apply motor enable via `Settings::setMotorsDisabled()` and
@@ -313,8 +309,7 @@ Speaker volume and mute go to a handler that `VerbSound::begin()` registers
 
 Each of these that changes a stored setting bumps
 `Settings::settingsVersion()`. When the version moves, `FrameController`
-re-seeds the mood ring and resets the emotion-smoothing clock; foreground
-and background are read fresh every frame anyway.
+re-seeds the mood ring and resets the emotion-smoothing clock.
 
 ## Raw commands
 
@@ -347,13 +342,19 @@ The router unwraps the wrapper for every command, verb ones included.
 { "type": "emotion.command", "action": "setHeldValenceTarget", "params": { "driver_id": 5, "target_v": -0.6 } }
 ```
 
-Verb names are the slugs from `VerbEnum.generated.h` (`none`,
+Verb names are the active preset's slugs (in the built-in preset: `none`,
 `thinking`, `reading`, `writing`, `executing`, `straining`, `sleeping`,
 `waking`, `attracting_attention`, `celebrating`), matched
 case-insensitively; `attractingattention` also works. Unknown names are
 ignored. `startVerb` with `waking` or `celebrating` makes it the current
 verb, which stays until something changes it; `setOverlay` plays it as an
 overlay.
+
+A verb started by name counts as the first trigger that plays it in the
+active preset, and behaves as that trigger does. In the built-in preset,
+`startVerb` with `sleeping` puts the robot to sleep as `session.ended`
+does, `executing` turns into Straining after 5 s, and `reading` shows the
+read stream. A verb no trigger plays is only drawn.
 
 Raw commands skip the session latch and leave `AgentState` alone. Driver
 ids 1 and 2 belong to the router's polled drivers, which can overwrite or
@@ -363,13 +364,16 @@ release them; use another id for tests.
 
 `EventRouter::onBridgeMessage()` applies each frame in a fixed order: the
 raw command, then `AgentEvents::dispatch` (agent events), then
-`BridgeControl::dispatch` (palette, display mode, motors, servo). Frames
+`BridgeControl::dispatch` (display mode, motors, sound, servo). Frames
 are applied in arrival order, and later writes win.
 
 ## EventRouter — composition root
 
 `src/app/EventRouter.{h,cpp}` is where every callback is wired and
-where verbs and emotion drivers are derived. Two responsibilities:
+where triggers and emotion drivers are derived. It names triggers, never
+verbs: which verb a trigger plays is the active preset's choice (see
+[`VERB_SYSTEM.md`](VERB_SYSTEM.md#triggers-and-verbs)). Two
+responsibilities:
 
 1. **Set everything up in `begin()`** — start `AgentEvents`, the emotion
    system and the verb system, register the agent-event and
@@ -399,7 +403,7 @@ goal value.
 ```cpp
 namespace EventRouter {
     void begin();
-    void startIdle();                         // no bridge at boot: clear the boot Sleeping
+    void startIdle();                         // no bridge at boot: clear the boot Asleep trigger
     void tick();
     void onBridgeMessage(JsonDocument&);
     void onBridgeConnection(bool connected);
@@ -418,17 +422,22 @@ Responsibilities:
 1. **Compose the effective expression** from `VerbSystem::effective()`
    and `EmotionSystem::snapped()`:
    - If the effective verb (the overlay, else the current verb) isn't
-     None → that verb's expression (`kVerbToExpression`).
-   - Else → the snapped emotion's expression, which is always `Neutral`
-     today (see [`EMOTION_SYSTEM.md`](EMOTION_SYSTEM.md#snap-layer)).
+     None → that verb's expression (`FaceConfig::expressionForVerb`).
+   - Else → the snapped emotion's expression, which is always the resting
+     emotion's today, Neutral in the built-in preset (see
+     [`EMOTION_SYSTEM.md`](EMOTION_SYSTEM.md#snap-layer)).
+
+   The trigger behind the effective verb (`VerbSystem::effectiveTrigger()`)
+   goes into `effective_trigger`. It is `None` with no verb, or for a verb
+   no trigger plays, and it can be set with no verb showing, when the
+   preset gives the trigger none.
 2. **Snapshot the emotion blend** output:
    `EmotionBlend::blendedFaceParams()` at the current raw point (32 fields,
    including arm min/max/period/interval).
-3. **Copy the palette and accent colours** as RGB888: foreground and
-   background from `Settings`; the accent from the verb's `kBaseTargets`
-   row's `ring_*` (always (0, 0, 0), since those rows are empty) or, with
-   no verb, from the blended emotion ring. Only the debug screen uses the
-   accent.
+3. **Copy the colours** as RGB888: foreground and background from the
+   active preset; the accent from the verb's `baseTargets` row's `ring_*`
+   (always (0, 0, 0), since those rows are empty) or, with no verb, from
+   the blended emotion ring. Only the debug screen uses the accent.
 4. **Sanitise all display strings** through `AsciiCopy::copy()` (or
    `copyPreserveNewlines()` for body text).
 5. **Copy diagnostic state** — verb chain, the verb timeline playhead

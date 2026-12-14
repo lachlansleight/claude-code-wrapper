@@ -60,8 +60,8 @@ The robot collects its key within a few seconds and connects. It keeps the
 key and the bus across restarts, on any WiFi network it knows.
 
 From the robot's page in the dashboard you can change its display (face, text
-or debug), turn its arm movement off, test the arm, set its face colours, and
-move it to another bus. It switches at once.
+or debug), turn its arm movement off, test the arm, and move it to another
+bus. It switches at once.
 
 To give a robot to someone else, or if you lose one, remove it under Devices:
 its key stops working immediately. A removed robot shows a new code the next

@@ -92,22 +92,23 @@ mismatch it is reset to the compiled-in defaults.
 
 Stored values:
 
-- **Palette** — one RGB888 colour per `Settings::NamedColor`:
-  `Background`, `Foreground`, `Thinking`, `Reading`, `Writing`,
-  `Executing`, `Straining`, `Sad`, `Joyful`, `Excited`, `Happy`,
-  `Sleeping`, `Attention`, and `EmotionSleepy` … `EmotionFrustrated`.
-  Only **Background** and **Foreground** are drawn with: the background,
-  and the eyes, mouth and text. The verb
-  and emotion slots are leftovers from an older palette-driven mood ring:
-  they are stored and can be set over `setColor`, but nothing reads them.
-  Mood-ring and verb colours come from `FaceParams` `ring_r/g/b` instead.
-  `colorRgb()`, `color565()` and `color565Scaled()` read the palette.
 - **Face mode** — `faceModeEnabled()`: face or text rendering.
 - **Motors disabled** — `motorsDisabled()`: hold the arm at centre.
+- **Sound** (v4 only) — `soundVolume()`, 0 to 100, and `soundMuted()`.
 
-Every change that alters a stored value bumps `settingsVersion()`.
+Colours are not among them. The face's two colours, the background and
+the foreground (the eyes, mouth and text), belong to the face preset:
+`Preset::background` and `foreground` in `src/face/FacePreset.h`.
+Mood-ring colours come from `FaceParams` `ring_r/g/b`. There is no palette
+and no frame that sets a colour. To change the built-in preset's two
+colours, edit `colours` in the face editor's snapshot and regenerate; see
+[`face-editor/EDITOR_OUTPUT.md`](../../face-editor/EDITOR_OUTPUT.md).
+`begin()` removes the palette keys (`c0` to `c19`) that a build with a
+palette left in the namespace.
+
+A change to face mode or motors bumps `settingsVersion()`.
 `FrameController` watches it and, when it moves, re-seeds the mood ring
-and resets the emotion-smoothing clock.
+and resets the emotion-smoothing clock. Sound changes leave it alone.
 
 ## Provisioning
 

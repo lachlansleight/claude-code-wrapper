@@ -63,6 +63,9 @@ The docs in the repo, by what you're trying to do. The top-level
   [MOTION](firmware/MOTION.md),
   [BRIDGE_AND_EVENTS](firmware/BRIDGE_AND_EVENTS.md),
   [CONFIG_AND_HAL](firmware/CONFIG_AND_HAL.md).
+- [firmware/ADDING_A_FACE_PARAMETER.md](firmware/ADDING_A_FACE_PARAMETER.md):
+  every place a new drawing parameter (a field of a face's row) has to be
+  added, in the firmware, the editor and the data, in order.
 - [../robot/sultana-bot-v4/host/README.md](../robot/sultana-bot-v4/host/README.md):
   SultanaCore, the firmware built for a desktop, which the Mac app links:
   its C API, the `sultana-replay` CLI, the replay tests (`make test`) and

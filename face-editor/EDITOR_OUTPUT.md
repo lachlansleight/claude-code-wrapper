@@ -3,8 +3,8 @@
 Context for future editor work. Describes what lives in the session
 `FaceConfigState` (mirrored in generated
 [`FACE_CONFIG_DATA.ts`](src/app/_lib/face-engine/FACE_CONFIG_DATA.ts) and in
-each robot's `src/face/FACE_CONFIG_DATA.h`, e.g.
-[`robot/sultana-bot-v4/src/face/FACE_CONFIG_DATA.h`](../robot/sultana-bot-v4/src/face/FACE_CONFIG_DATA.h)),
+each robot's built-in face preset, `src/face/BuiltinPreset.generated.h`, e.g.
+[`robot/sultana-bot-v4/src/face/BuiltinPreset.generated.h`](../robot/sultana-bot-v4/src/face/BuiltinPreset.generated.h)),
 what the UI can change today, and what is save-only / hand-edited.
 
 **Load path:** `GET /api/loadFaceConfig` → snapshot JSON if present, else shipped
@@ -12,16 +12,33 @@ what the UI can change today, and what is save-only / hand-edited.
 
 **Save path:** **Save Face Config Data** → `POST /api/saveData` → regenerates
 `FACE_CONFIG_DATA.ts` and `.snapshot.json`, and for every robot in
-`FIRMWARE_TARGETS` (v4 then v3) `FACE_CONFIG_DATA.h`, `EmotionTriangulation.h`
-and `VerbEnum.generated.h`. `npm run emit-config` does the same from the
-snapshot, without the UI.
+`FIRMWARE_TARGETS` (v4 then v3) one file, `src/face/BuiltinPreset.generated.h`.
+`npm run emit-config` does the same from the snapshot, without the UI.
 
-**Schema v5:** each `kBaseTargets` row is **32** `ParamI16` cells — face geometry,
+**The firmware side.** The generated header holds tables only, in
+`namespace FaceConfig::Builtin`. The types, the capacities (32 emotions, 24
+verbs) and the `FaceConfig::Preset` the tables are gathered into are
+hand-written, in each robot's
+[`src/face/FacePreset.h`](../robot/sultana-bot-v4/src/face/FacePreset.h) and
+`FacePreset.cpp`. Firmware code names no emotion, verb or expression: they
+are indices into the active preset, read through `FaceConfig::active()`. The
+table names on this page (`kBaseTargets`, `kVerbTimelines`, …) are the ones in
+the generated files; the firmware reads the same data as the preset's
+`baseTargets`, `verbTimelines` and so on.
+
+**Schema v7:** each `kBaseTargets` row is **32** `ParamI16` cells — face geometry,
 mood ring, four **arm** fields (`arm_min_deg`, `arm_max_deg`,
 `arm_period_ms`, `arm_interval_ms`) and four **LED** fields (`led_brightness`,
 `led_spot_brightness`, `led_spot_size`, `led_spot_pos`). Legacy `kArmPresets`,
 `kMotion`, and `kMotionRuntime` tables were removed; arm timing is always
 milliseconds.
+
+Schema v6 gave every verb a list of notes. Schema v7 added what the firmware
+used to decide by name: `triggers`, `emotionBreathes`, `restingEmotion` and
+`colours` (§1). Loading an older snapshot fills them with what the firmware
+did then (`migrateSchema.ts`): each trigger plays the verb it always played,
+every emotion breathes except Joyful and Gleeful, the resting emotion is
+Neutral, and the colours are white on black.
 
 The LED fields drive sultana-bot-v4's base ring (meanings and defaults in
 [`face-engine/ledRing.ts`](src/app/_lib/face-engine/ledRing.ts)). They are
@@ -40,7 +57,7 @@ at the bottom.
 
 | Section                 | Role                                                                                      |
 | ----------------------- | ----------------------------------------------------------------------------------------- |
-| **Expression schema**   | List of `Face::Expression` values (22 today: 13 emotions, 9 verbs), flagged emotion or verb |
+| **Expression schema**   | List of expressions (22 today: 13 emotions, 9 verbs), flagged emotion or verb. In the firmware a `Face::Expression` is the index of one |
 | **Named emotions (13)** | V/A anchors, pick order, mapping to expression indices                                    |
 | **Triangulation**       | Delaunay mesh over emotion anchors (computed at load/save, not stored as source of truth) |
 | **`kBaseTargets`**      | One 32-cell `ParamI16` row per expression (face + ring + arm + LED; value + strength per field) |
@@ -48,9 +65,15 @@ at the bottom.
 | **`kVerbSounds`**       | Per-verb notes for the speaker (start, length, pitch, waveform, levels, envelope) and whether they loop |
 | **`kIdleAnim`**         | Per-expression blink, gaze, and face-bob **amplitude** policy (not arm period)            |
 | **Sim tunables**        | `kEmotionSim`, `kFrameAnim`, `kVerbSim`, `kVerbTransitionDurMs`                           |
+| **`triggers`**          | Which verb the firmware plays for each of its nine triggers (`thinking`, `reading`, `writing`, `executing`, `straining`, `asleep`, `waking`, `attention`, `celebrating`): a verb's expression name, or `null` for none |
+| **`emotionBreathes`**   | One boolean per emotion: `false` for a face that holds still instead of breathing        |
+| **`restingEmotion`**    | Slug of the emotion the mood rests at, and that the face shows with nothing else to go on |
+| **`colours`**           | `background` and `foreground`, each `[r, g, b]`                                           |
 
 Types and helpers live in [`faceConfigTypes.ts`](src/app/_lib/face-engine/faceConfigTypes.ts)
-(enums, `P()`, `expressionIndexFromName`, etc.). Generated files are **data only**.
+(enums, `P()`, `TRIGGER_NAMES`) and
+[`faceConfigHelpers.ts`](src/app/_lib/face-engine/faceConfigHelpers.ts)
+(`expressionIndexFromName`, etc.). Generated files are **data only**.
 
 ---
 
@@ -61,10 +84,12 @@ Types and helpers live in [`faceConfigTypes.ts`](src/app/_lib/face-engine/faceCo
 | What                   | UI location                                                                                              |
 | ---------------------- | -------------------------------------------------------------------------------------------------------- |
 | Add / remove emotions  | **Emotions** page → [`EmotionSchemaPanel.tsx`](src/app/_components/face-editor/EmotionSchemaPanel.tsx)    |
-| Add / remove verbs     | **Verbs** page → [`VerbSchemaPanel.tsx`](src/app/_components/face-editor/VerbSchemaPanel.tsx) (verbs the firmware's behaviour code uses can't be removed) |
+| Add / remove verbs     | **Verbs** page → [`VerbSchemaPanel.tsx`](src/app/_components/face-editor/VerbSchemaPanel.tsx) (the eight the editor marks **system**, `SYSTEM_VERB_EXPRESSION_NAMES` in [`faceSchema.ts`](src/app/_lib/face-engine/faceSchema.ts), can't be removed) |
 
 Adding or removing one rewrites the expression list, `kBaseTargets`,
-`kIdleAnim`, the emotion tables and the generated verb enum on Save.
+`kIdleAnim`, the emotion tables and the verb tables on Save. A new emotion
+breathes. Neutral and the resting emotion can't be removed. A trigger that
+played a removed verb plays nothing.
 
 **Not in UI:** renaming, `kPickOrderIndices`, `kNamedEmotionToExpressionIndex`
 (both maintained automatically when emotions are added or removed).
@@ -110,11 +135,14 @@ anchors ([`emotionBlend.ts`](src/app/_lib/face-engine/emotionBlend.ts)).
 
 Every verb has a timeline: `VerbThinking`, `VerbReading`, `VerbWriting`,
 `VerbExecuting`, `VerbStraining`, `VerbSleeping`, `VerbWaking`,
-`VerbAttractingAttention` and `VerbCelebrating`. The firmware plays the last
-three as short overlays (fired once, then back to the previous verb).
+`VerbAttractingAttention` and `VerbCelebrating`. In the shipped config each
+is what one of the firmware's triggers plays (`triggers`, §3). The firmware
+plays the Waking, Attention and Celebrating triggers as short overlays
+(fired once, then back to what was playing, or on to what the firmware
+named to follow).
 
-Shipped verb rows in `FACE_CONFIG_DATA` use `FACE_ROW_EMPTY` (all zeros including
-arm); tune arm per verb in the timeline or by editing generated data.
+Verb rows in the generated header are `FACE_ROW_EMPTY` (all zeros including
+arm); tune arm per verb in the timeline.
 
 ### Verb sound — `kVerbSounds`
 
@@ -148,19 +176,41 @@ is unchanged. Only `sultana-bot-v4` plays them.
 ## 3. Not edited in the UI (today)
 
 These are loaded into session state, included in **Save**, and round-trip unchanged
-unless you edit the generated files by hand.
+unless you edit the snapshot by hand.
 
 ### Schema limits
 
 -   `verbKeyframeOverridesMax`, `verbKeyframesMax`
 -   `bobAmpFollowEmotionArm` (sentinel `0x8000` for “follow arm” bob amplitude)
 
+The firmware fixes the two limits, and the capacities of 32 emotions and 24
+verbs, in `FacePreset.h`. The generated header asserts that they match, so a
+firmware with other limits doesn't build with it.
+
+### Triggers, breathing, the resting emotion and colours
+
+| Field             | What the firmware does with it                                                        |
+| ----------------- | ------------------------------------------------------------------------------------- |
+| `triggers`        | `EventRouter` sets a trigger (`thinking`, `reading`, `writing`, `executing`, `straining`, `asleep`, `waking`, `attention`, `celebrating`), never a verb; this says which verb each plays. `null` plays nothing. A verb here needs a timeline |
+| `emotionBreathes` | Whether the face breathes while that emotion's row shows                              |
+| `restingEmotion`  | The emotion the snap starts at and falls back to, so the expression while no verb plays. The activity dots are hidden at it |
+| `colours`         | The background, and the eyes, mouth and text. Mood-ring colours stay in each row's `ring_*` |
+
+In the generated header they are `kTriggerVerbs`, the `kExpressionBreathes`
+bit of `kExpressionFlags`, `kRestingEmotion`, and `kBackground` /
+`kForeground`. The editor's preview takes its background, foreground and
+breathing rule from the same fields.
+
+None has an editor UI. To change one, edit it in
+`FACE_CONFIG_DATA.snapshot.json` and run `npm run emit-config`. Colours are
+not a robot's own setting, so this is the only way to change them.
+
 ### `kBaseTargets` for verbs
 
 **Still read at runtime**, but **not exposed in the editor UI**; verbs get their
 geometry from timelines.
 
-In [`FACE_CONFIG_DATA.h`](../robot/sultana-bot-v4/src/face/FACE_CONFIG_DATA.h)
+In [`BuiltinPreset.generated.h`](../robot/sultana-bot-v4/src/face/BuiltinPreset.generated.h)
 verb rows are emitted as `FACE_ROW_EMPTY`; their geometry and arm come from
 `kVerbTimelines`.
 
@@ -211,6 +261,7 @@ to `arm_period_ms`. See [`docs/firmware/MOTION.md`](../docs/firmware/MOTION.md).
 3. **Idle** — `kIdleAnim` editor (blink, gaze, bob amplitude policy).
 4. **Sim panel** — `kEmotionSim` / `kFrameAnim` / `kVerbSim` / transition ms in one place.
 5. **v4 hardware** — speaker data, written to both robots (v3 ignores it). LED ring data is done (schema v4).
+6. **Triggers and colours** — UI for `triggers`, `emotionBreathes`, `restingEmotion` and `colours`. [`docs/face-presets/PLAN.md`](../docs/face-presets/PLAN.md) plans them for the editor's move into the bridge's site.
 
 Arm tuning is **in scope today** via emotion inspector and verb keyframes — no
 separate `kArmPresets` / `kMotion` tables.
@@ -250,14 +301,17 @@ separate `kArmPresets` / `kMotion` tables.
 | ---------------------- | --------------------------------------------------------------------- |
 | TypeScript data        | `face-editor/src/app/_lib/face-engine/FACE_CONFIG_DATA.ts`            |
 | Reload snapshot        | `face-editor/src/app/_lib/face-engine/FACE_CONFIG_DATA.snapshot.json` |
-| Firmware data          | `robot/<robot>/src/face/FACE_CONFIG_DATA.h`                           |
-| Firmware triangulation | `robot/<robot>/src/behaviour/EmotionTriangulation.h`                  |
-| Firmware verb enum     | `robot/<robot>/src/face/VerbEnum.generated.h`                         |
+| Firmware built-in preset | `robot/<robot>/src/face/BuiltinPreset.generated.h`                  |
 
 `<robot>` is each of `FIRMWARE_TARGETS` in
 [`paths.ts`](src/app/_lib/face-config-codegen/paths.ts): `sultana-bot-v4`, then
-`sultana-bot-v3`.
+`sultana-bot-v3`. Both get the same file. It holds every table: expressions,
+base rows, idle rows, emotion points, pick order, the triangulation, verb
+slugs, timelines and notes, the trigger map, the tunables and the two
+colours.
 
 Codegen: [`src/app/_lib/face-config-codegen/`](src/app/_lib/face-config-codegen/) (Node,
-`delaunator`, no Python). Older snapshots (schema v2 to v4) migrate to v5 on
+`delaunator`, no Python);
+[`emitBuiltinPresetH.ts`](src/app/_lib/face-config-codegen/emitBuiltinPresetH.ts)
+writes the header. Older snapshots (schema v2 to v6) migrate to v7 on
 load ([`migrateSchema.ts`](src/app/_lib/face-config-codegen/migrateSchema.ts)).

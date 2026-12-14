@@ -32,7 +32,7 @@ place of the token, and `wss://`. A bridge on your own machine has one bus
 and needs none of that. Either way, everything on this page is bus-wide.
 To send a frame to one robot only, post it to
 `POST /api/clients/<client or device id>/send`, which is how the bridge's
-dashboard sets a robot's display mode, arm movement and colours.
+dashboard sets a robot's display mode, arm movement and sound.
 
 ## Controlling via semantic agent events
 
@@ -92,10 +92,18 @@ sends it. Curl examples are in [`CURL_RECIPES.md`](CURL_RECIPES.md), and
 { "type": "setOverlay", "verb": "waking", "duration_ms": 1000 }  // POST /api/raw/verb/overlay { verb, duration_ms?, after_verb? }
 ```
 
-Valid verbs: `none`, `thinking`, `reading`, `writing`, `executing`,
+Valid verbs are the slugs in the robot's face preset. In the built-in
+preset: `none`, `thinking`, `reading`, `writing`, `executing`,
 `straining`, `sleeping`, `waking`, `attracting_attention`, `celebrating`
 (case-insensitive). An overlay lasts `duration_ms` (default 1500), then
 returns to the previous verb, or goes to `after_verb` if one is given.
+
+A verb started by name behaves as the situation the preset plays it for
+(its trigger; see
+[`docs/firmware/VERB_SYSTEM.md`](../firmware/VERB_SYSTEM.md#triggers-and-verbs)).
+With the built-in preset, `sleeping` puts the robot to sleep, `reading`
+and `writing` show the code streams, and `executing` turns into
+`straining` after 5 s.
 
 ### Emotion commands
 
@@ -124,15 +132,13 @@ actions, and the shorthand route for each:
 
 These are not behaviour, but are helpful for debugging. The robot
 handles them in `BridgeControl::dispatch()`. Unlike verb and emotion
-commands, clients may also send these over the WebSocket (all but `setColor`
-by index), and the bridge relays them.
+commands, clients may also send these over the WebSocket, and the bridge
+relays them.
 
 ```json
 { "type": "config_change", "display_mode": "face" }   // or "text" / "debug"
 { "type": "config_change", "motors_disabled": true }  // hold arm servo centred; false re-enables (persisted in device NVS)
 { "type": "config_change", "sound_volume": 50, "sound_muted": false }  // speaker volume 0..100 and mute; either or both (persisted; a robot with no speaker ignores it)
-{ "type": "setColor", "key": "background", "r": 0, "g": 0, "b": 0 }   // palette entry by name
-{ "type": "setColor", "color": 0, "r": 0, "g": 0, "b": 0 }            // palette entry by index
 { "type": "set_servo_position", "angle": 0, "duration_ms": 2000 }     // hold the arm at -90..90
 ```
 
@@ -142,13 +148,12 @@ How to send each:
   `/api/raw/config/motors-disabled` or `/api/raw/config/sound`, or over the
   WebSocket as shown. To set one robot and not every client on the bus, use
   the dashboard's device page (`POST /api/clients/:id/send`).
-- **`setColor` by index**: `POST /api/raw/config/set-color` with
-  `{ color, r, g, b }`.
-- **`setColor` by name**: over the WebSocket, as
-  `{ "type": "setColor", "key": "background", "r": 0, "g": 0, "b": 0 }` (or
-  with `"color": { "r", "g", "b" }`). Names include `background` and
-  `foreground`; the full list is `tryParseNamedColor` in
-  `BridgeControl.cpp`.
 - **`set_servo_position`**: `POST /api/raw/servo/hold` with
   `{ angle, duration_ms? }`, or over the WebSocket as shown. The angle is in
   degrees and may be fractional; sultana-bot-v3 rounds it for its servo.
+
+The face's colours are not set this way. Background and foreground belong
+to the face preset compiled into the firmware, not to a robot's settings:
+changing them means editing `colours` in the face editor's config and
+regenerating (see
+[`face-editor/EDITOR_OUTPUT.md`](../../face-editor/EDITOR_OUTPUT.md)).

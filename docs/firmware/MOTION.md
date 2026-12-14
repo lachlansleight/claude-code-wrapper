@@ -33,9 +33,9 @@ timeline and combines the two with `combineEmotionVerbFace`.
 - **Emotions:** the arm fields are blended across the triangulation like
   every other field, so the arm's motion changes smoothly with the mood.
 - **Verbs:** arm fields a verb's timeline overrides win by strength; any
-  it doesn't override keep the emotion's values. Every shipped verb sets
-  its own arm motion. The verb `kBaseTargets` rows are empty and aren't
-  used here.
+  it doesn't override keep the emotion's values. Every verb in the
+  built-in preset sets its own arm motion. The verb `baseTargets` rows are
+  empty and aren't used here.
 
 ## Coordinate system
 
@@ -97,15 +97,16 @@ uses when min equals max. `MotionBehaviors::periodMsFor` and
 
 Arm motion is tuned in the face editor: the **Arm** section of each
 emotion anchor's inspector, and `arm_*` overrides on verb keyframes. Save
-writes them into `kBaseTargets` and `kVerbTimelines`. See
+writes them into the built-in preset's `baseTargets` and `verbTimelines`
+(`src/face/BuiltinPreset.generated.h`). See
 [`face-editor/EDITOR_OUTPUT.md`](../../face-editor/EDITOR_OUTPUT.md).
 
 - The ±45° safe range is conservative; widen it only if the mechanics
   allow.
 - The bridge's `set_servo_position` (`{ angle, duration_ms }`) holds a
   given angle for limit testing without reflashing.
-- Bob amplitude is in `kIdleAnim[expression].bob_amplitude_px`; the
-  sentinel `kBobAmpFollowEmotionArm` means `kFrameAnim.emotion_bob_amp_follow_arm`
-  (3 px).
+- Bob amplitude is `bob_amplitude_px` in the expression's row of the
+  preset's `idleAnim`; the sentinel `kBobAmpFollowEmotionArm` means
+  `frameAnim.emotion_bob_amp_follow_arm` (3 px).
 - Servo and arm changes need testing on the robot; the host build doesn't
   move anything.

@@ -2,7 +2,8 @@
 
 A Next.js app for designing Sultana's face. It runs a TypeScript port of the
 firmware's face engine in the browser, so you see exactly what the robot will
-draw, and its **Save** button generates the face data the firmware compiles.
+draw, and its **Save** button generates the face data the firmware compiles:
+its built-in face preset.
 
 What you can edit:
 
@@ -10,6 +11,11 @@ What you can edit:
   face and arm values (each with a blend strength). Add and remove emotions.
 - **Verbs:** the keyframed timeline each verb (Thinking, Reading, Writing,
   Executing, Sleeping, …) plays over the emotion's face. Add and remove verbs.
+
+The config also says which verb the firmware plays for each of its triggers,
+which emotions breathe, which emotion is the resting one, and the face's
+background and foreground colours. These have no UI yet: they are edited in
+the snapshot file (see [Saving](#saving)).
 
 [`EDITOR_OUTPUT.md`](EDITOR_OUTPUT.md) lists every table in the face config
 and which ones the UI edits.
@@ -74,7 +80,7 @@ Control's sections:
 | **Arm position** | Hold the arm at an angle for a while. |
 | **Emotion drivers** | Nudge valence and arousal; hold valence at a target, as an open permission prompt does. |
 | **Custom broadcast** | Send any JSON object to every WebSocket client. |
-| **Robot settings** | A link to the bridge's dashboard, where display mode, arm movement and face colours are set for each robot. |
+| **Robot settings** | A link to the bridge's dashboard, where display mode, arm movement and sound are set for each robot. |
 | **Bridge feed** | The live WebSocket stream: agent events from every agent, raw commands, open permission requests. |
 
 ## Saving
@@ -85,17 +91,19 @@ Control's sections:
 |---|---|
 | `src/app/_lib/face-engine/FACE_CONFIG_DATA.ts` | this editor's engine |
 | `src/app/_lib/face-engine/FACE_CONFIG_DATA.snapshot.json` | this editor, on load |
-| `robot/sultana-bot-v4/src/face/FACE_CONFIG_DATA.h` and the same path in `sultana-bot-v3` | firmware: every face, verb and idle table |
-| `robot/sultana-bot-v4/src/behaviour/EmotionTriangulation.h` (and v3) | firmware: the emotion blend mesh |
-| `robot/sultana-bot-v4/src/face/VerbEnum.generated.h` (and v3) | firmware: the verb enum and its name table |
+| `robot/sultana-bot-v4/src/face/BuiltinPreset.generated.h` and the same path in `sultana-bot-v3` | firmware: the built-in face preset. Every table: faces, idle rows, the emotion blend mesh, verbs with their timelines and notes, which verb each trigger plays, the tuning numbers, the two colours |
 
-Both robots get identical headers; v4 is the primary robot, and a robot
-ignores data for hardware it doesn't have. The list of robots is
-`FIRMWARE_TARGETS` in
+Both robots get the same header; v4 is the primary robot, and a robot
+ignores data for hardware it doesn't have. The header is data only: its
+types are the firmware's own, in `src/face/FacePreset.h`. The list of robots
+is `FIRMWARE_TARGETS` in
 [`face-config-codegen/paths.ts`](src/app/_lib/face-config-codegen/paths.ts).
 
 To regenerate everything from the snapshot without the UI (for example after
-changing an emitter): `npm run emit-config`.
+changing an emitter): `npm run emit-config`. The same command applies a hand
+edit to the snapshot, which is how the parts of the config with no UI are
+changed: `triggers`, `emotionBreathes`, `restingEmotion` and `colours`
+([`EDITOR_OUTPUT.md`](EDITOR_OUTPUT.md) says what each holds).
 
 After saving, rebuild the firmware, and the Sultana app if you want its face to
 match.
@@ -123,9 +131,10 @@ For a hosted bridge, make the editor a key in the bridge's dashboard
 (Devices ▸ Add a machine or tool) and paste it as the Key.
 
 Everything the editor sends is bus-wide: every robot following the bus acts
-on it. A robot's own settings (display mode, arm movement on or off, face
-colours) are not set here: the Control page links to the bridge's
-dashboard, which sets them per robot and shows what each is set to.
+on it. A robot's own settings (display mode, arm movement on or off, sound)
+are not set here: the Control page links to the bridge's dashboard, which
+sets them per robot and shows what each is set to. The face's colours are
+not a robot's setting: they are part of the face config (`colours`).
 
 ## Code layout
 

@@ -6,14 +6,21 @@ The robot's emotional state is modelled as a single point in a 2D space:
 Continuous fields make blending well-defined; named emotions like *Happy*
 or *Frustrated* are derived from the point's position.
 
-Three files own this:
+The emotions themselves are the active preset's: their names, their points,
+their faces and which one is the resting emotion. The code names none of
+them; a `NamedEmotion` is an index. This page gives the built-in preset's
+13.
+
+Two modules and the preset own this:
 
 - `src/behaviour/EmotionSystem.{h,cpp}` — the point and its dynamics.
-- `src/behaviour/EmotionBlend.{h,cpp}` — blend the emotion presets
+- `src/behaviour/EmotionBlend.{h,cpp}` — blend the emotions' rows
   (`FaceParams`, including the arm fields, and the idle-animation rows)
   at the current point.
-- `src/behaviour/EmotionTriangulation.h` — generated table of anchors
-  and Delaunay triangles.
+- The active preset (`src/face/FacePreset.h`) — the emotion points, the
+  pick order, the resting emotion, and the anchors and Delaunay triangles.
+  The built-in preset's are generated, in
+  `src/face/BuiltinPreset.generated.h`.
 
 The exact rules for how events move the point are in
 [`EVENT_RULES.md`](EVENT_RULES.md#emotion-rules).
@@ -31,7 +38,7 @@ raw    ── continuous (v, a), what renderers read
   │
   │ Voronoi assignment + hysteresis
   ▼
-snap   ── nearest NamedEmotion (one of 13)
+snap   ── nearest NamedEmotion (one of the preset's; 13 in the built-in)
 ```
 
 ### Goal layer
@@ -42,8 +49,8 @@ with τ ≈ 6 s, but only from above and only down to the 0.5 baseline
 (`baseline_activation`): below 0.5 it stays put (boot starts it at 0).
 Valence relaxes toward the active driver's target with τ ≈ 90 s (or
 toward 0 with no driver), so held drivers act slowly: a 10 s permission
-wait moves valence only about a tenth of the way to −0.6. The decay constants live in
-`FACE_CONFIG_DATA.h`'s `kEmotionSim` block.
+wait moves valence only about a tenth of the way to −0.6. The decay
+constants are the preset's `emotionSim`.
 
 ### Raw layer
 
@@ -55,10 +62,13 @@ instead of teleporting it.
 
 ### Snap layer
 
-The raw point is assigned to the nearest of the 13 `NamedEmotion`
-anchors using Euclidean distance in (v, a) space. (In practice the snap
-always reports Neutral: `dist_sq_tie_eps` is −7, so the tie test in
-`emotionForPoint` never passes. Nothing visible depends on it.) To prevent flapping
+The raw point is assigned to the nearest of the preset's `NamedEmotion`
+anchors using Euclidean distance in (v, a) space, with ties going to
+whichever comes first in the preset's `pickOrder`. If no emotion is within
+`dist_sq_tie_eps` of the nearest, the snap is the preset's resting emotion.
+(In practice the snap always reports the resting emotion, Neutral in the
+built-in: `dist_sq_tie_eps` is −7, so the tie test in `emotionForPoint`
+never passes. Nothing visible depends on it.) To prevent flapping
 near the Voronoi boundaries:
 
 - The current snap survives until a *meaningfully* closer anchor
@@ -67,8 +77,8 @@ near the Voronoi boundaries:
 
 The snapped name is shown on the debug screen, and `SceneContextFill`
 uses it for the effective expression when no verb is active (so that is
-always `Neutral`). **The face geometry does not use the snap**: it comes
-from the continuous blend at the raw point.
+always the resting emotion's). **The face geometry does not use the
+snap**: it comes from the continuous blend at the raw point.
 
 ## Held drivers
 
@@ -108,7 +118,7 @@ namespace EmotionSystem {
 
 ## Anchor table
 
-The 13 anchors (`FACE_CONFIG_DATA.h::kEmotionPoints`, rounded here) are
+The built-in preset's 13 anchors (its `emotionPoints`, rounded here) are
 placed in (v, a) space. They are moved by dragging them in the face
 editor's Emotions tab; adding or removing an emotion is done there too.
 
@@ -133,13 +143,14 @@ the input to the blend.
 
 ## Triangulation blend
 
-`EmotionTriangulation.h` is **generated** from `kEmotionPoints` by the face
+The triangulation is part of the preset: `anchors` and `triangles`. The
+built-in preset's is **generated** from its emotion points by the face
 editor's Save (`face-editor/`, using `delaunator`), which writes it into
-both firmwares; see
+both firmwares' `BuiltinPreset.generated.h`; see
 [`face-editor/EDITOR_OUTPUT.md`](../../face-editor/EDITOR_OUTPUT.md). It
 contains:
 
-- The 13 anchors, each naming its emotion (`NamedEmotion`).
+- The 13 anchors, each with its emotion's index (`NamedEmotion`).
 - 15 Delaunay triangles, each named by three anchor indices.
 
 At runtime, `EmotionBlend::blendedFaceParams(v, a)`:
@@ -147,7 +158,7 @@ At runtime, `EmotionBlend::blendedFaceParams(v, a)`:
 1. Clamps `(v, a)` to [−1, 1] × [0, 1] and finds the triangle that
    contains it, allowing a small tolerance at the edges (slightly negative
    weights are clamped to 0 and the rest renormalised). If no triangle
-   contains the point, it returns the nearest anchor's preset unblended.
+   contains the point, it returns the nearest anchor's row unblended.
 2. Computes barycentric weights `(la, lb, lc)` for the triangle's three
    anchors.
 3. For every `FaceParams` field, calls `blendParam3()`:
@@ -168,7 +179,7 @@ ParamI16 blendParam3(a, b, c, la, lb, lc) {
 ```
 
 Strength acts as both a per-anchor weight and survives in the output, so
-fields that are "not specified" by an emotion preset (strength 0)
+fields that are "not specified" by an emotion's row (strength 0)
 contribute nothing and don't drag the result toward 0.
 
 The same triangle/barycentrics drive two parallel blends:
@@ -185,7 +196,7 @@ Arm fields are part of `FaceParams`, so they blend like any other field;
 smoothing and the verb combine (see [`MOTION.md`](MOTION.md)).
 
 Each anchor is a single point. At an anchor the blend is that emotion's
-preset exactly; across each triangle the fields vary linearly between its
+row exactly; across each triangle the fields vary linearly between its
 three corners, so the face changes continuously as the point moves.
 
 ## Per-frame update (inside `EmotionSystem::tick()`)
