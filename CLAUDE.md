@@ -47,6 +47,7 @@ in [`docs/archive/cloud-bridge/`](docs/archive/cloud-bridge/PLAN.md).
 bridge-server/                # the bridge service (Node); local or hosted
   src/
     index.ts, http.ts, raw-routes.ts, ws.ts
+    preset-routes.ts          # face presets over HTTP: a person's, and a device asking which to run (hosted)
     buses.ts                  # a bus: its emitter and memory (sessions, permissions)
     publish.ts                # the one way events get onto a bus
     auth.ts, access.ts        # credentials -> Principal; which bus a request means
@@ -56,10 +57,11 @@ bridge-server/                # the bridge service (Node); local or hosted
     activity-classify.ts      # tool name → ActivityKind table
     activity-summary.ts       # ActivityRef.summary builder
     adapters/{claude,codex,cursor,opencode,index,types}.ts
-    presets/                  # face presets: the document, validate.ts, and blob.ts (compiles one for a device)
+    presets/                  # face presets: the document, validate.ts, blob.ts (compiles one for a device), builtin.ts
     transcript.ts             # mid-turn assistant text from Claude transcripts (local mode)
     env-json.ts               # how the hosted bridge's Firebase settings are encoded in its environment
     turn-logs.ts, logger.ts, types.ts, mojibake.ts, dotenv.ts
+  presets/builtin.json        # the built-in face preset, as the face editor's Save wrote it
   dashboard/                  # the web dashboard (React), served by the bridge at /
   forwarders/                 # hook forwarders: Codex, Cursor, OpenCode; Claude Code with a remote bridge
   scripts/bundle.mjs          # esbuild: the bridge as one file plus the dashboard, for the app
@@ -257,6 +259,17 @@ all adapter memory) and infers the resolution
   in a blob; anything it should refuse wants a case in v4's preset test. The
   rules it enforces are also the bridge's (`presets/validate.ts`), and a
   field's range is in both `Face::kFieldRanges` and `presets/fields.ts`.
+- A hosted bridge keeps presets per account and serves each device the one
+  it was given (`src/preset-routes.ts`; the routes are in
+  [`bridge-server/README.md`](bridge-server/README.md#face-presets)). A
+  local bridge keeps none. A device is never pushed a preset: it asks
+  (`POST /api/device/preset/check`), and `device.preset_changed` only tells
+  it to ask again. Both stores implement presets (`store.ts`, `firebase.ts`):
+  a change to one wants the other, and `npm run test:firebase` as well as
+  `npm test`. `scripts/fake-robot.mjs` plays the device's part.
+- `bridge-server/presets/builtin.json` is the bridge's copy of the built-in
+  preset, written by the face editor's Save beside the firmware's headers
+  (never by hand; a test compares it with the editor's snapshot).
 - `robot/*/host/fixtures/builtin.blob` is the built-in preset as a blob.
   Both robots' `make test` and the bridge's `npm test` compare against it,
   so after the built-in changes (the face editor's Save or `npm run

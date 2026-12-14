@@ -219,7 +219,7 @@ For a signed-in person:
 | `PUT /api/presets/:id` | Saves. Takes the version the edit started from. Unchanged content keeps the version; a stale starting version is refused (409); otherwise version + 1, and devices using it are told. |
 | `PATCH /api/presets/:id` | Renames. |
 | `DELETE /api/presets/:id` | Deletes. Devices using it go back to the built-in. |
-| `GET /api/presets/:id/versions`, `POST /api/presets/:id/restore` | Past versions; saving one again as the newest. |
+| `GET /api/presets/:id/versions`, `GET /api/presets/:id/versions/:n`, `POST /api/presets/:id/restore` | Past versions, the content of one, and saving one again as the newest. |
 | `GET /api/presets/builtin` | The built-in preset's content, read-only. |
 | `PATCH /api/devices/:id` (exists) | Gains `preset`. |
 
@@ -227,8 +227,11 @@ For a device, with its key:
 
 | Route | Does |
 |---|---|
-| `POST /api/device/preset/check` | The device sends its blob format, what it is running, and any preset it tried and rejected. The bridge records that on the device and answers with the preset it should run: ID, version, size and CRC, or "built-in". |
+| `POST /api/device/preset/check` | The device sends its blob format, what it is running, and any preset it tried and rejected. The bridge records that on the device and answers with the preset it should run: ID, name, version, size and CRC, or "built-in" (`null`). A format the bridge cannot write is refused (409), and the device keeps what it has. |
 | `GET /api/device/preset/blob?format=N` | The compiled blob for that device's preset. |
+
+The exact bodies and answers are in
+[`bridge-server/README.md`](../../bridge-server/README.md#face-presets).
 
 One new device message, sent to each connected device whose preset was
 saved or whose assignment changed:
@@ -526,7 +529,50 @@ Where each step stands:
     moves, is the time to tidy it, with a schema bump.
     `Face::kVerbTransitionDurMs` stays a firmware constant: the blob does
     not carry the verb cross-fade.
-- Steps 4 to 9: not started.
+- **Step 4** (2026-12-14): done. What it did:
+  - Presets in both stores, behind the `Store` interface: the JSON file
+    (each account's `presets`, every version's content beside it) and
+    Firestore (`accounts/{uid}/presets/{id}` and its `versions/{n}`, the
+    content kept as JSON text because Firestore cannot hold a list of
+    lists). A save is one transaction: it compares the starting version and
+    the content's hash, and only a real change makes a version.
+  - The routes of §4.4 (`src/preset-routes.ts`), with the limits (20
+    presets, 512 KB each) and the validator in front of every save. A
+    device record carries the preset it was given, what it last said it
+    runs, and anything it refused.
+  - `device.preset_changed`, sent to the connected devices a save, an
+    assignment or a deletion affects.
+  - The bridge's own copy of the built-in preset,
+    `bridge-server/presets/builtin.json`, which the editor's Save writes
+    beside the firmware's headers. A new preset starts as a copy of it. A
+    test fails if it and the editor's snapshot differ.
+  - `scripts/fake-robot.mjs` does what a robot will: asks on connecting and
+    when told, downloads a different preset or a newer version, checks the
+    blob's length and checksum, and reports. `scripts/dev-bridges.mjs`
+    makes a preset and gives it to its robot.
+  - Checked: the bridge's tests (104, of which 23 are new: who may reach a
+    preset, versions, the limits, what a device is given and told) and the
+    Firestore ones in the emulators. On `bridge-dev`, the fake robot
+    fetched the seeded preset on connecting; a change saved with curl
+    reached it after the nudge as version 2; the device's record showed it
+    running that; and the firmware's host build loaded the downloaded blob
+    (`sultana-replay --preset`).
+  - Not checked: nothing here has run against the live Firestore project,
+    and the hosted bridge has not been deployed with it.
+  - For step 5: the check answers 409 `format_not_supported` when a device
+    asks for a blob format the bridge does not write, and 409
+    `preset_invalid` if a stored preset no longer compiles; in both the
+    device should keep what it is running. On the built-in there is nothing
+    to compile, so any format is answered `{ preset: null }`.
+  - For step 7: `GET /api/devices` now gives each device's `preset`,
+    `preset_running` and `preset_error`, and `GET /api/presets` gives the
+    devices on each preset and on the built-in; that is what the device
+    page's choice needs.
+  - A change for the app's bundle: the preset compiler is now part of the
+    bridge the apps embed (a local bridge never runs it), so the bundle
+    carries the triangulation library and its licence. The built-in's JSON
+    is not in the bundle.
+- Steps 5 to 9: not started.
 
 ## 7. Open decisions
 

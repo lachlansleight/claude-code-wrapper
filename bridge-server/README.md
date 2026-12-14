@@ -48,6 +48,8 @@ src/
   index.ts               # entry: command line, config, starts everything
   http.ts                # /hooks/*, /hooksRaw/*, /api/*
   raw-routes.ts          # /api/raw/*: commands broadcast to a bus
+  preset-routes.ts       # /api/presets/*, /api/device/preset/*: face presets (hosted mode)
+  http-error.ts          # a refusal with a status and a code
   ws.ts                  # WebSocket hub at /ws
   buses.ts               # a bus: its event emitter and memory (sessions, permissions)
   publish.ts             # the one way an event gets onto a bus; text trimming
@@ -66,10 +68,11 @@ src/
   activity-classify.ts   # tool name → ActivityKind, per agent
   activity-summary.ts    # ActivityRef.summary ("ls -la", "index.ts", ...)
   adapters/              # one parser per agent: claude, codex, cursor, opencode
-  presets/               # face presets: the document, its validator, and the compiler to a blob (no routes yet)
+  presets/               # face presets: the document, its validator, the compiler to a blob, the built-in
   dotenv.ts, mojibake.ts, logger.ts, types.ts
 dashboard/               # the web dashboard (React), built into dist/dashboard
 forwarders/              # hook forwarders for Codex, Cursor, OpenCode, and Claude Code with the bridge elsewhere (see forwarders/README.md)
+presets/builtin.json     # the built-in face preset, written by the face editor's Save
 scripts/
   build-dashboard.mjs    # builds the dashboard
   bundle.mjs             # the bridge as one file plus the dashboard, for the Sultana app
@@ -192,7 +195,9 @@ dependencies in one file that runs on a bare Node 20+, the dashboard in
 `dist/bundle/dashboard/`, and the bundled packages' licences in
 `dist/bundle/licenses/`. The Sultana app embeds it. The bundle is for local
 mode: it leaves out `firebase-admin` and the dashboard's Firebase sign-in
-code, which only a hosted bridge uses.
+code, which only a hosted bridge uses. It does carry the face preset routes
+and compiler, which a local bridge never runs, but not
+`presets/builtin.json`.
 
 ## Buses
 
@@ -416,6 +421,7 @@ All frames are JSON objects with a `type`:
 | `subscribed` | `{ bus, raw, max_text }`: the reply to `subscribe`, and sent with `bus: null` if the bus is deleted. |
 | `raw_hook` | `{ agent, ts, session_id?, hook_type, payload?, truncated_bytes?, device_id? }`: to clients that asked for raw payloads. |
 | `device.set_bus` | `{ bus }`: sent to one device (through `POST /api/clients/:id/send`) to tell it which bus to follow. |
+| `device.preset_changed` | Nothing else in it. Sent to a device when the [face preset](#face-presets) it was given is saved or deleted, or it is given another: it should ask again which to run. Hosted mode. |
 | `active_sessions` | `{ session_ids }`: sent on connect, whenever the list changes, and in reply to `request_sessions`. |
 | `agent_event` | An `AgentEventEnvelope` (below). |
 | `permission_request` | `{ request_id, activity?, description?, opened_at }`, alongside the `permission.requested` `agent_event`. |
@@ -542,6 +548,10 @@ accounts, inside the Firebase Auth and Firestore emulators (ports in
 `firebase.json`). It needs the `firebase` CLI and a Java runtime, touches no
 real project, and is skipped by `npm test`.
 
+`test/preset-routes.test.mjs` covers face presets on a hosted bridge: who
+may reach one, versions, the limits, what a device is given and what it is
+told.
+
 `test/presets.test.mjs` starts no bridge. It checks the rules a face preset
 must keep (`src/presets/validate.ts`) and the blob a preset compiles to
 (`src/presets/blob.ts`), against the firmware's own files: the built-in
@@ -561,7 +571,8 @@ node scripts/dev-bridges.mjs          # add --raw to relay raw payloads too
 runs a throwaway pair that touches neither 8787 nor your settings: a hosted
 bridge on 8798 with a made-up account (kept in `.dev/accounts.json`,
 gitignored), and a local bridge on 8797 relaying to it. It prints the
-sign-in token and device keys. `.claude/launch.json` has it as `bridge-dev`.
+sign-in token and device keys, and makes a face preset that it gives to the
+robot. `.claude/launch.json` has it as `bridge-dev`.
 
 ```bash
 node scripts/fake-robot.mjs --url http://127.0.0.1:8798 --key sdk_dev_robot --bus bus_main
@@ -569,7 +580,11 @@ node scripts/fake-robot.mjs --url http://127.0.0.1:8798 --pair
 ```
 
 stands in for a robot: it pairs from a code, follows a bus, reports its
-settings and obeys the dashboard, printing what it receives.
+settings and obeys the dashboard, printing what it receives. On a hosted
+bridge it also asks which face preset to run, on connecting and whenever it
+is told one changed, downloads it, checks the blob's length and checksum,
+and reports what it runs. `--refuse-presets` makes it report every download
+as one it could not use.
 
 ## The dashboard
 
@@ -663,14 +678,72 @@ code 4001).
 | POST | `/api/buses` | person | `{ name }` → `{ bus }` |
 | PATCH | `/api/buses/:id` | person | `{ name }` → `{ bus }` |
 | DELETE | `/api/buses/:id` | person | → `{ ok }`. Clients following it are sent `subscribed` with `bus: null`. |
-| GET | `/api/devices` | person | `{ devices: [{ id, name, kind, model?, created_at, last_seen_at?, last_bus?, online, bus, client_id?, address?, state? }] }` |
+| GET | `/api/devices` | person | `{ devices: [{ id, name, kind, model?, created_at, last_seen_at?, last_bus?, online, bus, client_id?, address?, state?, preset?, preset_running?, preset_error? }] }`. The last three are [face presets](#face-presets). |
 | POST | `/api/devices` | person | `{ name, kind: "agent" \| "tool" \| "robot" \| "app" }` → `{ device, key }`. The key is shown this once. |
-| PATCH | `/api/devices/:id` | person | `{ name }` → `{ device }` |
+| PATCH | `/api/devices/:id` | person | `{ name }` → `{ device }`. Or `{ preset }`, to give it a face preset: a preset's ID, or `null` or `"builtin"` for the built-in (404 `preset_not_found` otherwise). The device is told. |
 | DELETE | `/api/devices/:id` | person | → `{ ok }` |
 | POST | `/api/pair/start` | no credential | `{ kind?, model?, name? }` → `{ pairing_id, user_code, expires_in, interval }` |
 | POST | `/api/pair/poll` | no credential | `{ pairing_id }` → `202 { status: "pending" }`, `200 { status: "claimed", device_id, key, bus, name }` (once), or `410` |
 | GET | `/api/pair/lookup?code=` | person | → `{ kind, model?, name? }` |
 | POST | `/api/pair/claim` | person | `{ user_code, name?, bus? }` → `{ device, bus }` |
+
+### Face presets
+
+A **face preset** is everything the face editor produces: the emotions,
+verbs, sounds, colours, tuning, and which verb each of the firmware's
+triggers plays. An account keeps up to 20 (512 KB each) and gives one to each
+device; a device given none runs the **built-in** preset compiled into its
+firmware. The design is in
+[`docs/face-presets/PLAN.md`](../docs/face-presets/PLAN.md). Only a hosted
+bridge keeps presets: on a local one every route here answers 404
+`not_available_in_local_mode`.
+
+A preset has an ID (`fp_` and ten characters), a name and a **version**
+that starts at 1. Every save that changes something is the next version, and
+every version is kept. Content is checked before it is stored
+(`src/presets/validate.ts`): what the firmware's loader would refuse is
+answered 400 `invalid_preset` with a `reason`.
+
+For a signed-in person:
+
+| Method | Path | Body → response |
+|---|---|---|
+| GET | `/api/presets` | → `{ presets: [{ id, name, version, content_hash, created_at, updated_at, devices }], builtin: { id: "builtin", name, version: 0, builtin: true, devices }, max }`. `devices` are the IDs of the devices given it. |
+| POST | `/api/presets` | `{ name?, copy_of?, content? }` → `{ preset }`. The content given, else a copy of preset `copy_of`, else a copy of the built-in. 409 `too_many_presets` at the limit. |
+| GET | `/api/presets/builtin` | → `{ preset, content }`: the built-in, which cannot be changed. |
+| GET | `/api/presets/:id` | → `{ preset, content }` |
+| PUT | `/api/presets/:id` | `{ base_version, content }` → `{ preset, changed, devices }`. `base_version` is the version the edit began from: if that is no longer the newest, 409 `{ error: "stale", preset }` and nothing is saved. Content equal to the newest version's saves nothing (`changed: false`). Otherwise the next version, and `devices` are the ones told. 413 over the size limit. |
+| PATCH | `/api/presets/:id` | `{ name }` → `{ preset }`. A name is not a version. |
+| DELETE | `/api/presets/:id` | → `{ ok, devices }`. Every version goes. The devices given it are back on the built-in, and told. |
+| GET | `/api/presets/:id/versions` | → `{ versions: [{ version, saved_at }] }` |
+| GET | `/api/presets/:id/versions/:n` | → `{ preset, version, content }` |
+| POST | `/api/presets/:id/restore` | `{ version }` → as PUT: that version's content saved again as the newest. Versions only go up. |
+
+For a device, with its key (a person's token is refused, 403
+`device_key_required`):
+
+| Method | Path | Body → response |
+|---|---|---|
+| POST | `/api/device/preset/check` | `{ format, running?: { id, version }, failed?: { id, version, reason } }` → `{ preset: null }` for the built-in, or `{ preset: { id, name, version, format, size, crc32 } }`. `format` is the [blob layout](../docs/firmware/PRESET_BLOB.md) the device reads. `running` and `failed` are kept on the device's record as `preset_running` and `preset_error` (each with `at`), for the person to see; an error is cleared when the device next reports running what it was given with nothing refused. 409 `format_not_supported` if the bridge cannot write that layout, 409 `preset_invalid` if the stored preset no longer compiles: either way the device keeps what it has. |
+| GET | `/api/device/preset/blob?format=N` | → the preset compiled for that layout (`application/octet-stream`, with `X-Preset-Id` and `X-Preset-Version`), exactly `size` bytes with the checksum `crc32` that the check gave. 404 `no_preset` on the built-in: that is already in the firmware. |
+
+A device is never sent a preset. It asks when it starts, downloads if the
+answer is a different preset from the one it runs or a newer version of it,
+and reports with another check. A device that is connected when its preset
+changes is sent `{ "type": "device.preset_changed" }`, which carries nothing
+to trust: it answers by asking again.
+
+```bash
+API=http://127.0.0.1:8798; AUTH='Authorization: Bearer dev-user-token'
+curl -s -H "$AUTH" $API/api/presets                                  # the list
+curl -s -H "$AUTH" -X POST $API/api/presets -d '{"name":"Mine"}'     # a copy of the built-in
+curl -s -H "$AUTH" -X PATCH $API/api/devices/dev_robot -d '{"preset":"fp_…"}'
+curl -s -H 'Authorization: Bearer sdk_dev_robot' "$API/api/device/preset/blob?format=1" -o mine.blob
+```
+
+The built-in preset the bridge hands out is `presets/builtin.json`, which the
+face editor's Save writes together with the firmware's copy. It is read when
+first asked for, and is not part of [the bundle](#the-bundle).
 
 ### Pairing
 
@@ -695,7 +768,8 @@ the ones under way.
 - **No transcript reading.** `transcript.ts` opens the path a hook names; on
   a hosted bridge whoever sent the request chose that path.
 - **No turn logs**, and payloads never go in the server log.
-- **Limits** (`limits.ts`): per account 10 buses, 20 devices and 20
+- **Limits** (`limits.ts`): per account 10 buses, 20 devices, 20 face
+  presets of 512 KB each and 20
   WebSocket connections; 50 messages a second per connection; 200 hook POSTs
   a second per account; 4 MB per hook POST; raw payloads over 1 MB passed on without their contents; pairing and
   failed sign-ins rate-limited by address.

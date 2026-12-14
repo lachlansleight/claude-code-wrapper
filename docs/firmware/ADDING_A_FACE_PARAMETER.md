@@ -97,10 +97,12 @@ cd face-editor && npm run emit-config
 ```
 
 This loads the snapshot, migrates it, and writes
-`FACE_CONFIG_DATA.snapshot.json`, `FACE_CONFIG_DATA.ts` and each robot's
-`src/face/BuiltinPreset.generated.h`. Check the diff: every emotion row
-should have gained one cell holding the default, and nothing else should
-have changed.
+`FACE_CONFIG_DATA.snapshot.json`, `FACE_CONFIG_DATA.ts`, each robot's
+`src/face/BuiltinPreset.generated.h` and the bridge's copy of the built-in
+preset, `bridge-server/presets/builtin.json` (the same content as the
+snapshot; the bridge's tests fail if the two differ). Check the diff: every
+emotion row should have gained one cell holding the default, and nothing
+else should have changed.
 
 Then rewrite the built-in preset's blob, which both robots' tests and the
 bridge's compare against:

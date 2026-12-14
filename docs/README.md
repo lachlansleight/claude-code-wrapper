@@ -109,9 +109,9 @@ The docs in the repo, by what you're trying to do. The top-level
 ## Plans
 
 - [ROADMAP.md](ROADMAP.md): what's next, later ideas, and known bugs.
-- [face-presets/PLAN.md](face-presets/PLAN.md): the agreed plan, not yet
-  started, for face data stored with an account, downloaded by devices, and
-  edited on the bridge's site.
+- [face-presets/PLAN.md](face-presets/PLAN.md): the agreed plan, part
+  built (its §6 says which steps), for face data stored with an account,
+  downloaded by devices, and edited on the bridge's site.
 - [archive/README.md](archive/README.md): finished, superseded or dropped
   plans, each marked with what happened to it. The cloud bridge's plan is
   there.

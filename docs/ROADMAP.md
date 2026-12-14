@@ -39,16 +39,24 @@ it has run on the v4 board yet.
 
 ## Planned: face presets
 
-Agreed, with its first three steps built (PSRAM on v3; the firmware naming
+Agreed, with its first four steps built (PSRAM on v3; the firmware naming
 triggers, not verbs, and reading its face data through an active preset;
 the compiled preset, the bridge's compiler for it and the firmware's
-loader): the plan is [`face-presets/PLAN.md`](face-presets/PLAN.md), and
-its §6 says where each step stands. The face data moves out of
+loader; presets stored with an account on a hosted bridge, given to devices
+and served to them compiled): the plan is
+[`face-presets/PLAN.md`](face-presets/PLAN.md), and its §6 says where each
+step stands. The face data moves out of
 the firmware's headers into presets stored with an account on the hosted
 bridge. Devices download the preset they are given, an account can hold
 several, and the face editor becomes part of the bridge's site, which takes
-on the editor's look. Next is step 4: storing presets on the bridge and
-serving them to devices.
+on the editor's look. Next is step 5: the robots fetching, trying and
+keeping the preset they are given.
+
+The bridge's side of that is only reachable by its API so far
+([`bridge-server/README.md`](../bridge-server/README.md#face-presets)): no
+page makes or assigns a preset until steps 7 and 8, and no robot or app asks
+for one until steps 5 and 6. The hosted bridge at `sultanabridge.of.glass`
+has not been deployed with it.
 
 Until the site has a Colours page (step 8), a robot's background and
 foreground can only be changed by editing the built-in preset: the
