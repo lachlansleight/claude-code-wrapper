@@ -17,8 +17,13 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <chrono>
+#include <filesystem>
+#include <fstream>
+#include <string>
 #include <vector>
 
+#include "app/PresetCheck.h"
 #include "app/SceneContextFill.h"
 #include "behaviour/EmotionSystem.h"
 #include "behaviour/VerbSystem.h"
@@ -881,6 +886,7 @@ void keep(const Bytes& blob) {
 }
 
 void testStoredPresets() {
+  SultanaHost::presetStoreUseDirectory(nullptr);
   const Preset& builtin = FaceConfig::builtin();
   const Bytes a1 = BlobWriter::write(builtin, "fp_a", 1);
   const Bytes a2 = BlobWriter::write(builtin, "fp_a", 2);
@@ -1099,6 +1105,258 @@ void testStoredPresets() {
   StoredPreset::begin(false);
 }
 
+// ─── Asking the bridge ───────────────────────────────────────────────────
+//
+// app/PresetCheck.cpp: what a device sends when it asks which preset to run,
+// and what each answer means. The robots and the desktop apps share it.
+
+uint32_t headerU32(const Bytes& blob, size_t at) {
+  return (uint32_t)blob[at] | ((uint32_t)blob[at + 1] << 8) | ((uint32_t)blob[at + 2] << 16) |
+         ((uint32_t)blob[at + 3] << 24);
+}
+
+// The bridge's answer for a preset whose blob is @p blob.
+std::string answerFor(const char* id, uint32_t version, const Bytes& blob) {
+  char json[256];
+  snprintf(json, sizeof(json),
+           "{\"preset\":{\"id\":\"%s\",\"name\":\"Test\",\"version\":%u,\"format\":1,\"size\":%u,\"crc32\":%u}}",
+           id, (unsigned)version, (unsigned)blob.size(), (unsigned)headerU32(blob, 12));
+  return json;
+}
+
+PresetCheck::Answer readAnswer(int status, const std::string& json, const FaceConfig::PresetInfo& running,
+                               const StoredPreset::Refused* refused, PresetCheck::Wanted& wanted) {
+  JsonDocument doc;
+  if (deserializeJson(doc, json)) doc.clear();
+  return PresetCheck::read(status, doc, running, refused, wanted);
+}
+
+void testPresetCheck() {
+  using PresetCheck::Answer;
+  const Preset& builtin = FaceConfig::builtin();
+  const Bytes a1 = BlobWriter::write(builtin, "fp_a", 1);
+  const Bytes a2 = BlobWriter::write(builtin, "fp_a", 2);
+  const FaceConfig::PresetInfo onBuiltin = {"builtin", 0, true};
+  const FaceConfig::PresetInfo onA1 = {"fp_a", 1, false};
+  const StoredPreset::Refused refusedA2 = {"fp_a", 2, "it would not load"};
+  PresetCheck::Wanted wanted;
+
+  // What is sent.
+  JsonDocument ask;
+  PresetCheck::request(onBuiltin, nullptr, ask);
+  std::string body;
+  serializeJson(ask, body);
+  check(body == "{\"format\":1,\"running\":{\"id\":\"builtin\",\"version\":0}}",
+        "the check says which layout is read and what is running");
+  PresetCheck::request(onA1, &refusedA2, ask);
+  body.clear();
+  serializeJson(ask, body);
+  check(body == "{\"format\":1,\"running\":{\"id\":\"fp_a\",\"version\":1},"
+                "\"failed\":{\"id\":\"fp_a\",\"version\":2,\"reason\":\"it would not load\"}}",
+        "and what was refused, with the reason");
+  const StoredPreset::Refused nothing = {"", 0, ""};
+  PresetCheck::request(onA1, &nothing, ask);
+  check(ask["failed"].isUnbound(), "nothing refused sends no refusal");
+  char path[64];
+  PresetCheck::blobPath(path, sizeof(path));
+  check(!strcmp(path, "/api/device/preset/blob?format=1"), "the blob is asked for in the layout this build reads");
+
+  // What comes back.
+  for (int status : {404, 409, 401, 403}) {
+    check(readAnswer(status, "{\"error\":\"x\"}", onA1, nullptr, wanted) == Answer::NotOffered,
+          "a bridge with nothing to offer leaves the device as it is");
+  }
+  for (int status : {0, -1, 500, 502}) {
+    check(readAnswer(status, "", onA1, nullptr, wanted) == Answer::NoAnswer, "no answer is no answer");
+  }
+  check(readAnswer(200, "not json", onA1, nullptr, wanted) == Answer::NoAnswer &&
+            readAnswer(200, "{}", onA1, nullptr, wanted) == Answer::NoAnswer &&
+            readAnswer(200, "{\"preset\":{\"version\":3}}", onA1, nullptr, wanted) == Answer::NoAnswer &&
+            readAnswer(200, "{\"preset\":{\"id\":\"fp_abcdefghijklmnopqrstuvwxyz\",\"version\":3}}", onA1, nullptr,
+                       wanted) == Answer::NoAnswer,
+        "nor is an answer that makes no sense");
+  check(readAnswer(200, "{\"preset\":null}", onA1, nullptr, wanted) == Answer::Builtin, "null is the built-in");
+  check(readAnswer(200, answerFor("fp_a", 1, a1), onBuiltin, nullptr, wanted) == Answer::Fetch &&
+            !strcmp(wanted.id, "fp_a") && wanted.version == 1 && wanted.size == a1.size() &&
+            wanted.crc32 == headerU32(a1, 12),
+        "a preset the device is not running is to be fetched, as described");
+  check(readAnswer(200, answerFor("fp_a", 1, a1), onA1, nullptr, wanted) == Answer::UpToDate,
+        "the version already running is not");
+  check(readAnswer(200, answerFor("fp_a", 2, a2), onA1, nullptr, wanted) == Answer::Fetch, "a newer version is");
+  check(readAnswer(200, answerFor("fp_a", 2, a2), onA1, &refusedA2, wanted) == Answer::UpToDate && wanted.version == 2,
+        "unless it is the one refused");
+
+  // The download.
+  readAnswer(200, answerFor("fp_a", 2, a2), onA1, nullptr, wanted);
+  check(PresetCheck::isBlob(a2.data(), a2.size(), wanted), "the blob the answer described is recognised");
+  check(!PresetCheck::isBlob(a1.data(), a1.size(), wanted) && !PresetCheck::isBlob(a2.data(), a2.size() - 4, wanted) &&
+            !PresetCheck::isBlob(a2.data(), 20, wanted) && !PresetCheck::isBlob(nullptr, a2.size(), wanted),
+        "another version's, a short one, or none at all is not");
+  check(!PresetCheck::sizeAllowed(47) && PresetCheck::sizeAllowed(48) &&
+            PresetCheck::sizeAllowed((uint32_t)FaceConfig::kBlobMaxBytes) &&
+            !PresetCheck::sizeAllowed((uint32_t)FaceConfig::kBlobMaxBytes + 1),
+        "a blob too small or too large to be one is not downloaded");
+}
+
+// ─── The core's side, for the desktop apps ───────────────────────────────
+//
+// The same rules through sultana_core.h, with the presets kept in a real
+// directory: what an app does at launch, on an answer, and on a download.
+
+namespace fs = std::filesystem;
+
+void runCoarse(uint32_t ms) {
+  for (uint32_t t = 0; t < ms; t += 20) sultana_core_tick(gNow += 20);
+}
+
+std::string coreCheckBody() {
+  char body[512];
+  sultana_core_presets_check_body(body, sizeof(body));
+  return body;
+}
+
+int coreAnswer(const std::string& json, int status = 200) {
+  return sultana_core_presets_check_answer(status, json.data(), json.size());
+}
+
+int coreBlob(const Bytes& blob, int status = 200) {
+  return sultana_core_presets_blob(status, blob.data(), blob.size());
+}
+
+bool coreRunning(const char* id, uint32_t version) {
+  return !strcmp(sultana_core_preset_id(), id) && sultana_core_preset_version() == version;
+}
+
+bool coreRefused(const char* id, uint32_t version) {
+  char gotId[24] = "";
+  char reason[64] = "";
+  uint32_t gotVersion = 0;
+  return sultana_core_presets_refused(gotId, sizeof(gotId), &gotVersion, reason, sizeof(reason)) && !strcmp(gotId, id) &&
+         gotVersion == version && reason[0];
+}
+
+void testCoreStoredPresets() {
+  const Preset& builtin = FaceConfig::builtin();
+  const Bytes a1 = BlobWriter::write(builtin, "fp_a", 1);
+  const Bytes a2 = BlobWriter::write(builtin, "fp_a", 2);
+  const Bytes a3 = BlobWriter::write(builtin, "fp_a", 3);
+  const Bytes b1 = BlobWriter::write(builtin, "fp_b", 1);
+  const fs::path dir = fs::temp_directory_path() /
+                       ("sultana-preset-test-" +
+                        std::to_string((unsigned long long)std::chrono::steady_clock::now().time_since_epoch().count()));
+  const std::string dirText = dir.u8string();
+  fs::remove_all(dir);
+  // An app starting: the engine, then its presets.
+  auto launch = [&](bool signedIn = true) {
+    start();
+    sultana_core_presets_begin(signedIn ? dirText.c_str() : nullptr);
+    runCoarse(100);
+  };
+
+  launch();
+  check(coreRunning("builtin", 0) && !sultana_core_presets_on_trial() && fs::is_directory(dir),
+        "an app with nothing kept runs the built-in");
+  check(coreCheckBody() == "{\"format\":1,\"running\":{\"id\":\"builtin\",\"version\":0}}",
+        "and says so when it asks");
+  check(coreAnswer("", 0) == SULTANA_PRESETS_ASK_LATER, "no answer: ask later");
+  check(coreAnswer("{\"error\":\"not_available_in_local_mode\"}", 404) == SULTANA_PRESETS_NOTHING,
+        "a bridge with no presets: nothing to do");
+  check(coreAnswer("{\"preset\":null}") == SULTANA_PRESETS_NOTHING, "the built-in, on the built-in: nothing to do");
+  check(coreBlob(a1) == SULTANA_PRESETS_NOTHING, "a blob nobody asked for is ignored");
+
+  // Given a preset.
+  check(coreAnswer(answerFor("fp_a", 1, a1)) == SULTANA_PRESETS_FETCH, "a preset it is given is to be fetched");
+  check(coreBlob(a2) == SULTANA_PRESETS_ASK_LATER && coreBlob(Bytes(), 500) == SULTANA_PRESETS_ASK_LATER &&
+            coreRunning("builtin", 0),
+        "a download that is not the blob described changes nothing");
+  check(coreBlob(a1) == SULTANA_PRESETS_RESTARTED, "the right one is taken, and the engine starts again");
+  {
+    char state[1024];
+    sultana_core_tick(++gNow);
+    sultana_core_state_json(state, sizeof(state));
+    check(strstr(state, "\"connected\":false") && strstr(state, "\"preset\":\"fp_a\""),
+          "the engine has started again on it, not connected until told");
+  }
+  check(coreRunning("fp_a", 1) && sultana_core_presets_on_trial() && fs::exists(dir / "a.blob") &&
+            fs::exists(dir / "state.txt"),
+        "it is running on trial, and on disk");
+  check(coreAnswer(answerFor("fp_a", 2, a2)) == SULTANA_PRESETS_WAIT, "another waits until the trial is over");
+  runCoarse(31000);
+  check(!sultana_core_presets_on_trial(), "30 s of ticks keep it");
+  launch();
+  check(coreRunning("fp_a", 1) && !sultana_core_presets_on_trial(), "the next launch runs it from disk");
+  launch(false);
+  check(coreRunning("builtin", 0) && fs::exists(dir / "a.blob") && coreAnswer(answerFor("fp_a", 2, a2)) == SULTANA_PRESETS_NOTHING,
+        "an app that is not signed in runs the built-in, asks for nothing, and leaves what is kept");
+  launch();
+  check(coreRunning("fp_a", 1), "signed in again, it runs what it kept");
+
+  // A newer version whose trial the app does not survive.
+  check(coreAnswer(answerFor("fp_a", 2, a2)) == SULTANA_PRESETS_FETCH && coreBlob(a2) == SULTANA_PRESETS_RESTARTED,
+        "a newer version is fetched and tried");
+  runCoarse(5000);
+  check(coreRunning("fp_a", 2) && sultana_core_presets_on_trial() && fs::exists(dir / "b.blob"),
+        "in the other slot");
+  launch();  // the app died, or was quit, 5 s in
+  check(coreRunning("fp_a", 1) && coreRefused("fp_a", 2), "a launch during the trial goes back and refuses it");
+  check(coreCheckBody().find("\"failed\":{\"id\":\"fp_a\",\"version\":2,") != std::string::npos,
+        "which the next check reports");
+  check(coreAnswer(answerFor("fp_a", 2, a2)) == SULTANA_PRESETS_NOTHING, "and it is not fetched again");
+
+  // A blob that is the one described, and is not a preset.
+  {
+    Bytes damaged = a3;
+    damaged[damaged.size() / 2] ^= 0x04;
+    check(coreAnswer(answerFor("fp_a", 3, damaged)) == SULTANA_PRESETS_FETCH &&
+              coreBlob(damaged) == SULTANA_PRESETS_ASK_AGAIN && coreRefused("fp_a", 3) && coreRunning("fp_a", 1),
+          "a blob the loader refuses is refused, and reported at once");
+    char json[160];
+    snprintf(json, sizeof(json), "{\"preset\":{\"id\":\"fp_b\",\"version\":1,\"size\":%u,\"crc32\":1}}",
+             (unsigned)FaceConfig::kBlobMaxBytes + 1);
+    check(coreAnswer(json) == SULTANA_PRESETS_ASK_AGAIN && coreRefused("fp_b", 1),
+          "one too large to be a preset is refused without being fetched");
+  }
+
+  // The built-in chosen, and signing out.
+  check(coreAnswer("{\"preset\":null}") == SULTANA_PRESETS_RESTARTED, "the built-in chosen: the engine starts again");
+  runCoarse(100);
+  check(coreRunning("builtin", 0) && !fs::exists(dir / "a.blob") && !fs::exists(dir / "b.blob") &&
+            !sultana_core_presets_refused(nullptr, 0, nullptr, nullptr, 0),
+        "on the built-in, with nothing kept and nothing refused");
+  check(coreAnswer(answerFor("fp_b", 1, b1)) == SULTANA_PRESETS_FETCH && coreBlob(b1) == SULTANA_PRESETS_RESTARTED,
+        "another preset is taken");
+  runCoarse(31000);
+  sultana_core_presets_forget();
+  runCoarse(100);
+  check(coreRunning("builtin", 0) && !fs::exists(dir / "a.blob") && !fs::exists(dir / "b.blob"),
+        "signing out forgets it");
+  launch();
+  check(coreRunning("builtin", 0), "and it stays forgotten");
+
+  // A record that is not one.
+  check(coreAnswer(answerFor("fp_b", 1, b1)) == SULTANA_PRESETS_FETCH && coreBlob(b1) == SULTANA_PRESETS_RESTARTED,
+        "a preset is taken again");
+  runCoarse(31000);
+  {
+    std::ofstream out(dir / "state.txt", std::ios::binary | std::ios::trunc);
+    out << "\x01\x02 not a record\n\n\nactive 9\n";
+  }
+  launch();
+  check(coreRunning("builtin", 0), "a record that cannot be read means the built-in");
+  {
+    std::ofstream out(dir / "state.txt", std::ios::binary | std::ios::trunc);
+    out << "sultana-presets 1\nactive 7\ntrial x\ncrashes many\nrefused_id\nunknown thing\n";
+  }
+  launch();
+  check(coreRunning("builtin", 0) && !sultana_core_presets_refused(nullptr, 0, nullptr, nullptr, 0),
+        "as do values that make no sense");
+
+  sultana_core_presets_begin(nullptr);
+  SultanaHost::presetStoreUseDirectory(nullptr);
+  fs::remove_all(dir);
+  start();
+}
+
 }  // namespace
 
 int main() {
@@ -1111,6 +1369,8 @@ int main() {
   testFieldExtremes();
   testBlobFuzz();
   testStoredPresets();
+  testPresetCheck();
+  testCoreStoredPresets();
   if (gFailures) {
     printf("preset test: %d FAILED\n", gFailures);
     return 1;

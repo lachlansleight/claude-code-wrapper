@@ -1,7 +1,7 @@
 #pragma once
-// What the preset test can do to the host's stand-in for a robot's preset
-// store (PresetStore_host.cpp): look at it, damage it, and say how the
-// "robot" last stopped.
+// The host's preset store (PresetStore_host.cpp) beyond hal/PresetStore.h:
+// where it keeps things, and what the preset test can do to it (look at it,
+// damage it, and say how the "robot" last stopped).
 
 #include <stdint.h>
 
@@ -10,6 +10,11 @@
 #include "hal/PresetStore.h"
 
 namespace SultanaHost {
+
+/// Keep the slots and the record as files in this directory (a UTF-8 path;
+/// it is made if missing). nullptr or "" keeps them in memory, which is all
+/// the calls below this one act on.
+void presetStoreUseDirectory(const char* utf8Path);
 
 /// A robot fresh from the factory: nothing stored, nothing wrong.
 void presetStoreWipe();

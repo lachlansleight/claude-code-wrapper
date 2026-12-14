@@ -27,7 +27,9 @@ FIRMWARE_SRCS := \
   agents/AgentEvents.cpp \
   agents/BridgeControl.cpp \
   app/EventRouter.cpp \
+  app/PresetCheck.cpp \
   app/SceneContextFill.cpp \
+  app/StoredPreset.cpp \
   app/VerbSound.cpp \
   audio/Synth.cpp \
   behaviour/EmotionBlend.cpp \
@@ -55,6 +57,7 @@ HOST_SRCS := \
   hal/Display_host.cpp \
   hal/Bridge_host.cpp \
   hal/LedRing_host.cpp \
+  hal/PresetStore_host.cpp \
   hal/Sound_host.cpp \
   hal/Stepper_host.cpp \
   core/sultana_core.cpp
@@ -104,10 +107,6 @@ SANITIZE ?= -fsanitize=address,undefined -fno-sanitize-recover=undefined
 endif
 SAN_OBJS := $(addprefix $(BUILD)/san/fw/,$(FIRMWARE_SRCS:.cpp=.o)) \
             $(addprefix $(BUILD)/san/host/,$(HOST_SRCS:.cpp=.o))
-# Robot-only code the preset test also covers: which stored preset a robot
-# starts on (app/StoredPreset.cpp), over an in-memory store. It is not part
-# of SultanaCore; the desktop apps keep their presets themselves.
-STORED_OBJS := $(BUILD)/san/fw/app/StoredPreset.o $(BUILD)/san/host/hal/PresetStore_host.o
 # The built-in preset as a blob: what the bridge's compiler must also produce.
 BUILTIN_BLOB := $(HOST_DIR)/fixtures/builtin.blob
 
@@ -153,9 +152,9 @@ $(SOUND_TEST): $(HOST_DIR)/sound-test/sound_test.cpp $(LIB)
 	$(CXX) $(CXXFLAGS_HOST) $(HOST_DIR)/sound-test/sound_test.cpp $(LIB) -o $@
 
 $(PRESET_TEST): $(HOST_DIR)/preset-test/preset_test.cpp $(HOST_DIR)/core/blob_writer.h \
-                $(HOST_DIR)/hal/PresetStore_host.h $(SAN_OBJS) $(STORED_OBJS)
+                $(HOST_DIR)/hal/PresetStore_host.h $(SAN_OBJS)
 	@mkdir -p $(dir $@)
-	$(CXX) $(CXXFLAGS_HOST) $(SANITIZE) $(HOST_DIR)/preset-test/preset_test.cpp $(SAN_OBJS) $(STORED_OBJS) -o $@ $(LDFLAGS_HOST)
+	$(CXX) $(CXXFLAGS_HOST) $(SANITIZE) $(HOST_DIR)/preset-test/preset_test.cpp $(SAN_OBJS) -o $@ $(LDFLAGS_HOST)
 
 # Golden traces: the robot's behaviour for each fixture, seed 1.
 test: $(CLI) $(STEPPER_SIM) $(SOUND_TEST) $(PRESET_TEST)
@@ -191,4 +190,4 @@ golden: $(CLI)
 clean:
 	rm -rf $(BUILD)
 
--include $(FW_OBJS:.o=.d) $(HOST_OBJS:.o=.d) $(CLI_OBJS:.o=.d) $(SAN_OBJS:.o=.d) $(STORED_OBJS:.o=.d)
+-include $(FW_OBJS:.o=.d) $(HOST_OBJS:.o=.d) $(CLI_OBJS:.o=.d) $(SAN_OBJS:.o=.d)

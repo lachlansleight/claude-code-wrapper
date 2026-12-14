@@ -13,4 +13,18 @@ EXPORTS
   sultana_core_arm_offset_deg
   sultana_core_led_ring_rgb
   sultana_core_led_ring_light
+  sultana_core_audio_enable
+  sultana_core_audio_render
+  sultana_core_load_preset
+  sultana_core_preset_error
+  sultana_core_preset_id
+  sultana_core_preset_version
+  sultana_core_presets_begin
+  sultana_core_presets_forget
+  sultana_core_presets_check_body
+  sultana_core_presets_check_answer
+  sultana_core_presets_blob_path
+  sultana_core_presets_blob
+  sultana_core_presets_on_trial
+  sultana_core_presets_refused
   sultana_core_state_json

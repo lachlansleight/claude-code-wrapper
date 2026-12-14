@@ -123,6 +123,92 @@ bool sultana_core_load_preset(const uint8_t* bytes, size_t len);
 /* Why the last sultana_core_load_preset() returned false; "" if it did not. */
 const char* sultana_core_preset_error(void);
 
+/* The active preset: its ID ("builtin" for the built-in; valid until the
+ * preset next changes) and its version (0 for the built-in). */
+const char* sultana_core_preset_id(void);
+uint32_t sultana_core_preset_version(void);
+
+/*
+ * Stored presets, for a host that is signed in to a hosted bridge.
+ *
+ * Such a host is given a preset as a robot is: it asks the bridge which to
+ * run, downloads it, and keeps it, so that it is there at the next launch
+ * with or without a network. The core holds the rules (the same code the
+ * robots run: src/app/StoredPreset.cpp and PresetCheck.cpp), and the host
+ * does the two HTTP requests. A new preset is on trial until the engine has
+ * ticked for 30 s on it; a launch that finds a trial already begun (the last
+ * run died first) refuses that preset and runs what was kept before it.
+ *
+ * The exchange, with the host's device key as a Bearer token:
+ *
+ *   1. POST /api/device/preset/check with sultana_core_presets_check_body().
+ *   2. Give the status and the answer to sultana_core_presets_check_answer()
+ *      and do what it returns.
+ *   3. For SULTANA_PRESETS_FETCH: GET sultana_core_presets_blob_path(), and
+ *      give the status and the bytes to sultana_core_presets_blob().
+ *
+ * Do it at launch, whenever the bridge sends {"type":"device.preset_changed"},
+ * and when an earlier answer said to.
+ *
+ * Whenever a call here changes the active preset, the engine starts again
+ * from scratch at the next call that takes a time, as after
+ * sultana_core_load_preset(): asleep and disconnected. The host then tells
+ * it again whether its socket is open (sultana_core_set_connected).
+ */
+enum {
+  /* Nothing more to do. */
+  SULTANA_PRESETS_NOTHING = 0,
+  /* Download the blob (step 3). */
+  SULTANA_PRESETS_FETCH = 1,
+  /* The active preset changed, and the engine starts again. */
+  SULTANA_PRESETS_RESTARTED = 2,
+  /* Ask again now (step 1): there is a refusal to report. */
+  SULTANA_PRESETS_ASK_AGAIN = 3,
+  /* The bridge could not be asked, or sent a blob other than the one it
+   * described. Ask again in a minute or so. */
+  SULTANA_PRESETS_ASK_LATER = 4,
+  /* A preset is on trial, so there is nowhere to put another yet. Ask again
+   * once sultana_core_presets_on_trial() is false. */
+  SULTANA_PRESETS_WAIT = 5
+};
+
+/*
+ * Start keeping presets in `directory` (a UTF-8 path; made if missing), and
+ * load whichever is kept there. NULL is a host that is not signed in: the
+ * built-in, with whatever is stored left alone. Call it after
+ * sultana_core_init() at launch, and again when the host signs in. The
+ * engine starts again (see above).
+ */
+void sultana_core_presets_begin(const char* directory);
+
+/* Signing out: forget everything stored and run the built-in. The engine
+ * starts again. */
+void sultana_core_presets_forget(void);
+
+/* The check's request body, as JSON. Returns the length written (excluding
+ * the terminator), truncated to cap - 1; 512 bytes is always enough. */
+size_t sultana_core_presets_check_body(char* out, size_t cap);
+
+/* The check's answer: the HTTP status (0 if there was none) and the body.
+ * Returns one of SULTANA_PRESETS_*. */
+int sultana_core_presets_check_answer(int http_status, const char* json, size_t len);
+
+/* The path and query to GET for the blob. Returns the length written. */
+size_t sultana_core_presets_blob_path(char* out, size_t cap);
+
+/* The download's answer: the HTTP status (0 if there was none) and the
+ * bytes. Returns one of SULTANA_PRESETS_*. The bytes are not kept. */
+int sultana_core_presets_blob(int http_status, const uint8_t* bytes, size_t len);
+
+/* Whether the active preset is still on trial. */
+bool sultana_core_presets_on_trial(void);
+
+/* The preset this host has refused and will not fetch again, if any: its ID
+ * (id_out, at least 24 bytes), its version, and why (reason_out, at least 64
+ * bytes). Any of the three may be NULL. Returns false if there is none. */
+bool sultana_core_presets_refused(char* id_out, size_t id_cap, uint32_t* version_out, char* reason_out,
+                                  size_t reason_cap);
+
 /* Debug snapshot as a JSON object: verb, effective_verb, expression,
  * valence, activation, latched_session, pending_permission, read_tools,
  * write_tools, connected, arm_deg, preset (its ID; "builtin" for the

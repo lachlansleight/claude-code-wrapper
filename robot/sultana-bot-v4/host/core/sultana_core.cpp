@@ -12,7 +12,9 @@
 
 #include "agents/AgentEvents.h"
 #include "app/EventRouter.h"
+#include "app/PresetCheck.h"
 #include "app/SceneContextFill.h"
+#include "app/StoredPreset.h"
 #include "app/VerbSound.h"
 #include "behaviour/EmotionSystem.h"
 #include "behaviour/VerbSystem.h"
@@ -30,6 +32,7 @@
 #include "hal/Settings.h"
 #include "hal/Sound.h"
 #include "core/DebugLog.h"
+#include "PresetStore_host.h"
 #include "host_internal.h"
 
 // ---- Clock ----------------------------------------------------------------
@@ -64,6 +67,8 @@ std::string gLogLine;
 bool gRestartDue = false;
 uint32_t gSeed = 1;
 const char* gPresetError = "";
+// The preset the bridge's last answer asked for: what a blob is checked against.
+PresetCheck::Wanted gWanted = {};
 
 // ---- Cached per-tick state --------------------------------------------------
 
@@ -73,6 +78,20 @@ void forceFaceMode() {
   if (AgentEvents::renderMode() != AgentEvents::RENDER_FACE) {
     AgentEvents::setRenderMode(AgentEvents::RENDER_FACE);
   }
+}
+
+size_t copyOut(const std::string& s, char* out, size_t cap) {
+  if (!out || cap == 0) return 0;
+  const size_t n = s.size() < cap - 1 ? s.size() : cap - 1;
+  memcpy(out, s.data(), n);
+  out[n] = '\0';
+  return n;
+}
+
+// Start on whatever the store now says to run, as a robot's restart would.
+void startOnStored(bool use) {
+  StoredPreset::begin(use);
+  gRestartDue = true;
 }
 
 void appendJsonString(std::string& out, const char* s) {
@@ -200,6 +219,7 @@ bool sultana_core_tick(uint32_t now_ms) {
   EventRouter::tick();
   Face::SceneContext ctx;
   SceneContextFill::fill(ctx);
+  StoredPreset::tick(millis());
   Face::tickEffectiveParams(ctx, millis());
   VerbSound::tick(ctx);
   MotionBehaviors::tick(ctx);
@@ -282,6 +302,115 @@ bool sultana_core_load_preset(const uint8_t* bytes, size_t len) {
 
 const char* sultana_core_preset_error(void) { return gPresetError; }
 
+const char* sultana_core_preset_id(void) { return FaceConfig::activeInfo().id; }
+
+uint32_t sultana_core_preset_version(void) { return FaceConfig::activeInfo().version; }
+
+void sultana_core_presets_begin(const char* directory) {
+  const bool use = directory && *directory;
+  if (use) SultanaHost::presetStoreUseDirectory(directory);
+  gWanted = {};
+  startOnStored(use);
+}
+
+void sultana_core_presets_forget(void) {
+  if (StoredPreset::inUse()) StoredPreset::useBuiltin();
+  gWanted = {};
+  startOnStored(false);
+}
+
+size_t sultana_core_presets_check_body(char* out, size_t cap) {
+  StoredPreset::Refused refused;
+  const bool has = StoredPreset::refused(refused);
+  JsonDocument doc;
+  PresetCheck::request(FaceConfig::activeInfo(), has ? &refused : nullptr, doc);
+  std::string body;
+  serializeJson(doc, body);
+  return copyOut(body, out, cap);
+}
+
+int sultana_core_presets_check_answer(int http_status, const char* json, size_t len) {
+  if (!StoredPreset::inUse()) return SULTANA_PRESETS_NOTHING;
+  JsonDocument answer;
+  if (!json || len == 0 || deserializeJson(answer, json, len)) answer.clear();
+  StoredPreset::Refused refused;
+  const bool has = StoredPreset::refused(refused);
+  // A copy: choosing the built-in below replaces what this refers to.
+  const FaceConfig::PresetInfo running = FaceConfig::activeInfo();
+  switch (PresetCheck::read(http_status, answer, running, has ? &refused : nullptr, gWanted)) {
+    case PresetCheck::Answer::NoAnswer:
+      LOG_WARN("presets: could not ask the bridge which to run (status %d)", http_status);
+      return SULTANA_PRESETS_ASK_LATER;
+    case PresetCheck::Answer::NotOffered:
+      LOG_INFO("presets: the bridge has none for this device (status %d); keeping %s", http_status, running.id);
+      return SULTANA_PRESETS_NOTHING;
+    case PresetCheck::Answer::Builtin:
+      // Nothing is wanted of this device, so nothing it refused matters now.
+      if (StoredPreset::useBuiltin()) {
+        LOG_INFO("presets: back to the built-in face, as the bridge says");
+        startOnStored(true);
+        return SULTANA_PRESETS_RESTARTED;
+      }
+      return SULTANA_PRESETS_NOTHING;
+    case PresetCheck::Answer::UpToDate:
+      return SULTANA_PRESETS_NOTHING;
+    case PresetCheck::Answer::Fetch:
+      break;
+  }
+  if (!PresetCheck::sizeAllowed(gWanted.size)) {
+    StoredPreset::refuse(gWanted.id, gWanted.version, "it is not a size this build can hold");
+    return SULTANA_PRESETS_ASK_AGAIN;
+  }
+  return StoredPreset::onTrial() ? SULTANA_PRESETS_WAIT : SULTANA_PRESETS_FETCH;
+}
+
+size_t sultana_core_presets_blob_path(char* out, size_t cap) {
+  char path[64];
+  PresetCheck::blobPath(path, sizeof(path));
+  return copyOut(path, out, cap);
+}
+
+int sultana_core_presets_blob(int http_status, const uint8_t* bytes, size_t len) {
+  if (!StoredPreset::inUse() || !gWanted.id[0]) return SULTANA_PRESETS_NOTHING;
+  // The blob must be the one the answer described. If the preset was saved
+  // again in between, it is not: ask afresh.
+  if (http_status != 200 || !PresetCheck::isBlob(bytes, len, gWanted)) {
+    LOG_WARN("presets: the download of %s was not what the bridge described (status %d)", gWanted.id, http_status);
+    return SULTANA_PRESETS_ASK_LATER;
+  }
+  const char* why = nullptr;
+  switch (StoredPreset::stage(bytes, len, &why)) {
+    case StoredPreset::Staged::Ok:
+      LOG_INFO("presets: fetched %s version %lu (%u bytes)", gWanted.id, (unsigned long)gWanted.version, (unsigned)len);
+      // A robot restarts here. A host starts its engine again instead, which
+      // is the same thing to the store: the preset's trial begins.
+      startOnStored(true);
+      return SULTANA_PRESETS_RESTARTED;
+    case StoredPreset::Staged::Refused:
+      // Remembered, so it is not fetched again, and reported at once.
+      StoredPreset::refuse(gWanted.id, gWanted.version, why);
+      return SULTANA_PRESETS_ASK_AGAIN;
+    case StoredPreset::Staged::Busy:
+      return SULTANA_PRESETS_WAIT;
+    default:
+      LOG_WARN("presets: %s version %lu was fetched but not kept: %s", gWanted.id, (unsigned long)gWanted.version,
+               why ? why : "");
+      return SULTANA_PRESETS_NOTHING;
+  }
+}
+
+bool sultana_core_presets_on_trial(void) { return StoredPreset::onTrial(); }
+
+bool sultana_core_presets_refused(char* id_out, size_t id_cap, uint32_t* version_out, char* reason_out,
+                                  size_t reason_cap) {
+  StoredPreset::Refused refused;
+  if (!StoredPreset::refused(refused)) return false;
+  copyOut(refused.id, id_out, id_cap);
+  if (version_out) *version_out = refused.version;
+  copyOut(refused.reason, reason_out, reason_cap);
+  return true;
+}
+
 size_t sultana_core_state_json(char* out, size_t cap) {
   if (!out || cap == 0) return 0;
   const AgentEvents::AgentState& st = AgentEvents::state();
@@ -314,10 +443,7 @@ size_t sultana_core_state_json(char* out, size_t cap) {
            (unsigned)g_sultana_millis);
   s += num;
 
-  const size_t n = s.size() < cap - 1 ? s.size() : cap - 1;
-  memcpy(out, s.data(), n);
-  out[n] = '\0';
-  return n;
+  return copyOut(s, out, cap);
 }
 
 }  // extern "C"

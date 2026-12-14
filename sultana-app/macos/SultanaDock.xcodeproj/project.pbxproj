@@ -13,6 +13,8 @@
 		360DA1442228222C3D77B21E /* Bridge_host.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 50F9E8BF2F35F9352192B5F4 /* Bridge_host.cpp */; };
 		38CD2119D11B530E5C780D8F /* SceneContextFill.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4738D9DB8617726928908EAB /* SceneContextFill.cpp */; };
 		5A1D7C3E9B2F4860A1C3E5D2 /* VerbSound.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5A1D7C3E9B2F4860A1C3E5D1 /* VerbSound.cpp */; };
+		7B2E8D4F1A3C4950B6D7E8F8 /* PresetCheck.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7B2E8D4F1A3C4950B6D7E8F7 /* PresetCheck.cpp */; };
+		7B2E8D4F1A3C4950B6D7E8F6 /* StoredPreset.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7B2E8D4F1A3C4950B6D7E8F5 /* StoredPreset.cpp */; };
 		5A1D7C3E9B2F4860A1C3E5D4 /* Synth.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5A1D7C3E9B2F4860A1C3E5D3 /* Synth.cpp */; };
 		5A1D7C3E9B2F4860A1C3E5D6 /* Sound_host.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5A1D7C3E9B2F4860A1C3E5D5 /* Sound_host.cpp */; };
 		398D2276C241A5165EFEA902 /* AgentEvents.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 267612F7A7A9A1E78E8CFC07 /* AgentEvents.cpp */; };
@@ -28,6 +30,7 @@
 		7B2E8D4F1A3C4950B6D7E8F4 /* PresetBlob.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7B2E8D4F1A3C4950B6D7E8F3 /* PresetBlob.cpp */; };
 		857A70FA82A27584900C4203 /* FaceRenderer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 2CA1D476D20D20D2478AFB5F /* FaceRenderer.cpp */; };
 		B2D4F6081A3C5E7092B4D6F1 /* LedRing_host.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A1C3E5F7092B4D6F8A1C3E50 /* LedRing_host.cpp */; };
+		7B2E8D4F1A3C4950B6D7E8FA /* PresetStore_host.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7B2E8D4F1A3C4950B6D7E8F9 /* PresetStore_host.cpp */; };
 		B2D4F6081A3C5E7092B4D6F3 /* Stepper_host.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A1C3E5F7092B4D6F8A1C3E52 /* Stepper_host.cpp */; };
 		918AA9FEDF898CB713AB270B /* Display_host.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8F927A45BA17C4260E9F9F11 /* Display_host.cpp */; };
 		9E68493BFE390CB0117F7F78 /* libSultanaCore.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5C6E2A9EE29FD52546FF51BB /* libSultanaCore.a */; };
@@ -64,6 +67,8 @@
 		3F8E25CE5657F90A6B7329AA /* MotionBehaviors.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = MotionBehaviors.cpp; sourceTree = "<group>"; };
 		4738D9DB8617726928908EAB /* SceneContextFill.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SceneContextFill.cpp; sourceTree = "<group>"; };
 		5A1D7C3E9B2F4860A1C3E5D1 /* VerbSound.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = VerbSound.cpp; sourceTree = "<group>"; };
+		7B2E8D4F1A3C4950B6D7E8F7 /* PresetCheck.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = PresetCheck.cpp; sourceTree = "<group>"; };
+		7B2E8D4F1A3C4950B6D7E8F5 /* StoredPreset.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = StoredPreset.cpp; sourceTree = "<group>"; };
 		5A1D7C3E9B2F4860A1C3E5D3 /* Synth.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Synth.cpp; sourceTree = "<group>"; };
 		5A1D7C3E9B2F4860A1C3E5D5 /* Sound_host.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Sound_host.cpp; sourceTree = "<group>"; };
 		505E78B68903EF65A4AACE71 /* VerbSystem.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = VerbSystem.cpp; sourceTree = "<group>"; };
@@ -75,6 +80,7 @@
 		7F2A85B02D133CCA6150A6D2 /* SceneTypes.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SceneTypes.cpp; sourceTree = "<group>"; };
 		8C73E5391B34A3E3220B2EB8 /* TextScene.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = TextScene.cpp; sourceTree = "<group>"; };
 		A1C3E5F7092B4D6F8A1C3E50 /* LedRing_host.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LedRing_host.cpp; sourceTree = "<group>"; };
+		7B2E8D4F1A3C4950B6D7E8F9 /* PresetStore_host.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = PresetStore_host.cpp; sourceTree = "<group>"; };
 		A1C3E5F7092B4D6F8A1C3E52 /* Stepper_host.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Stepper_host.cpp; sourceTree = "<group>"; };
 		8F927A45BA17C4260E9F9F11 /* Display_host.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Display_host.cpp; sourceTree = "<group>"; };
 		A6B7B186852EE76D45B78D47 /* host_internal.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = host_internal.h; sourceTree = "<group>"; };
@@ -146,6 +152,7 @@
 				50F9E8BF2F35F9352192B5F4 /* Bridge_host.cpp */,
 				8F927A45BA17C4260E9F9F11 /* Display_host.cpp */,
 				A1C3E5F7092B4D6F8A1C3E50 /* LedRing_host.cpp */,
+				7B2E8D4F1A3C4950B6D7E8F9 /* PresetStore_host.cpp */,
 				5A1D7C3E9B2F4860A1C3E5D5 /* Sound_host.cpp */,
 				A1C3E5F7092B4D6F8A1C3E52 /* Stepper_host.cpp */,
 				A6B7B186852EE76D45B78D47 /* host_internal.h */,
@@ -260,6 +267,8 @@
 				ABBC0DF780142B66A03CC1AF /* EventRouter.cpp */,
 				4738D9DB8617726928908EAB /* SceneContextFill.cpp */,
 				5A1D7C3E9B2F4860A1C3E5D1 /* VerbSound.cpp */,
+				7B2E8D4F1A3C4950B6D7E8F7 /* PresetCheck.cpp */,
+				7B2E8D4F1A3C4950B6D7E8F5 /* StoredPreset.cpp */,
 			);
 			path = app;
 			sourceTree = "<group>";
@@ -405,6 +414,8 @@
 				E0EE88C1D52CD0F5128ED46F /* EventRouter.cpp in Sources */,
 				38CD2119D11B530E5C780D8F /* SceneContextFill.cpp in Sources */,
 				5A1D7C3E9B2F4860A1C3E5D2 /* VerbSound.cpp in Sources */,
+				7B2E8D4F1A3C4950B6D7E8F8 /* PresetCheck.cpp in Sources */,
+				7B2E8D4F1A3C4950B6D7E8F6 /* StoredPreset.cpp in Sources */,
 				5A1D7C3E9B2F4860A1C3E5D4 /* Synth.cpp in Sources */,
 				562F3EE0437C400034DDEB85 /* EmotionBlend.cpp in Sources */,
 				694F7BD3105C7D7CA504AE53 /* EmotionSystem.cpp in Sources */,
@@ -428,6 +439,7 @@
 				F2C299DBB576405877E7AF81 /* Settings.cpp in Sources */,
 				918AA9FEDF898CB713AB270B /* Display_host.cpp in Sources */,
 				B2D4F6081A3C5E7092B4D6F1 /* LedRing_host.cpp in Sources */,
+				7B2E8D4F1A3C4950B6D7E8FA /* PresetStore_host.cpp in Sources */,
 				5A1D7C3E9B2F4860A1C3E5D6 /* Sound_host.cpp in Sources */,
 				B2D4F6081A3C5E7092B4D6F3 /* Stepper_host.cpp in Sources */,
 				360DA1442228222C3D77B21E /* Bridge_host.cpp in Sources */,
