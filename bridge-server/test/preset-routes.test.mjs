@@ -388,6 +388,16 @@ describe('what a device runs', () => {
     assert.equal(record.preset_error, undefined)
     assert.deepEqual({ ...record.preset_running, at: 0 }, { id: preset.id, version: 1, at: 0 })
 
+    // A refusal is about the preset the device is given. One it reports
+    // after being given another, or the built-in, is old news.
+    await check(bridge, ROBOT, { running: { id: 'builtin', version: 0 }, failed: { id: preset.id, version: 1, reason: 'set aside' } })
+    assert.equal((await robot()).preset_error.reason, 'set aside')
+    assert.equal((await give(bridge, 'dev_a_robot', null)).data.device.preset_error, undefined, 'a new choice starts clean')
+    await check(bridge, ROBOT, { running: { id: 'builtin', version: 0 }, failed: { id: preset.id, version: 1, reason: 'set aside' } })
+    assert.equal((await robot()).preset_error, undefined, 'a refusal of a preset it no longer has is not kept')
+    await give(bridge, 'dev_a_robot', preset.id)
+    await check(bridge, ROBOT, { running: { id: preset.id, version: 1 } })
+
     // What is not a preset reference is ignored, not stored.
     await check(bridge, ROBOT, { running: { id: 'Not An ID', version: 'x' } })
     assert.equal((await robot()).preset_running.id, preset.id)

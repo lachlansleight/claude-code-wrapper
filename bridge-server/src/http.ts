@@ -525,6 +525,8 @@ async function handle(
       const patch: DevicePatch = {}
       if (b.name !== undefined || b.preset === undefined) patch.name = cleanName(b.name, 'Unnamed device')
       if (b.preset !== undefined) {
+        // Whatever it refused was the preset it had; this is another.
+        patch.preset_error = null
         if (b.preset === null || b.preset === BUILTIN_PRESET_ID) {
           patch.preset = null
         } else if (typeof b.preset === 'string' && (await store.getPreset(who.account, b.preset))) {

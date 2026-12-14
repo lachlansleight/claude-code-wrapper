@@ -135,13 +135,15 @@ async function handleDeviceRoute(c: PresetRouteContext): Promise<boolean> {
     const now = Date.now()
     const running = presetRef(b.running)
     const failed = presetRef(b.failed)
+    const givenId = device.preset ?? BUILTIN_PRESET_ID
     const patch: DevicePatch = {}
     if (running) patch.preset_running = { ...running, at: now }
-    if (failed) {
+    if (failed && failed.id === givenId) {
       const reason = (b.failed as { reason?: unknown }).reason
       patch.preset_error = { ...failed, reason: typeof reason === 'string' ? reason.slice(0, 200) : '', at: now }
-    } else if (running && device.preset_error && running.id === (device.preset ?? BUILTIN_PRESET_ID)) {
-      // Running what it was given, with nothing refused: the trouble is over.
+    } else if (device.preset_error && (failed || running?.id === givenId)) {
+      // Running what it was given with nothing refused, or still carrying a
+      // refusal of a preset it is no longer given: the trouble is over.
       patch.preset_error = null
     }
     if (Object.keys(patch).length > 0) await c.store.updateDevice(who.account, who.device_id, patch)
