@@ -1,6 +1,7 @@
 #include "src/core/DebugLog.h"
 #include "src/app/EventRouter.h"
 #include "src/app/SceneContextFill.h"
+#include "src/app/StoredPreset.h"
 #include "src/app/VerbSound.h"
 #include "src/bridge/BridgeClient.h"
 #include "src/bridge/BridgeDiscovery.h"
@@ -39,6 +40,20 @@ constexpr uint32_t kClockSyncMs = 15000;
 constexpr uint32_t kSceneContextLogMs = 500;
 constexpr uint32_t kBridgeNotFoundHoldMs = 3000;
 uint32_t sLastSceneContextLogMs = 0;
+
+// The way back to the built-in face when a preset has gone wrong and the
+// robot cannot be reached any other way: the button on the back of the
+// body, held down while the robot powers on.
+bool escapeHeld() {
+  pinMode(Board::kEscapeButton, INPUT_PULLUP);
+  delay(10);
+  // Half a second without a break, so a knock or a noisy pin is not enough.
+  for (uint8_t i = 0; i < 20; ++i) {
+    if (digitalRead(Board::kEscapeButton) != LOW) return false;
+    delay(25);
+  }
+  return true;
+}
 
 void onBridgeScanProgress(uint16_t scanned, uint16_t total) {
   Display::drawSearchingForBridge(scanned, total);
@@ -128,6 +143,11 @@ void setup() {
   Touch::begin();
   Imu::begin();
   Sound::begin();
+  // Which face: a preset this robot downloaded and kept, if it follows a
+  // hosted bridge, or else the built-in. Decided here, before anything
+  // reads the preset, and without waiting for any network.
+  CloudConfig::load(gCloud);
+  StoredPreset::begin(gCloud.enabled, escapeHeld() ? "set aside with the button on the robot" : nullptr);
   VerbSound::begin();
   Motion::begin();
   MotionBehaviors::begin();
@@ -180,7 +200,6 @@ void setup() {
     Provisioning::runPortal(gCfg);
   }
 
-  CloudConfig::load(gCloud);
   if (gCloud.enabled) startCloudBridge();
   else startLocalBridge();
 
@@ -197,6 +216,7 @@ void loop() {
   Face::SceneContext ctx;
   SceneContextFill::fill(ctx);
   const uint32_t now = millis();
+  StoredPreset::tick(now);
   Face::tickEffectiveParams(ctx, now);
   VerbSound::tick(ctx);
   MotionBehaviors::tick(ctx);

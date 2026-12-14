@@ -27,6 +27,9 @@
 #include "face/FrameController.h"
 #include "face/PresetBlob.h"
 #include "face/SceneTypes.h"
+#include "PresetStore_host.h"
+#include "app/StoredPreset.h"
+#include "hal/PresetStore.h"
 #include "host_internal.h"
 #include "sultana_core.h"
 
@@ -820,6 +823,282 @@ void testBlobFuzz() {
   start();
 }
 
+// ─── Stored presets ──────────────────────────────────────────────────────
+//
+// app/StoredPreset.cpp over the host's in-memory store: a "robot" that can
+// be restarted, crashed and damaged at will. What must hold is that no
+// sequence leaves it starting on a preset that has not proven itself while
+// one that has is thrown away.
+
+using PresetStore::kNone;
+using PresetStore::kSlotA;
+using PresetStore::kSlotB;
+using StoredPreset::Staged;
+
+uint32_t gLoopMs = 0;
+
+// Nothing in memory survives a restart; the store does.
+void restart(bool afterCrash = false, const char* setAside = nullptr) {
+  SultanaHost::presetStoreSetCrashed(afterCrash);
+  StoredPreset::begin(true, setAside);
+}
+
+// The main loop running for a while.
+void loopFor(uint32_t ms) {
+  for (uint32_t t = 0; t <= ms; t += 100) StoredPreset::tick(gLoopMs + t);
+  gLoopMs += ms;
+}
+
+bool running(const char* id, uint32_t version) {
+  const FaceConfig::PresetInfo& info = FaceConfig::activeInfo();
+  return !info.builtin && !strcmp(info.id, id) && info.version == version;
+}
+
+bool runningBuiltin() { return FaceConfig::activeInfo().builtin && &FaceConfig::active() == &FaceConfig::builtin(); }
+
+bool refusedIs(const char* id, uint32_t version) {
+  StoredPreset::Refused r;
+  return StoredPreset::refused(r) && !strcmp(r.id, id) && r.version == version && r.reason[0];
+}
+
+bool nothingRefused() {
+  StoredPreset::Refused r;
+  return !StoredPreset::refused(r);
+}
+
+Staged stage(const Bytes& blob) {
+  const char* why = nullptr;
+  const Staged result = StoredPreset::stage(blob.data(), blob.size(), &why);
+  check((result == Staged::Ok) == (why == nullptr), "staging says why exactly when it does not succeed");
+  return result;
+}
+
+// A robot that has downloaded @p blob, tried it and kept it.
+void keep(const Bytes& blob) {
+  check(stage(blob) == Staged::Ok, "a good blob is staged");
+  restart();
+  loopFor(StoredPreset::kTrialMs + 1000);
+}
+
+void testStoredPresets() {
+  const Preset& builtin = FaceConfig::builtin();
+  const Bytes a1 = BlobWriter::write(builtin, "fp_a", 1);
+  const Bytes a2 = BlobWriter::write(builtin, "fp_a", 2);
+  const Bytes a3 = BlobWriter::write(builtin, "fp_a", 3);
+  const Bytes a4 = BlobWriter::write(builtin, "fp_a", 4);
+  const Bytes b1 = BlobWriter::write(builtin, "fp_b", 1);
+  PresetStore::State& state = SultanaHost::presetStoreState();
+  auto slot = [](uint8_t s) -> std::vector<uint8_t>& { return SultanaHost::presetStoreSlot(s); };
+
+  // A robot with nothing stored.
+  SultanaHost::presetStoreWipe();
+  restart();
+  check(runningBuiltin() && StoredPreset::inUse() && !StoredPreset::onTrial() && nothingRefused(),
+        "a robot with nothing stored runs the built-in");
+  loopFor(40000);
+  check(SultanaHost::presetStoreStateWrites() == 0, "and writes nothing to its record");
+
+  // The first download: staged, tried, kept.
+  check(stage(a1) == Staged::Ok, "a downloaded preset is staged");
+  check(runningBuiltin(), "staging changes nothing that is running");
+  check(state.trial == kSlotA && !state.trialStarted && state.active == kNone, "it waits in a slot, marked for trial");
+  restart();
+  check(running("fp_a", 1) && StoredPreset::onTrial(), "the next start runs it, on trial");
+  check(state.trialStarted, "and has marked the trial as started before loading it");
+  loopFor(29000);
+  check(StoredPreset::onTrial() && state.active == kNone, "29 s is not long enough to keep it");
+  loopFor(2000);
+  check(!StoredPreset::onTrial() && state.active == kSlotA && state.trial == kNone && !state.trialStarted,
+        "after 30 s of the loop it is kept");
+  const uint32_t writes = SultanaHost::presetStoreStateWrites();
+  restart();
+  loopFor(40000);
+  check(running("fp_a", 1) && !StoredPreset::onTrial(), "and every start after runs it");
+  check(SultanaHost::presetStoreStateWrites() == writes, "an ordinary start writes nothing to the record");
+
+  // A newer version never overwrites the one that works.
+  check(stage(a2) == Staged::Ok && state.trial == kSlotB, "a newer version goes in the other slot");
+  check(slot(kSlotA) == a1, "the kept preset's slot is untouched");
+  check(stage(a3) == Staged::Busy, "nothing more is staged until that one has been tried");
+  restart();
+  check(running("fp_a", 2) && StoredPreset::onTrial(), "the robot restarts onto the new version");
+  check(stage(a3) == Staged::Busy && slot(kSlotA) == a1, "and takes no other while it is on trial");
+  loopFor(10000);
+  restart();  // it did not last: the power went, or it brought the robot down
+  check(running("fp_a", 1) && !StoredPreset::onTrial(), "a trial cut short puts the robot back on what it ran before");
+  check(refusedIs("fp_a", 2), "and the version that failed is remembered as refused");
+  check(state.active == kSlotA && state.trial == kNone && !state.trialStarted, "with the record back as it was");
+  restart();
+  check(running("fp_a", 1) && refusedIs("fp_a", 2), "which stays so over further starts");
+
+  // What to download.
+  {
+    const FaceConfig::PresetInfo now = FaceConfig::activeInfo();
+    check(!StoredPreset::shouldFetch(now, "fp_a", 2, "fp_a", 2), "a refused version is not fetched again");
+    check(StoredPreset::shouldFetch(now, "fp_a", 2, "fp_a", 3), "a newer version than the refused one is");
+    check(!StoredPreset::shouldFetch(now, "fp_a", 2, "fp_a", 1), "the version already running is not");
+    check(StoredPreset::shouldFetch(now, "fp_a", 2, "fp_b", 1), "another preset is, whatever its version");
+    check(StoredPreset::shouldFetch(now, "", 0, "fp_a", 2), "with nothing refused, a newer version is");
+    check(!StoredPreset::shouldFetch(now, nullptr, 0, "", 5) && !StoredPreset::shouldFetch(now, nullptr, 0, nullptr, 5),
+          "a preset with no ID is not");
+    const FaceConfig::PresetInfo onBuiltin = {"builtin", 0, true};
+    check(StoredPreset::shouldFetch(onBuiltin, "", 0, "fp_a", 1), "a robot on the built-in fetches the preset it is given");
+  }
+
+  // The slots take turns, and a kept preset clears what was refused.
+  keep(a3);
+  check(running("fp_a", 3) && state.active == kSlotB && nothingRefused(), "a later version, kept, is the active slot");
+  check(stage(a4) == Staged::Ok && state.trial == kSlotA && slot(kSlotB) == a3, "and the next goes where the old one was");
+  restart();
+  restart();
+  check(running("fp_a", 3) && refusedIs("fp_a", 4) && state.active == kSlotB, "which, failing, leaves the robot on the later one");
+
+  // With nothing to go back to, the built-in.
+  SultanaHost::presetStoreWipe();
+  restart();
+  check(stage(b1) == Staged::Ok, "a first preset is staged");
+  restart();
+  restart(true);  // the trial start ended in a crash
+  check(runningBuiltin() && refusedIs("fp_b", 1) && state.active == kNone && state.trial == kNone,
+        "a first preset that fails its trial leaves the robot on the built-in");
+
+  // What is not a preset is not kept.
+  SultanaHost::presetStoreWipe();
+  restart();
+  keep(a1);
+  {
+    const PresetStore::State before = state;
+    const Bytes half(a2.begin(), a2.begin() + a2.size() / 2);
+    Bytes flipped = a2;
+    flipped[flipped.size() / 2] ^= 0x10;
+    const Bytes newer = BlobWriter::write(builtin, "fp_a", 2, 2);
+    check(stage(half) == Staged::Refused && stage(flipped) == Staged::Refused && stage(newer) == Staged::Refused &&
+              stage(Bytes()) == Staged::Refused,
+          "a damaged blob, or one in a layout this firmware does not read, is refused");
+    check(state.trial == kNone && state.active == before.active && slot(kSlotB).empty() && slot(kSlotA) == a1 &&
+              running("fp_a", 1),
+          "and nothing has changed");
+  }
+
+  // A store that will not take a write.
+  SultanaHost::presetStoreFailWrites(true);
+  check(stage(a2) == Staged::StoreFailed && state.trial == kNone, "a preset that cannot be written is not put on trial");
+  SultanaHost::presetStoreFailWrites(false);
+  check(stage(a2) == Staged::Ok, "it is staged once the store works");
+  SultanaHost::presetStoreFailWrites(true);
+  restart();
+  check(running("fp_a", 1) && !StoredPreset::onTrial(),
+        "a start that cannot mark the trial as started does not try the preset");
+  SultanaHost::presetStoreFailWrites(false);
+  restart();
+  check(running("fp_a", 2) && StoredPreset::onTrial(), "and tries it once the mark can be written");
+  loopFor(31000);
+  check(running("fp_a", 2) && state.active == kSlotB, "after which it is kept as usual");
+
+  // A kept preset whose slot has gone bad.
+  slot(kSlotB)[slot(kSlotB).size() / 3] ^= 0x01;
+  restart();
+  check(runningBuiltin() && state.active == kNone && nothingRefused(),
+        "a kept preset that no longer loads leaves the robot on the built-in, with nothing refused");
+  check(StoredPreset::shouldFetch(FaceConfig::activeInfo(), "", 0, "fp_a", 2), "so it is fetched again");
+  keep(a2);
+  slot(state.active).clear();
+  restart();
+  check(runningBuiltin() && state.active == kNone, "the same when its slot is empty");
+
+  // Crashes.
+  SultanaHost::presetStoreWipe();
+  restart();
+  keep(a1);
+  restart(true);
+  check(running("fp_a", 1) && state.crashes == 1, "one start after a crash is counted, and the preset still runs");
+  restart(false);
+  check(running("fp_a", 1) && state.crashes == 1, "a restart that was not a crash is not counted");
+  loopFor(31000);
+  check(state.crashes == 0, "30 s of running clears the count");
+  restart(true);
+  restart(true);
+  check(running("fp_a", 1) && state.crashes == 2, "two crashed starts in a row are not enough");
+  restart(true);
+  check(runningBuiltin() && refusedIs("fp_a", 1) && state.active == kNone && state.crashes == 0,
+        "the third sends the robot back to the built-in and refuses the preset");
+  restart(true);
+  check(runningBuiltin() && refusedIs("fp_a", 1), "where it stays, however it restarts");
+
+  // The built-in chosen.
+  SultanaHost::presetStoreWipe();
+  restart();
+  check(!StoredPreset::useBuiltin() && SultanaHost::presetStoreStateWrites() == 0,
+        "choosing the built-in on a robot already on it does nothing");
+  keep(a1);
+  StoredPreset::refuse("fp_b", 9, "for the test");
+  check(refusedIs("fp_b", 9), "a preset can be refused by name");
+  check(StoredPreset::useBuiltin(), "choosing the built-in while a stored preset runs asks for a restart");
+  check(state.active == kNone && state.trial == kNone && slot(kSlotA).empty() && slot(kSlotB).empty() && nothingRefused(),
+        "and has emptied the store, with nothing refused");
+  restart();
+  check(runningBuiltin(), "the restart is onto the built-in");
+  StoredPreset::refuse("fp_b", 9, "for the test");
+  restart();
+  check(refusedIs("fp_b", 9), "a refusal survives a restart");
+  check(!StoredPreset::useBuiltin() && nothingRefused(), "and is forgotten when the built-in is chosen");
+  StoredPreset::refuse("fp_b", 9, "for the test");
+  StoredPreset::forgetRefused();
+  restart();
+  check(nothingRefused(), "or when told to forget it");
+
+  // The escape.
+  keep(a1);
+  check(StoredPreset::setAside("set aside in the test"), "setting a running preset aside asks for a restart");
+  check(state.active == kNone && slot(kSlotA).empty() && slot(kSlotB).empty() && refusedIs("fp_a", 1),
+        "the store is emptied and that preset refused");
+  restart();
+  check(runningBuiltin() && refusedIs("fp_a", 1), "so the robot starts on the built-in and will not fetch it back");
+  StoredPreset::forgetRefused();
+  keep(a1);
+  restart(false, "the button");
+  check(runningBuiltin() && refusedIs("fp_a", 1) && state.active == kNone && slot(kSlotA).empty(),
+        "the escape at start-up sets the kept preset aside without loading it");
+  StoredPreset::forgetRefused();
+  keep(a1);
+  check(stage(b1) == Staged::Ok, "another preset is staged");
+  restart(false, "the button");
+  check(runningBuiltin() && refusedIs("fp_b", 1) && state.trial == kNone && state.active == kNone,
+        "with a preset waiting to be tried, the escape refuses that one");
+  SultanaHost::presetStoreWipe();
+  restart(false, "the button");
+  check(runningBuiltin() && nothingRefused(), "the escape with nothing stored refuses nothing");
+
+  // Long text is cut, not overrun.
+  StoredPreset::refuse("fp_abcdefghijklmnopqrstuvwxyz0123456789", 1,
+                       "a reason that goes on for a good deal longer than the sixty-three characters there is room for");
+  {
+    StoredPreset::Refused r;
+    check(StoredPreset::refused(r) && strlen(r.id) == FaceConfig::kPresetIdMax && strlen(r.reason) == sizeof(r.reason) - 1,
+          "an ID or a reason that is too long is cut to fit");
+  }
+
+  // A robot that is not on a hosted bridge, or cannot keep presets.
+  SultanaHost::presetStoreWipe();
+  restart();
+  keep(a1);
+  StoredPreset::begin(false);
+  check(runningBuiltin() && !StoredPreset::inUse(), "a robot not on a hosted bridge runs the built-in");
+  check(state.active == kSlotA && slot(kSlotA) == a1, "and leaves its store alone");
+  check(stage(a2) == Staged::Unavailable && !StoredPreset::useBuiltin() && !StoredPreset::setAside("no") && nothingRefused(),
+        "nothing can be staged, chosen or set aside on it");
+  loopFor(40000);
+  restart();
+  check(running("fp_a", 1), "back on a hosted bridge, it runs what it kept");
+  SultanaHost::presetStoreSetAvailable(false);
+  restart();
+  check(runningBuiltin() && !StoredPreset::inUse() && state.active == kSlotA,
+        "a robot whose store is not there runs the built-in");
+
+  SultanaHost::presetStoreWipe();
+  StoredPreset::begin(false);
+}
+
 }  // namespace
 
 int main() {
@@ -831,6 +1110,7 @@ int main() {
   testBlobDamage();
   testFieldExtremes();
   testBlobFuzz();
+  testStoredPresets();
   if (gFailures) {
     printf("preset test: %d FAILED\n", gFailures);
     return 1;

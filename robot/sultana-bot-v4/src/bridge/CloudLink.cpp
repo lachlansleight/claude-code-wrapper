@@ -1,26 +1,21 @@
 #include "CloudLink.h"
 
 #include <ArduinoJson.h>
-#include <HTTPClient.h>
-#include <NetworkClient.h>
-#include <NetworkClientSecure.h>
 #include <time.h>
 
 #include "../agents/AgentEvents.h"
 #include "../core/DebugLog.h"
+#include "../face/PresetBlob.h"
 #include "../hal/Display.h"
 #include "../hal/Provisioning.h"
 #include "../hal/Settings.h"
-
-// The full Mozilla CA bundle the ESP32 core is built with (in libmbedtls).
-extern const uint8_t kCaBundleStart[] asm("_binary_x509_crt_bundle_start");
-extern const uint8_t kCaBundleEnd[] asm("_binary_x509_crt_bundle_end");
+#include "CloudHttp.h"
+#include "PresetSync.h"
 
 namespace CloudLink {
 
 namespace {
 
-static constexpr uint32_t kHttpTimeoutMs = 8000;
 /// Any time after this (November 2023) means the clock has been set.
 static constexpr time_t kPlausibleTime = 1700000000;
 /// A setting has to hold still this long before it is reported.
@@ -48,42 +43,6 @@ Reported currentSettings() {
 bool sReportDue = false;
 uint32_t sReportDueAt = 0;
 
-/**
- * One JSON request to the hosted bridge. @p key adds an Authorization
- * header when not empty. Returns the HTTP status, or a negative number if
- * the request never got an answer. @p out receives the body when it is JSON.
- */
-int request(const CloudConfig::Config& cfg, const char* method, const char* path,
-            const String& body, const String& key, JsonDocument& out) {
-  NetworkClientSecure secure;
-  NetworkClient plain;
-  HTTPClient http;
-  http.setTimeout(kHttpTimeoutMs);
-  http.setConnectTimeout(kHttpTimeoutMs);
-  bool begun;
-  if (cfg.tls) {
-    secure.setCACertBundle(kCaBundleStart, (size_t)(kCaBundleEnd - kCaBundleStart));
-    begun = http.begin(secure, cfg.host, cfg.port, path, true);
-  } else {
-    begun = http.begin(plain, cfg.host, cfg.port, path, false);
-  }
-  if (!begun) return -1;
-  if (key.length() > 0) http.addHeader("Authorization", String("Bearer ") + key);
-  int status;
-  if (strcmp(method, "POST") == 0) {
-    http.addHeader("Content-Type", "application/json");
-    status = http.POST(body);
-  } else {
-    status = http.GET();
-  }
-  if (status > 0) {
-    const String response = http.getString();
-    if (deserializeJson(out, response)) out.clear();
-  }
-  http.end();
-  return status;
-}
-
 const char* modeName(AgentEvents::RenderMode mode) {
   switch (mode) {
     case AgentEvents::RENDER_TEXT: return "text";
@@ -106,6 +65,9 @@ void sendState() {
   doc["motors_disabled"] = Settings::motorsDisabled();
   doc["sound_volume"] = Settings::soundVolume();
   doc["sound_muted"] = Settings::soundMuted();
+  const FaceConfig::PresetInfo& preset = FaceConfig::activeInfo();
+  doc["preset"] = preset.id;
+  doc["preset_version"] = preset.version;
 
   String json;
   serializeJson(doc, json);
@@ -135,7 +97,14 @@ void onMessage(JsonDocument& doc) {
       LOG_WARN("bridge: bus %s is not there any more; waiting to be given one", sBus.c_str());
     }
     sendState();
+    // Every connection begins by asking which face preset to run.
+    PresetSync::request();
     // Carries on to the handlers below, which use hello too.
+  } else if (strcmp(type, "device.preset_changed") == 0) {
+    // The preset this robot was given was saved, or it was given another.
+    // The frame says nothing more, and need not be believed: ask.
+    PresetSync::request();
+    return;
   } else if (strcmp(type, "device.set_bus") == 0) {
     // The dashboard moving this robot. Remember it, then switch.
     const char* bus = doc["bus"] | "";
@@ -185,7 +154,7 @@ bool syncClock(uint32_t timeoutMs) {
 
 int checkKey(const CloudConfig::Config& cfg) {
   JsonDocument doc;
-  const int status = request(cfg, "GET", "/api/me", String(), cfg.key, doc);
+  const int status = CloudHttp::requestJson(cfg, "GET", "/api/me", String(), cfg.key, doc);
   if (status == 200) return 1;
   if (status == 401) return 0;
   LOG_WARN("cloud: couldn't check the key (status %d)", status);
@@ -202,7 +171,7 @@ void pair(CloudConfig::Config& cfg) {
     ask["name"] = name;
     String body;
     serializeJson(ask, body);
-    const int status = request(cfg, "POST", "/api/pair/start", body, String(), started);
+    const int status = CloudHttp::requestJson(cfg, "POST", "/api/pair/start", body, String(), started);
     const char* pairingId = started["pairing_id"] | "";
     const char* code = started["user_code"] | "";
     if (status != 200 || !*pairingId || !*code) {
@@ -223,7 +192,7 @@ void pair(CloudConfig::Config& cfg) {
       poll["pairing_id"] = id;
       String pollBody;
       serializeJson(poll, pollBody);
-      const int polled = request(cfg, "POST", "/api/pair/poll", pollBody, String(), answer);
+      const int polled = CloudHttp::requestJson(cfg, "POST", "/api/pair/poll", pollBody, String(), answer);
       if (polled == 202 || polled < 0) continue;  // not yet, or a network blip
       if (polled != 200) break;                   // the code ran out: get a new one
       const char* key = answer["key"] | "";
@@ -244,11 +213,13 @@ void begin(const CloudConfig::Config* cfg, Bridge::MessageHandler messages,
   sBus = cfg ? cfg->bus : String();
   sMessages = messages;
   sConnection = connection;
+  PresetSync::begin(cfg);
   Bridge::onMessage(&onMessage);
   Bridge::onConnection(&onConnection);
 }
 
 void tick() {
+  PresetSync::tick();
   if (!Bridge::isConnected()) return;
   const Reported now = currentSettings();
   if (now.version != sReported.version || now.mode != sReported.mode ||

@@ -36,6 +36,20 @@
  *  - `/set-cloud-key <key> [bus]` — set the key by hand, for testing
  *                            without pairing.
  *
+ * Face presets (see docs/firmware/STORED_PRESETS.md):
+ *
+ *  - `/preset`             — which preset is running, whether it is on
+ *                            trial, the stored record, and any preset this
+ *                            robot has refused.
+ *  - `/preset-builtin`     — the escape: go back to the built-in face and
+ *                            refuse the preset that was running, so it is
+ *                            not fetched straight back. Reboots.
+ *  - `/preset-check`       — ask the hosted bridge again which to run.
+ *  - `/cloud-stash`, `/cloud-unstash` — set the hosted-bridge settings
+ *                            (key included) aside and put them back, for
+ *                            trying a robot against a test bridge without
+ *                            losing its pairing.
+ *
  * Unknown commands log a warning and are otherwise ignored. Call
  * tick() from the main loop.
  */

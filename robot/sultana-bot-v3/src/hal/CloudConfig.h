@@ -59,6 +59,16 @@ void clearCredentials();
 void clear();
 
 /**
+ * Copy these settings, key included, to a second namespace, so that a robot
+ * can be pointed at a test bridge and then put back as it was without
+ * pairing again. Pointing it elsewhere forgets its key otherwise.
+ */
+void stash();
+
+/// Put back what stash() copied, and forget the copy. False if there is none.
+bool unstash();
+
+/**
  * Split "https://host[:port]", "http://host:port" or a bare "host[:port]"
  * into its parts. A bare host means TLS on 443. Returns false if there is
  * no host or the port is out of range.

@@ -16,6 +16,18 @@ static constexpr const char* kKeyTls = "tls";
 static constexpr const char* kKeyDevice = "device";
 static constexpr const char* kKeyKey = "key";
 static constexpr const char* kKeyBus = "bus";
+static constexpr const char* kStashNamespace = "cloud_bak";
+static constexpr const char* kKeyStashed = "stashed";
+
+void copySettings(Preferences& from, Preferences& to) {
+  to.putBool(kKeyEnabled, from.getBool(kKeyEnabled, false));
+  to.putString(kKeyHost, from.getString(kKeyHost, kDefaultHost));
+  to.putUShort(kKeyPort, from.getUShort(kKeyPort, 443));
+  to.putBool(kKeyTls, from.getBool(kKeyTls, true));
+  to.putString(kKeyDevice, from.getString(kKeyDevice, ""));
+  to.putString(kKeyKey, from.getString(kKeyKey, ""));
+  to.putString(kKeyBus, from.getString(kKeyBus, ""));
+}
 
 }  // namespace
 
@@ -87,6 +99,33 @@ void clear() {
   p.begin(kNamespace, false);
   p.clear();
   p.end();
+}
+
+void stash() {
+  Preferences live, copy;
+  live.begin(kNamespace, false);
+  copy.begin(kStashNamespace, false);
+  copy.clear();
+  copySettings(live, copy);
+  copy.putBool(kKeyStashed, true);
+  copy.end();
+  live.end();
+  LOG_INFO("cloud: settings set aside");
+}
+
+bool unstash() {
+  Preferences live, copy;
+  copy.begin(kStashNamespace, false);
+  const bool have = copy.getBool(kKeyStashed, false);
+  if (have) {
+    live.begin(kNamespace, false);
+    copySettings(copy, live);
+    live.end();
+    copy.clear();
+    LOG_INFO("cloud: settings put back");
+  }
+  copy.end();
+  return have;
 }
 
 bool parseUrl(const String& url, String& host, uint16_t& port, bool& tls) {

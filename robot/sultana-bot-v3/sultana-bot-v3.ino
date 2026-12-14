@@ -1,6 +1,7 @@
 #include "src/core/DebugLog.h"
 #include "src/app/EventRouter.h"
 #include "src/app/SceneContextFill.h"
+#include "src/app/StoredPreset.h"
 #include "src/bridge/BridgeClient.h"
 #include "src/bridge/BridgeDiscovery.h"
 #include "src/bridge/CloudLink.h"
@@ -100,6 +101,13 @@ void setup() {
 
   Settings::begin();
   Display::begin();
+  // Which face: a preset this robot downloaded and kept, if it follows a
+  // hosted bridge, or else the built-in. Decided here, before anything
+  // reads the preset, and without waiting for any network. This robot has
+  // no button to set a preset aside with: its escape is /preset-builtin
+  // over serial.
+  CloudConfig::load(gCloud);
+  StoredPreset::begin(gCloud.enabled);
   Motion::begin();
   MotionBehaviors::begin();
   Face::begin();
@@ -151,7 +159,6 @@ void setup() {
     Provisioning::runPortal(gCfg);
   }
 
-  CloudConfig::load(gCloud);
   if (gCloud.enabled) startCloudBridge();
   else startLocalBridge();
 
@@ -168,6 +175,7 @@ void loop() {
   Face::SceneContext ctx;
   SceneContextFill::fill(ctx);
   const uint32_t now = millis();
+  StoredPreset::tick(now);
   Face::tickEffectiveParams(ctx, now);
   MotionBehaviors::tick(ctx);
   Motion::tick();

@@ -2,7 +2,10 @@
 
 #include <Arduino.h>
 
+#include "../app/StoredPreset.h"
+#include "../bridge/PresetSync.h"
 #include "../core/DebugLog.h"
+#include "../face/PresetBlob.h"
 #include "Board.h"
 #include "CloudConfig.h"
 #include "Display.h"
@@ -10,6 +13,7 @@
 #include "LedRing.h"
 #include "Mic.h"
 #include "Motion.h"
+#include "PresetStore.h"
 #include "Provisioning.h"
 #include "Settings.h"
 #include "Sound.h"
@@ -299,6 +303,60 @@ void dispatch(const String& raw) {
     return;
   }
 
+  if (cmd == "/cloud-stash") {
+    LOG_INFO("serial: /cloud-stash");
+    CloudConfig::stash();
+    return;
+  }
+  if (cmd == "/cloud-unstash") {
+    if (!CloudConfig::unstash()) {
+      LOG_WARN("serial: /cloud-unstash: nothing was set aside");
+      return;
+    }
+    LOG_INFO("serial: /cloud-unstash (rebooting)");
+    delay(100);
+    ESP.restart();
+    return;
+  }
+
+  if (cmd == "/preset") {
+    const FaceConfig::PresetInfo& info = FaceConfig::activeInfo();
+    LOG_INFO("preset: running %s version %lu%s", info.id, (unsigned long)info.version,
+             StoredPreset::onTrial() ? " (on trial)" : "");
+    if (!StoredPreset::inUse()) {
+      LOG_INFO("preset: this robot keeps none (it is not on a hosted bridge, or has nowhere to keep one)");
+      return;
+    }
+    PresetStore::State s;
+    PresetStore::loadState(s);
+    LOG_INFO("preset: record: active slot %u, trial slot %u%s, crashed starts %u", (unsigned)s.active,
+             (unsigned)s.trial, s.trialStarted ? " (started)" : "", (unsigned)s.crashes);
+    StoredPreset::Refused r;
+    if (StoredPreset::refused(r)) {
+      LOG_INFO("preset: refused %s version %lu: %s", r.id, (unsigned long)r.version, r.reason);
+    }
+    LOG_INFO("preset: free memory %u KB internal, %u KB PSRAM", (unsigned)(ESP.getFreeHeap() / 1024),
+             (unsigned)(ESP.getFreePsram() / 1024));
+    return;
+  }
+  if (cmd == "/preset-builtin") {
+    // The escape: back to the built-in face, and the preset that was running
+    // is not fetched again until a newer version of it is saved.
+    LOG_INFO("serial: /preset-builtin");
+    const bool restart = StoredPreset::setAside("set aside over serial");
+    if (restart) {
+      LOG_INFO("serial: rebooting onto the built-in face");
+      delay(100);
+      ESP.restart();
+    }
+    return;
+  }
+  if (cmd == "/preset-check") {
+    LOG_INFO("serial: /preset-check (asking the bridge which preset to run)");
+    PresetSync::request();
+    return;
+  }
+
   if (dispatchHardware(cmd, arg)) return;
 
   LOG_WARN("serial: unknown command \"%s\"", cmd.c_str());
@@ -317,6 +375,9 @@ void displayStartMessage() {
   LOG_INFO("/cloud - Show hosted-bridge settings, /set-cloud <url> - Use a hosted bridge");
   LOG_INFO("/cloud-off - Use a bridge on this network, /cloud-forget - Pair again");
   LOG_INFO("/set-cloud-key <key> [bus] - Set the key by hand (testing)");
+  LOG_INFO("/cloud-stash - Set the cloud settings aside, /cloud-unstash - Put them back");
+  LOG_INFO("/preset - Which face preset is running, /preset-check - Ask the bridge again");
+  LOG_INFO("/preset-builtin - Back to the built-in face (the escape)");
   LOG_INFO("Hardware checks:");
   LOG_INFO("/beep [hz] [ms], /chord, /noise [note], /volume [0-100], /mute [0|1] - Speaker");
   LOG_INFO("/led [r g b], /led-boot, /led-brightness [0-100] - LED ring");

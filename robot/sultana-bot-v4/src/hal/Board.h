@@ -81,6 +81,10 @@ static constexpr int kPowerHold = 7;
 static constexpr int kBatteryAdc = 8;  ///< ADC1 channel 7, through a 3:1 divider (unused).
 
 static constexpr int kBootButton = 0;
+/// A momentary button on the back of the body, to ground (test pad TP2).
+/// Held at power-on it sends the robot back to the built-in face. Not built
+/// yet: with nothing connected the pin's pull-up reads as "not held".
+static constexpr int kEscapeButton = 13;
 
 // SD card (unused): SCK 14, CMD/MOSI 17, D0/MISO 16, CS on kExioSdCs.
 // RTC interrupt (unused): GPIO9.

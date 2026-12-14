@@ -10,19 +10,22 @@
  * @brief What a robot does on a bridge beyond listening: pairing, telling
  * the bridge about itself, and changing bus when told to.
  *
- * Three jobs:
+ * Four jobs:
  *
  *  - **Pairing** (hosted bridges only). A robot with no key asks the
  *    hosted bridge for a short code and shows it. Someone types the code
  *    into the dashboard, and the robot, polling, collects its device ID,
  *    its key and the bus it should follow. Nobody types a key.
  *  - **Reporting.** Once connected, the robot sends a `device.state` frame
- *    saying what it is and how it is set (display mode, arm movement,
- *    colours), and again whenever a setting changes, so the dashboard's
- *    robot page shows the truth.
+ *    saying what it is, how it is set (display mode, arm movement) and
+ *    which face preset it runs, and again whenever a setting changes, so
+ *    the dashboard's robot page shows the truth.
  *  - **Following a bus.** A `device.set_bus` frame from the dashboard is
  *    stored and acted on at once, with a `subscribe` frame rather than a
  *    reconnect (which would mean another TLS handshake).
+ *  - **Asking for its face preset** (hosted bridges only), on connecting
+ *    and whenever a `device.preset_changed` frame arrives. PresetSync does
+ *    the asking; this only says when.
  *
  * It sits between BridgeClient and EventRouter: begin() takes over
  * BridgeClient's handler slots, deals with the frames above, and passes
@@ -65,7 +68,8 @@ void pair(CloudConfig::Config& cfg);
 void begin(const CloudConfig::Config* cfg, Bridge::MessageHandler messages,
            Bridge::ConnectionHandler connection);
 
-/// Re-send `device.state` when a setting has changed. Call every loop.
+/// Re-send `device.state` when a setting has changed, and keep PresetSync
+/// going. Call every loop.
 void tick();
 
 }  // namespace CloudLink
