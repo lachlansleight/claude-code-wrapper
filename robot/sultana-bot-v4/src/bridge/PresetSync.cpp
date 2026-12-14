@@ -6,6 +6,7 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 
+#include "../app/PresetCheck.h"
 #include "../app/StoredPreset.h"
 #include "../core/DebugLog.h"
 #include "../face/PresetBlob.h"
@@ -61,10 +62,6 @@ uint8_t sRetries = 0;
 bool sRetryDue = false;
 uint32_t sRetryAtMs = 0;
 
-uint32_t readU32(const uint8_t* p) {
-  return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
-}
-
 // Runs on the task. Touches only `job` and the network.
 void check(Job& job) {
   job.outcome = Outcome::NoAnswer;
@@ -72,64 +69,45 @@ void check(Job& job) {
   job.length = 0;
   job.id[0] = '\0';
   job.version = 0;
+  const StoredPreset::Refused* refused = job.hasRefused ? &job.refused : nullptr;
 
   JsonDocument ask;
-  ask["format"] = FaceConfig::kBlobFormat;
-  ask["running"]["id"] = job.running.id;
-  ask["running"]["version"] = job.running.version;
-  if (job.hasRefused) {
-    ask["failed"]["id"] = job.refused.id;
-    ask["failed"]["version"] = job.refused.version;
-    ask["failed"]["reason"] = job.refused.reason;
-  }
+  PresetCheck::request(job.running, refused, ask);
   String body;
   serializeJson(ask, body);
 
   JsonDocument answer;
-  job.status = CloudHttp::requestJson(*sCfg, "POST", "/api/device/preset/check", body, sCfg->key, answer);
-  if (job.status == 404 || job.status == 409 || job.status == 401 || job.status == 403) {
-    // No presets on this bridge; a preset this firmware cannot be given; or
-    // a key that no longer works, which the connection will find out too.
-    job.outcome = Outcome::NotOffered;
-    return;
-  }
-  if (job.status != 200 || answer["preset"].isUnbound()) return;
-  if (answer["preset"].isNull()) {
-    job.outcome = Outcome::Builtin;
-    return;
-  }
-
-  const char* id = answer["preset"]["id"] | "";
-  const uint32_t version = answer["preset"]["version"] | 0u;
-  const uint32_t size = answer["preset"]["size"] | 0u;
-  const uint32_t crc = answer["preset"]["crc32"] | 0u;
-  if (!*id || strlen(id) > FaceConfig::kPresetIdMax) return;
-  snprintf(job.id, sizeof(job.id), "%s", id);
-  job.version = version;
-
-  if (!StoredPreset::shouldFetch(job.running, job.hasRefused ? job.refused.id : "", job.refused.version, id, version)) {
-    job.outcome = Outcome::UpToDate;
-    return;
+  job.status = CloudHttp::requestJson(*sCfg, "POST", PresetCheck::kCheckPath, body, sCfg->key, answer);
+  PresetCheck::Wanted wanted;
+  const PresetCheck::Answer what = PresetCheck::read(job.status, answer, job.running, refused, wanted);
+  snprintf(job.id, sizeof(job.id), "%s", wanted.id);
+  job.version = wanted.version;
+  switch (what) {
+    case PresetCheck::Answer::NoAnswer: return;
+    case PresetCheck::Answer::NotOffered: job.outcome = Outcome::NotOffered; return;
+    case PresetCheck::Answer::Builtin: job.outcome = Outcome::Builtin; return;
+    case PresetCheck::Answer::UpToDate: job.outcome = Outcome::UpToDate; return;
+    case PresetCheck::Answer::Fetch: break;
   }
   // A size this firmware would refuse anyway is not worth the download.
-  if (size < 48 || size > FaceConfig::kBlobMaxBytes) {
+  if (!PresetCheck::sizeAllowed(wanted.size)) {
     job.outcome = Outcome::Fetched;  // with no blob: refused, below
     return;
   }
 
-  uint8_t* blob = PresetStore::alloc(size);
+  uint8_t* blob = PresetStore::alloc(wanted.size);
   if (!blob) return;
   char path[64];
-  snprintf(path, sizeof(path), "/api/device/preset/blob?format=%u", (unsigned)FaceConfig::kBlobFormat);
-  job.status = CloudHttp::getBytes(*sCfg, path, sCfg->key, blob, size);
+  PresetCheck::blobPath(path, sizeof(path));
+  job.status = CloudHttp::getBytes(*sCfg, path, sCfg->key, blob, wanted.size);
   // The blob must be the one the check described. If the preset was saved
   // again in between, it is not: ask afresh.
-  if (job.status != 200 || readU32(blob + 8) != size || readU32(blob + 12) != crc) {
+  if (job.status != 200 || !PresetCheck::isBlob(blob, wanted.size, wanted)) {
     PresetStore::release(blob);
     return;
   }
   job.blob = blob;
-  job.length = size;
+  job.length = wanted.size;
   job.outcome = Outcome::Fetched;
 }
 
