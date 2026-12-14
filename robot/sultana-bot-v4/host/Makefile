@@ -38,6 +38,7 @@ FIRMWARE_SRCS := \
   face/EffectsRenderer.cpp \
   face/FacePreset.cpp \
   face/FaceRenderer.cpp \
+  face/PresetBlob.cpp \
   face/FrameController.cpp \
   face/FrameEffective.cpp \
   face/LedSpotlight.cpp \
@@ -92,7 +93,19 @@ CLI := $(BUILD)/sultana-replay
 STEPPER_SIM := $(BUILD)/stepper-sim
 # The synth and the verb sound player, checked against the host build.
 SOUND_TEST := $(BUILD)/sound-test
+# The preset test feeds the loader damaged blobs, so it and all the firmware
+# it links are built again with the sanitizers on. Set SANITIZE= (empty) for
+# a compiler that has none.
 PRESET_TEST := $(BUILD)/preset-test
+ifeq ($(OS),Windows_NT)
+SANITIZE ?=
+else
+SANITIZE ?= -fsanitize=address,undefined -fno-sanitize-recover=undefined
+endif
+SAN_OBJS := $(addprefix $(BUILD)/san/fw/,$(FIRMWARE_SRCS:.cpp=.o)) \
+            $(addprefix $(BUILD)/san/host/,$(HOST_SRCS:.cpp=.o))
+# The built-in preset as a blob: what the bridge's compiler must also produce.
+BUILTIN_BLOB := $(HOST_DIR)/fixtures/builtin.blob
 
 FIXTURES := $(wildcard $(HOST_DIR)/fixtures/*.jsonl)
 GOLDENS  := $(FIXTURES:.jsonl=.trace.txt)
@@ -108,6 +121,14 @@ $(BUILD)/fw/%.o: $(FW_DIR)/%.cpp
 $(BUILD)/host/%.o: $(HOST_DIR)/%.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS_HOST) -I$(HOST_DIR)/cli -c $< -o $@
+
+$(BUILD)/san/fw/%.o: $(FW_DIR)/%.cpp
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS_FW) $(SANITIZE) -c $< -o $@
+
+$(BUILD)/san/host/%.o: $(HOST_DIR)/%.cpp
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS_HOST) $(SANITIZE) -I$(HOST_DIR)/cli -c $< -o $@
 
 $(LIB): $(FW_OBJS) $(HOST_OBJS)
 	@rm -f $@
@@ -127,9 +148,9 @@ $(SOUND_TEST): $(HOST_DIR)/sound-test/sound_test.cpp $(LIB)
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS_HOST) $(HOST_DIR)/sound-test/sound_test.cpp $(LIB) -o $@
 
-$(PRESET_TEST): $(HOST_DIR)/preset-test/preset_test.cpp $(LIB)
+$(PRESET_TEST): $(HOST_DIR)/preset-test/preset_test.cpp $(HOST_DIR)/core/blob_writer.h $(SAN_OBJS)
 	@mkdir -p $(dir $@)
-	$(CXX) $(CXXFLAGS_HOST) $(HOST_DIR)/preset-test/preset_test.cpp $(LIB) -o $@
+	$(CXX) $(CXXFLAGS_HOST) $(SANITIZE) $(HOST_DIR)/preset-test/preset_test.cpp $(SAN_OBJS) -o $@ $(LDFLAGS_HOST)
 
 # Golden traces: the robot's behaviour for each fixture, seed 1.
 test: $(CLI) $(STEPPER_SIM) $(SOUND_TEST) $(PRESET_TEST)
@@ -141,12 +162,23 @@ test: $(CLI) $(STEPPER_SIM) $(SOUND_TEST) $(PRESET_TEST)
 	    echo "ok      $$name"; rm -f $(BUILD)/$$name.diff; \
 	  else echo "CHANGED $$name (see build/$$name.diff)"; status=1; fi; \
 	done; \
+	if $(CLI) --dump-builtin $(BUILD)/builtin.blob && cmp -s $(BUILD)/builtin.blob $(BUILTIN_BLOB); then \
+	  echo "ok      builtin.blob"; \
+	else echo "CHANGED builtin.blob: the built-in preset is not the committed blob (run make golden)"; status=1; fi; \
+	for f in $(FIXTURES); do \
+	  g=$${f%.jsonl}.trace.txt; name=$$(basename $$f .jsonl); \
+	  if $(CLI) $$f --preset $(BUILTIN_BLOB) --trace --seed 1 | diff -u $$g - > $(BUILD)/$$name.blob.diff \
+	     && [ "$$($(CLI) $$f --seed 1 --frame-hash)" = "$$($(CLI) $$f --preset $(BUILTIN_BLOB) --seed 1 --frame-hash)" ]; then \
+	    echo "ok      $$name, from the blob"; rm -f $(BUILD)/$$name.blob.diff; \
+	  else echo "CHANGED $$name when the built-in is loaded from its blob (see build/$$name.blob.diff)"; status=1; fi; \
+	done; \
 	$(STEPPER_SIM) || status=1; \
 	$(SOUND_TEST) || status=1; \
 	$(PRESET_TEST) || status=1; \
 	exit $$status
 
 golden: $(CLI)
+	@$(CLI) --dump-builtin $(BUILTIN_BLOB) && echo "wrote builtin.blob"
 	@for f in $(FIXTURES); do \
 	  $(CLI) $$f --trace --seed 1 > $${f%.jsonl}.trace.txt && echo "wrote $$(basename $${f%.jsonl}).trace.txt"; \
 	done
@@ -154,4 +186,4 @@ golden: $(CLI)
 clean:
 	rm -rf $(BUILD)
 
--include $(FW_OBJS:.o=.d) $(HOST_OBJS:.o=.d) $(CLI_OBJS:.o=.d)
+-include $(FW_OBJS:.o=.d) $(HOST_OBJS:.o=.d) $(CLI_OBJS:.o=.d) $(SAN_OBJS:.o=.d)

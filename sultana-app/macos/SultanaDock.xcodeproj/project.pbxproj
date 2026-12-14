@@ -25,6 +25,7 @@
 		73646747FB031E2A93D454E6 /* SceneTypes.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7F2A85B02D133CCA6150A6D2 /* SceneTypes.cpp */; };
 		81ACC1710A2A358E81CA4161 /* VerbTimeline.cpp in Sources */ = {isa = PBXBuildFile; fileRef = BD37B6B5635D2C58910CE3D8 /* VerbTimeline.cpp */; };
 		7B2E8D4F1A3C4950B6D7E8F2 /* FacePreset.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7B2E8D4F1A3C4950B6D7E8F1 /* FacePreset.cpp */; };
+		7B2E8D4F1A3C4950B6D7E8F4 /* PresetBlob.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7B2E8D4F1A3C4950B6D7E8F3 /* PresetBlob.cpp */; };
 		857A70FA82A27584900C4203 /* FaceRenderer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 2CA1D476D20D20D2478AFB5F /* FaceRenderer.cpp */; };
 		B2D4F6081A3C5E7092B4D6F1 /* LedRing_host.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A1C3E5F7092B4D6F8A1C3E50 /* LedRing_host.cpp */; };
 		B2D4F6081A3C5E7092B4D6F3 /* Stepper_host.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A1C3E5F7092B4D6F8A1C3E52 /* Stepper_host.cpp */; };
@@ -82,6 +83,7 @@
 		B6CDB6E5D160E013280D3C68 /* Sultana.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Sultana.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		BD37B6B5635D2C58910CE3D8 /* VerbTimeline.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = VerbTimeline.cpp; sourceTree = "<group>"; };
 		7B2E8D4F1A3C4950B6D7E8F1 /* FacePreset.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = FacePreset.cpp; sourceTree = "<group>"; };
+		7B2E8D4F1A3C4950B6D7E8F3 /* PresetBlob.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = PresetBlob.cpp; sourceTree = "<group>"; };
 		CF32D25277F9CAFD09F2911C /* sultana_core.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = sultana_core.cpp; sourceTree = "<group>"; };
 		D5BF01B63C781BB13BB6AF14 /* ActivityDots.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ActivityDots.cpp; sourceTree = "<group>"; };
 		DA6E5C470DA48B02D07B028C /* EmotionSystem.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = EmotionSystem.cpp; sourceTree = "<group>"; };
@@ -204,6 +206,7 @@
 				8C73E5391B34A3E3220B2EB8 /* TextScene.cpp */,
 				BD37B6B5635D2C58910CE3D8 /* VerbTimeline.cpp */,
 				7B2E8D4F1A3C4950B6D7E8F1 /* FacePreset.cpp */,
+				7B2E8D4F1A3C4950B6D7E8F3 /* PresetBlob.cpp */,
 			);
 			path = face;
 			sourceTree = "<group>";
@@ -419,6 +422,7 @@
 				45F9B997EE369B06BA002FCE /* TextScene.cpp in Sources */,
 				81ACC1710A2A358E81CA4161 /* VerbTimeline.cpp in Sources */,
 				7B2E8D4F1A3C4950B6D7E8F2 /* FacePreset.cpp in Sources */,
+				7B2E8D4F1A3C4950B6D7E8F4 /* PresetBlob.cpp in Sources */,
 				56F26F3BD8549C482AD77DC8 /* Motion.cpp in Sources */,
 				DF6692326D5F2F78C84F00EE /* MotionBehaviors.cpp in Sources */,
 				F2C299DBB576405877E7AF81 /* Settings.cpp in Sources */,

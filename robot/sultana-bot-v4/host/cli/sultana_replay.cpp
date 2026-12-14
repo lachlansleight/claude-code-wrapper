@@ -31,6 +31,8 @@
 #include <string>
 #include <vector>
 
+#include "blob_writer.h"
+#include "face/PresetBlob.h"
 #include "png.h"
 #include "sultana_core.h"
 
@@ -56,13 +58,19 @@ struct Options {
   bool finalState = false;
   bool logs = false;
   bool frameHash = false;
+  const char* preset = nullptr;
+  const char* dumpBuiltin = nullptr;
+  std::vector<const char*> checkPresets;
 };
 
 void usage() {
   fprintf(stderr,
           "usage: sultana-replay LOG.jsonl [--seed N] [--trace] [--frames DIR]\n"
           "                      [--frame-every MS] [--step MS] [--tail MS]\n"
-          "                      [--final-state] [--logs] [--frame-hash]\n");
+          "                      [--final-state] [--logs] [--frame-hash]\n"
+          "                      [--preset FILE.blob]\n"
+          "       sultana-replay --dump-builtin FILE.blob\n"
+          "       sultana-replay --check-preset FILE.blob [--check-preset ...]\n");
 }
 
 bool parseU32(const char* s, uint32_t* out) {
@@ -105,6 +113,15 @@ bool parseArgs(int argc, char** argv, Options& o) {
       o.logs = true;
     } else if (!strcmp(a, "--frame-hash")) {
       o.frameHash = true;
+    } else if (!strcmp(a, "--preset")) {
+      if (i + 1 >= argc) return false;
+      o.preset = argv[++i];
+    } else if (!strcmp(a, "--dump-builtin")) {
+      if (i + 1 >= argc) return false;
+      o.dumpBuiltin = argv[++i];
+    } else if (!strcmp(a, "--check-preset")) {
+      if (i + 1 >= argc) return false;
+      o.checkPresets.push_back(argv[++i]);
     } else if (!strcmp(a, "-h") || !strcmp(a, "--help")) {
       return false;
     } else if (a[0] == '-') {
@@ -117,7 +134,24 @@ bool parseArgs(int argc, char** argv, Options& o) {
       return false;
     }
   }
-  return o.log != nullptr;
+  return o.log != nullptr || o.dumpBuiltin != nullptr || !o.checkPresets.empty();
+}
+
+bool readFile(const char* path, std::vector<uint8_t>& out) {
+  FILE* f = fopen(path, "rb");
+  if (!f) return false;
+  uint8_t buf[4096];
+  size_t n;
+  while ((n = fread(buf, 1, sizeof(buf), f)) > 0) out.insert(out.end(), buf, buf + n);
+  fclose(f);
+  return true;
+}
+
+bool writeFile(const char* path, const std::vector<uint8_t>& bytes) {
+  FILE* f = fopen(path, "wb");
+  if (!f) return false;
+  const bool ok = fwrite(bytes.data(), 1, bytes.size(), f) == bytes.size();
+  return fclose(f) == 0 && ok;
 }
 
 std::string labelFor(JsonVariantConst frame) {
@@ -245,6 +279,41 @@ int main(int argc, char** argv) {
   if (!parseArgs(argc, argv, o)) {
     usage();
     return 2;
+  }
+  if (!o.checkPresets.empty()) {
+    // Whether the firmware would load each blob, and if not, why not.
+    int refused = 0;
+    for (const char* path : o.checkPresets) {
+      std::vector<uint8_t> blob;
+      const char* why = "cannot read the file";
+      if (readFile(path, blob) && FaceConfig::checkPresetBlob(blob.data(), blob.size(), &why)) {
+        printf("ok      %s\n", path);
+      } else {
+        printf("refused %s: %s\n", path, why ? why : "?");
+        ++refused;
+      }
+    }
+    if (!o.log && !o.dumpBuiltin) return refused ? 1 : 0;
+  }
+  if (o.dumpBuiltin) {
+    // The built-in preset as a blob, as the bridge would compile it.
+    const std::vector<uint8_t> blob = BlobWriter::write(FaceConfig::builtin(), "builtin", 0);
+    if (!writeFile(o.dumpBuiltin, blob)) {
+      fprintf(stderr, "cannot write %s\n", o.dumpBuiltin);
+      return 1;
+    }
+    if (!o.log) return 0;
+  }
+  if (o.preset) {
+    std::vector<uint8_t> blob;
+    if (!readFile(o.preset, blob)) {
+      fprintf(stderr, "cannot read %s\n", o.preset);
+      return 1;
+    }
+    if (!sultana_core_load_preset(blob.data(), blob.size())) {
+      fprintf(stderr, "%s: %s\n", o.preset, sultana_core_preset_error());
+      return 1;
+    }
   }
   std::vector<Entry> entries;
   if (!loadLog(o.log, entries)) return 1;

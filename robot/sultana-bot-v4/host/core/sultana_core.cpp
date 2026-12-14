@@ -20,6 +20,7 @@
 #include "face/FrameController.h"
 #include "face/FrameEffective.h"
 #include "face/LedSpotlight.h"
+#include "face/PresetBlob.h"
 #include "face/SceneTypes.h"
 #include "hal/Board.h"
 #include "hal/Display.h"
@@ -55,6 +56,14 @@ void* gSendUser = nullptr;
 sultana_log_fn gLog = nullptr;
 void* gLogUser = nullptr;
 std::string gLogLine;
+
+// ---- Presets --------------------------------------------------------------
+
+// A new preset is not safe to run until everything that holds state from the
+// old one has started again.
+bool gRestartDue = false;
+uint32_t gSeed = 1;
+const char* gPresetError = "";
 
 // ---- Cached per-tick state --------------------------------------------------
 
@@ -127,6 +136,8 @@ bool send(const char* json) {
 extern "C" {
 
 void sultana_core_init(uint32_t now_ms, uint32_t rng_seed) {
+  gSeed = rng_seed;
+  gRestartDue = false;
   setClock(now_ms);
   SultanaHost::setConnected(false);
   sultana_random_seed(rng_seed);
@@ -159,12 +170,14 @@ void sultana_core_set_log_callback(sultana_log_fn fn, void* user) {
 }
 
 void sultana_core_set_connected(bool connected, uint32_t now_ms) {
+  if (gRestartDue) sultana_core_init(now_ms, gSeed);
   setClock(now_ms);
   SultanaHost::setConnected(connected);
 }
 
 bool sultana_core_inject(const char* json, size_t len, uint32_t now_ms) {
   if (!json) return false;
+  if (gRestartDue) sultana_core_init(now_ms, gSeed);
   setClock(now_ms);
   JsonDocument doc;
   const DeserializationError err = deserializeJson(doc, json, len);
@@ -178,6 +191,7 @@ bool sultana_core_inject(const char* json, size_t len, uint32_t now_ms) {
 }
 
 bool sultana_core_tick(uint32_t now_ms) {
+  if (gRestartDue) sultana_core_init(now_ms, gSeed);
   setClock(now_ms);
   const uint32_t before = SultanaHost::pushCount();
 
@@ -250,6 +264,24 @@ void sultana_core_audio_render(float* out, size_t frames) {
   if (out) SultanaHost::renderAudio(out, frames);
 }
 
+bool sultana_core_load_preset(const uint8_t* bytes, size_t len) {
+  gPresetError = "";
+  if (!bytes || len == 0) {
+    FaceConfig::unloadPreset();
+    gRestartDue = true;
+    return true;
+  }
+  const char* error = nullptr;
+  if (!FaceConfig::loadPresetBlob(bytes, len, &error)) {
+    gPresetError = error ? error : "the preset could not be loaded";
+    return false;
+  }
+  gRestartDue = true;
+  return true;
+}
+
+const char* sultana_core_preset_error(void) { return gPresetError; }
+
 size_t sultana_core_state_json(char* out, size_t cap) {
   if (!out || cap == 0) return 0;
   const AgentEvents::AgentState& st = AgentEvents::state();
@@ -273,8 +305,13 @@ size_t sultana_core_state_json(char* out, size_t cap) {
   s += num;
   s += ",\"connected\":";
   s += Bridge::isConnected() ? "true" : "false";
-  snprintf(num, sizeof(num), ",\"arm_deg\":%.2f,\"millis\":%u}",
-           (double)Motion::currentOffsetDeg(), (unsigned)g_sultana_millis);
+  snprintf(num, sizeof(num), ",\"arm_deg\":%.2f", (double)Motion::currentOffsetDeg());
+  s += num;
+  const FaceConfig::PresetInfo& preset = FaceConfig::activeInfo();
+  s += ",\"preset\":";
+  appendJsonString(s, preset.id);
+  snprintf(num, sizeof(num), ",\"preset_version\":%u,\"millis\":%u}", (unsigned)preset.version,
+           (unsigned)g_sultana_millis);
   s += num;
 
   const size_t n = s.size() < cap - 1 ? s.size() : cap - 1;

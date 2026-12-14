@@ -104,10 +104,30 @@ void sultana_core_audio_enable(bool enabled, double sample_rate);
  * other: it is meant for an audio device's render callback. */
 void sultana_core_audio_render(float* out, size_t frames);
 
+/*
+ * Face presets. The core starts on the built-in preset. A compiled preset (a
+ * blob, as the bridge serves it to a device) can take its place.
+ *
+ * sultana_core_load_preset() checks the blob and, if this build can run it,
+ * makes it the active preset. NULL, or a length of 0, goes back to the
+ * built-in. It returns false, and changes nothing, for a blob it will not
+ * run; sultana_core_preset_error() then says why. The bytes are unpacked, not
+ * kept: the caller may free them once it returns.
+ *
+ * The engine holds state from the preset it began on, so after a load the
+ * core starts again from scratch, as sultana_core_init() does: at the next
+ * call that takes a time, with the seed of the last init. Call
+ * sultana_core_init() yourself first to choose the time and the seed.
+ */
+bool sultana_core_load_preset(const uint8_t* bytes, size_t len);
+/* Why the last sultana_core_load_preset() returned false; "" if it did not. */
+const char* sultana_core_preset_error(void);
+
 /* Debug snapshot as a JSON object: verb, effective_verb, expression,
  * valence, activation, latched_session, pending_permission, read_tools,
- * write_tools, connected, arm_deg, millis. Returns the length written
- * (excluding the terminator), truncated to cap - 1. */
+ * write_tools, connected, arm_deg, preset (its ID; "builtin" for the
+ * built-in), preset_version, millis. Returns the length written (excluding
+ * the terminator), truncated to cap - 1. */
 size_t sultana_core_state_json(char* out, size_t cap);
 
 #ifdef __cplusplus

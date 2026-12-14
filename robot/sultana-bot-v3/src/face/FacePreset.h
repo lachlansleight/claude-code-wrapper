@@ -92,6 +92,14 @@ inline constexpr uint8_t kMaxVerbs = 24;
 /// Most rows in the expression tables: one per emotion and per verb.
 inline constexpr uint8_t kMaxExpressions = kMaxEmotions + kMaxVerbs;
 
+/// Most anchors in the emotion triangulation (there is one per emotion), and
+/// most triangles over them.
+inline constexpr uint8_t kMaxAnchors = kMaxEmotions;
+inline constexpr uint8_t kMaxTriangles = 2 * kMaxEmotions;
+
+/// Longest name of an emotion, verb or expression, in characters.
+inline constexpr uint8_t kPresetNameMax = 31;
+
 inline constexpr uint8_t kVerbKeyframeOverridesMax = 32;
 inline constexpr uint8_t kVerbKeyframesMax = 16;
 

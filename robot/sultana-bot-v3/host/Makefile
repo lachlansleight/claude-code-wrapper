@@ -32,6 +32,7 @@ FIRMWARE_SRCS := \
   face/EffectsRenderer.cpp \
   face/FacePreset.cpp \
   face/FaceRenderer.cpp \
+  face/PresetBlob.cpp \
   face/FrameController.cpp \
   face/FrameEffective.cpp \
   face/MoodRingRenderer.cpp \
@@ -108,7 +109,14 @@ $(LIB): $(FW_OBJS) $(HOST_OBJS)
 $(CLI): $(CLI_OBJS) $(LIB)
 	$(CXX) -o $@ $(CLI_OBJS) $(LIB) $(LDFLAGS_HOST)
 
-# Golden traces: the robot's behaviour for each fixture, seed 1.
+# The built-in preset as a blob: what the bridge's compiler must also produce.
+BUILTIN_BLOB := $(HOST_DIR)/fixtures/builtin.blob
+
+# Golden traces: the robot's behaviour for each fixture, seed 1. Then the
+# same again with the built-in preset loaded from its blob, which must change
+# neither the traces nor a single frame. (The loader's own tests, with
+# damaged blobs, are in sultana-bot-v4's host build: the loader is the same
+# file in both robots.)
 test: $(CLI)
 	@status=0; \
 	for f in $(FIXTURES); do \
@@ -117,9 +125,21 @@ test: $(CLI)
 	  if $(CLI) $$f --trace --seed 1 | diff -u $$g - > $(BUILD)/$$name.diff; then \
 	    echo "ok      $$name"; rm -f $(BUILD)/$$name.diff; \
 	  else echo "CHANGED $$name (see build/$$name.diff)"; status=1; fi; \
-	done; exit $$status
+	done; \
+	if $(CLI) --dump-builtin $(BUILD)/builtin.blob && cmp -s $(BUILD)/builtin.blob $(BUILTIN_BLOB); then \
+	  echo "ok      builtin.blob"; \
+	else echo "CHANGED builtin.blob: the built-in preset is not the committed blob (run make golden)"; status=1; fi; \
+	for f in $(FIXTURES); do \
+	  g=$${f%.jsonl}.trace.txt; name=$$(basename $$f .jsonl); \
+	  if $(CLI) $$f --preset $(BUILTIN_BLOB) --trace --seed 1 | diff -u $$g - > $(BUILD)/$$name.blob.diff \
+	     && [ "$$($(CLI) $$f --seed 1 --frame-hash)" = "$$($(CLI) $$f --preset $(BUILTIN_BLOB) --seed 1 --frame-hash)" ]; then \
+	    echo "ok      $$name, from the blob"; rm -f $(BUILD)/$$name.blob.diff; \
+	  else echo "CHANGED $$name when the built-in is loaded from its blob (see build/$$name.blob.diff)"; status=1; fi; \
+	done; \
+	exit $$status
 
 golden: $(CLI)
+	@$(CLI) --dump-builtin $(BUILTIN_BLOB) && echo "wrote builtin.blob"
 	@for f in $(FIXTURES); do \
 	  $(CLI) $$f --trace --seed 1 > $${f%.jsonl}.trace.txt && echo "wrote $$(basename $${f%.jsonl}).trace.txt"; \
 	done
