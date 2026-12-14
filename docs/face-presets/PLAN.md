@@ -247,24 +247,32 @@ It carries nothing to trust. The device answers it by running the check.
 1. **Start.** Load the blob in the active slot if there is one and it
    passes its checks; otherwise the built-in. The face starts at once and
    never waits for the network.
-2. **Check.** Once it has reached the hosted bridge (it already checks its
-   key there on start-up), ask what it should run. If the ID differs, or
-   the ID is the same and the version is higher, download the blob into the
-   other slot. Check its length and CRC, then run the full loader over it
-   without switching. If it passes, mark it as on trial and restart.
-3. **Trial.** A start with the trial mark set clears the mark only after
-   the main loop has run for 30 s. A start that finds the mark still set
-   from last time rejects that blob, returns to the previous slot, remembers
-   the rejected ID and version so it isn't fetched again, and reports it.
+2. **Check.** Each time it connects to the hosted bridge, ask what it
+   should run. If the ID differs, or the ID is the same and the version is
+   higher, download the blob. Check its length and CRC, then run the full
+   loader over it without switching. If it passes, write it to the other
+   slot, mark it as on trial and restart.
+3. **Trial.** A start with a preset on trial marks the trial as started
+   before loading it, and keeps the preset only after the main loop has run
+   for 30 s. A start that finds a trial already marked as started rejects
+   that blob, returns to the previous slot, remembers the rejected ID and
+   version so it isn't fetched again, and reports it.
 4. **Nudge.** `device.preset_changed` runs step 2 again.
 5. **Built-in chosen.** Clear the slots and restart on the built-in.
-6. **Escape.** A serial command starts the robot on the built-in and clears
-   the slots. v4 will also have a button on the back of the body, on GPIO13
+6. **Escape.** A serial command starts the robot on the built-in, clears
+   the slots, and refuses the preset that was running so that it is not
+   fetched straight back. v4 will also have a button on the back of the body, on GPIO13
    (test pad TP2), that does the same when held at power-on. The stepper
    driver's RESET stays tied to its supply, which leaves that pin free. The
    button is not in the CAD yet; until it is built, serial is the only escape. v3 has
    no spare pin for one. Choosing Built-in on the device page does the same
    for a robot that can still reach the bridge.
+7. **Crashes.** Added in step 5: a kept preset is also rejected, and the
+   robot returns to the built-in, if it crashes on three starts in a row
+   before the loop has run 30 s.
+
+The detail, as built, is in
+[`docs/firmware/STORED_PRESETS.md`](../firmware/STORED_PRESETS.md).
 
 A robot on a local bridge does none of this and runs the built-in. A cloud
 robot that starts with no network runs whatever is in its active slot.
@@ -316,9 +324,10 @@ app that is not signed in runs the built-in.
   capacity (about 100 KB, in PSRAM on the robots). One source file, used by
   both robots and the host build.
 - **Storage and the start-up sequence** (§4.5): a `hal/PresetStore` over
-  FFat on v4 (its 9.9 MB `ffat` partition is unused today) and LittleFS on
-  v3 (its 1.5 MB `spiffs` partition likewise), with a host version under
-  `host/hal/`; the check, download, trial and fallback in `bridge/`.
+  LittleFS on both robots (v4's 9.9 MB `ffat` partition and v3's 1.5 MB
+  `spiffs` partition, both unused before), with a host version under
+  `host/hal/`; the trial and fallback in `app/StoredPreset`, and the check
+  and download in `bridge/PresetSync`.
 - **Core API.** `sultana_core_load_preset(bytes, length)` (none for the
   built-in), and the running preset in `sultana_core_state_json`.
 - **Tests.** The replay traces must not change when the names come out. A
@@ -572,7 +581,82 @@ Where each step stands:
     bridge the apps embed (a local bridge never runs it), so the bundle
     carries the triangulation library and its licence. The built-in's JSON
     is not in the bundle.
-- Steps 5 to 9: not started.
+- **Step 5** (2026-12-14): done on v3: written, tested on the host, and
+  run on the robot. v4's is compiled and nothing more. What it did:
+  - `hal/PresetStore`: two slots as files on LittleFS (on both robots; §5.1
+    said FFat for v4, but LittleFS mounts on v4's `ffat` partition by its
+    label and cannot be corrupted by a power cut), and one record in NVS.
+  - `app/StoredPreset`: what to run at start-up, the trial, what is
+    refused, the escape. `docs/firmware/STORED_PRESETS.md` has the rules.
+  - `bridge/PresetSync` and `bridge/CloudHttp`: the check and the download,
+    on a task of their own so the face does not stall. `CloudLink` asks on
+    every `hello` and on `device.preset_changed`, and `device.state`
+    reports the running preset.
+  - Serial: `/preset`, `/preset-check`, `/preset-builtin` (the escape), and
+    `/cloud-stash` / `/cloud-unstash`, which exist so that a robot can be
+    pointed at a test bridge and returned without pairing again.
+  - v4 reads the escape button on GPIO13 at power-on.
+  - Two additions to §4.5: the escape refuses the preset it sets aside
+    (otherwise the next check fetches it straight back), and a kept preset
+    is refused after three crashed starts in a row.
+  - In the bridge: a device's `preset_error` is now only ever about the
+    preset it is given. It is cleared when the device is given something
+    else, and a refusal reported about any other preset is not kept. Found
+    on the robot: choosing the built-in left the old error on the record.
+  - Checked on the host: v4's preset test puts `StoredPreset` through
+    restarts, crashes, a failing store and a damaged one (the list is in
+    `STORED_PRESETS.md`), with the sanitizers on. Breaking the code four
+    ways (always the same slot; a cut-short trial not noticed; the crash
+    limit off by one; keeping without waiting) each fails it. Both robots'
+    `make test` pass, both firmwares build (v3 1,370,643 bytes, v4
+    1,463,267), and the bridge's 104 tests and its Firestore tests pass.
+  - Checked on v3, against `bridge-dev-lan`, reading its serial log and the
+    bridge's record of it at each step (the first three on the first build
+    flashed; giving a preset, the escape and the built-in again on the
+    last):
+    - Given a preset: fetched (6448 bytes), restarted onto it on trial,
+      kept after 30 s; the bridge shows it running.
+    - A new version saved: fetched into the other slot and tried. Restarted
+      by hand 8 s into the trial: that version was refused, the robot was
+      back on the one before, and the bridge's record showed the refusal
+      and its reason. A later version was then fetched and kept, which
+      cleared the refusal on both sides.
+    - Restarted with the bridge stopped: it started on its kept preset
+      before any network, and carried on.
+    - `/preset-builtin`: back on the built-in, the preset refused and
+      reported, and not fetched again. Choosing the built-in on the bridge
+      cleared that, and giving the preset again had it fetched and kept.
+    - The built-in chosen while a preset ran: restarted onto the built-in
+      with the store empty.
+    - Against the live bridge, which has no preset routes yet: the check
+      gets 404 and the robot keeps the built-in.
+    - Memory while connected: about 128 KB of internal RAM free, and the
+      framebuffer still in internal RAM with 188 KB left when it is placed.
+  - Not checked:
+    - Power actually being removed. Every restart was `/reboot` or the
+      firmware's own; the "started after a crash" rule has only run on the
+      host.
+    - The face on the display, by eye, on any preset.
+    - Anything on v4: its store on the `ffat` partition and its button
+      have never run.
+    - The Mac and Windows apps were not rebuilt: nothing they compile
+      changed.
+  - One thing unexplained. After the last build was flashed, v3's USB
+    serial stopped answering in both directions for about twenty minutes,
+    and the flashing tool could not reset the chip through it; the robot
+    itself carried on over the network. It then answered again; nothing
+    was done to it from this machine in between. The suspicion that this firmware leaves the
+    port dead when it starts with nothing reading it was tried and did not
+    hold: restarted twice with the port closed, and left a minute and a
+    half, it answered when the port was opened. Giving a preset, the escape
+    and the built-in were then run again on the last build, and the robot
+    was put back on its own bridge with `/cloud-unstash`. It is in the roadmap's known issues
+    in case it happens again.
+  - A finding: §4.5 says a cloud robot that starts with no network runs
+    its active slot. It does load it, but with no WiFi at all `setup()`
+    opens the provisioning portal and stays there, as it always has, so no
+    face is shown. With WiFi up and the bridge unreachable the face runs.
+- Steps 6 to 9: not started.
 
 ## 7. Open decisions
 

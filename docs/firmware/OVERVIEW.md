@@ -25,12 +25,13 @@ robot/sultana-bot-v3/
     config.h              per-board defaults, from config.example.h
     core/       AsciiCopy, DebugLog
     hal/        Display, Motion, MotionBehaviors, Settings,
-                Provisioning, ProvisioningUI, CloudConfig, WiFiManager,
-                SerialDebugging
-    bridge/     BridgeClient, BridgeDiscovery, CloudLink
+                Provisioning, ProvisioningUI, CloudConfig, PresetStore,
+                WiFiManager, SerialDebugging
+    bridge/     BridgeClient, BridgeDiscovery, CloudLink, CloudHttp,
+                PresetSync
     agents/     AgentEvents, BridgeControl
     behaviour/  EmotionSystem, EmotionBlend, VerbSystem
-    app/        EventRouter, SceneContextFill
+    app/        EventRouter, SceneContextFill, StoredPreset
     face/       FrameController, FrameEffective,
                 Scene, SceneTypes, FaceRenderer, EffectsRenderer,
                 MoodRingRenderer, ActivityDots, TextScene, VerbTimeline,
@@ -112,6 +113,9 @@ a second display) means one more `tick()` that reads the same state.
    lists the serial commands.
 2. **HAL**: `Settings::begin()` (face mode and motors flag from NVS),
    `Display::begin()` (panel, DMA, sprite in internal SRAM, boot splash),
+   `CloudConfig::load()` and `StoredPreset::begin()` (which face preset to
+   run: one this robot downloaded and kept, if it is on a hosted bridge, or
+   the built-in; see [`STORED_PRESETS.md`](STORED_PRESETS.md)),
    `Motion::begin()` (servo at 50 Hz, 500–2400 µs, centred),
    `MotionBehaviors::begin()` (±45° safe range), `Face::begin()` (face
    state, RNG seed), `ProvisioningUI::begin()`.
@@ -120,8 +124,8 @@ a second display) means one more `tick()` that reads the same state.
    800 ms. Otherwise each remembered network is tried in turn (15 s
    each); if none connects, the robot shows "failed to connect" and opens
    the portal.
-4. **Which bridge.** `CloudConfig::load()`. With Sultana cloud chosen in
-   the portal, the robot skips steps 5 to 7: it sets its clock by NTP (when
+4. **Which bridge.** With Sultana cloud chosen in
+   the portal (`CloudConfig`, loaded in step 2), the robot skips steps 5 to 7: it sets its clock by NTP (when
    the connection uses TLS), checks its stored key, pairs if it has none
    (showing a code and waiting for someone to enter it in the dashboard),
    then starts the behaviour systems and `Bridge::beginCloud()`. See
@@ -166,9 +170,10 @@ token to enter. Storage details are in
 SerialDebugging::tick()              # serial commands
 WifiMgr::tick(ssid, password)        # reconnect on drop
 Bridge::tick()                       # hand queued frames (up to 6) to the handlers
-CloudLink::tick()                    # report a changed setting to the bridge
+CloudLink::tick()                    # report a changed setting; ask for and fetch a face preset
 EventRouter::tick()                  # verbs, held drivers, emotion
 SceneContextFill::fill(ctx)          # snapshot for the face
+StoredPreset::tick(now)              # keep a preset on trial once the loop has run 30 s
 Face::tickEffectiveParams(ctx, now)  # smooth emotion, sample verb timeline, combine
 MotionBehaviors::tick(ctx)           # arm target from the effective arm_* fields
 Motion::tick()                       # servo layers
@@ -203,6 +208,9 @@ built-in preset's.
 | `BridgeDiscovery` | Boot-time search for the bridge: last known host, then a /24 sweep |
 | `BridgeClient` | WebSocket transport on its own task, to a local or hosted (TLS) bridge; JSON parse, heartbeat, reconnect |
 | `CloudLink` | Pairing with a hosted bridge, `device.state` reports, following a bus |
+| `PresetSync`, `CloudHttp` | Asking a hosted bridge which face preset to run, and downloading it, on a task of their own |
+| `StoredPreset` | Which preset to run at start-up; the trial of a new one; what is refused |
+| `PresetStore` | Two slots for downloaded presets (LittleFS) and the record of which to run (NVS) |
 | `CloudConfig` | NVS-backed hosted-bridge address, and this robot's device ID, key and bus |
 | `AgentEvents` | Parse `agent_event` envelopes into `AgentState`; session latch |
 | `BridgeControl` | Parse control frames (display mode, motors, sound, servo override) |

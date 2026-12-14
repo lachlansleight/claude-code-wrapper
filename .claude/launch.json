@@ -34,6 +34,15 @@
         "bridge-server/scripts/dev-bridges.mjs"
       ],
       "port": 8798
+    },
+    {
+      "name": "bridge-dev-lan",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "bridge-server/scripts/dev-bridges.mjs",
+        "--lan"
+      ],
+      "port": 8798
     }
   ]
 }

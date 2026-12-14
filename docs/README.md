@@ -69,6 +69,9 @@ The docs in the repo, by what you're trying to do. The top-level
 - [firmware/PRESET_BLOB.md](firmware/PRESET_BLOB.md): the compiled form of a
   face preset that a device loads: its layout, what the loader refuses, and
   the tests that tie the bridge's compiler to the firmware.
+- [firmware/STORED_PRESETS.md](firmware/STORED_PRESETS.md): how a robot
+  keeps the preset it downloads: two slots, a trial before a new one is
+  trusted, what it refuses, and the escape back to the built-in.
 - [../robot/sultana-bot-v4/host/README.md](../robot/sultana-bot-v4/host/README.md):
   SultanaCore, the firmware built for a desktop, which the Mac app links:
   its C API, the `sultana-replay` CLI, the replay tests (`make test`) and

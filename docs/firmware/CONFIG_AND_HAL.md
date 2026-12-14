@@ -250,6 +250,10 @@ baud, one command per line; the boot log lists them.
 | `/cloud-off` | Go back to a bridge on this network. Restarts |
 | `/cloud-forget` | Forget this robot's key, so it pairs again. Restarts |
 | `/set-cloud-key <key> [bus]` | Set the key by hand, skipping pairing (for testing). Restarts |
+| `/cloud-stash`, `/cloud-unstash` | Copy the hosted-bridge settings, key included, aside; put them back (and restart). For pointing a robot at a test bridge and returning it without pairing again |
+| `/preset` | Which face preset is running, whether it is on trial, the stored record, anything refused |
+| `/preset-check` | Ask the hosted bridge again which preset to run |
+| `/preset-builtin` | Go back to the built-in face and refuse the preset that was running. Restarts. See [`STORED_PRESETS.md`](STORED_PRESETS.md#the-escape) |
 
 v4 adds commands for its hardware (backlight, touch, IMU, speaker,
 microphone, LED ring, stepper); see its

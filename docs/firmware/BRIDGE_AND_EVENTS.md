@@ -167,6 +167,12 @@ is only stored on the robot, and the dashboard can change it while the robot
 is connected. `device.state` reports the stored arm-movement setting, not
 whether a v3 was built with `DISABLE_MOTORS`.
 
+`CloudLink` also says when to ask the hosted bridge which face preset the
+robot should run: on every `hello`, and when a `device.preset_changed`
+frame arrives. `bridge/PresetSync` does the asking and the download, and
+`device.state` reports the preset that is running (`preset`,
+`preset_version`). See [`STORED_PRESETS.md`](STORED_PRESETS.md).
+
 The serial commands for all this (`/cloud`, `/set-cloud <url>`,
 `/cloud-off`, `/cloud-forget`, `/set-cloud-key`) are in
 [`CONFIG_AND_HAL.md`](CONFIG_AND_HAL.md#serial-commands). To try a robot

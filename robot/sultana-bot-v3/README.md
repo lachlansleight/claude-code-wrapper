@@ -38,7 +38,7 @@ ArduinoJson 7, WebSockets (Markus Sattler's), ESP32Servo.
 
    | Tools menu | Setting | Why |
    |---|---|---|
-   | Partition Scheme | Default with spiffs (3MB APP/1.5MB SPIFFS) | The sketch is 1.32 MB: too big for a 1.2 MB app slot since it gained TLS for the hosted bridge. |
+   | Partition Scheme | Default with spiffs (3MB APP/1.5MB SPIFFS) | The sketch is 1.37 MB: too big for a 1.2 MB app slot since it gained TLS for the hosted bridge. |
    | Flash Size | 8MB | What the board has, and what that partition scheme needs. |
    | PSRAM | OPI PSRAM | The board has 8 MB. Frames waiting from the bridge are kept there; see below. |
 
@@ -102,6 +102,19 @@ and the pairing screen is laid out for 240 pixels.
 
 This runs on the built robot, against the hosted bridge at
 `sultanabridge.of.glass`.
+
+## Face presets
+
+On a hosted bridge the robot can be given a face preset other than the one
+compiled in. It downloads it, keeps it in the 1.5 MB `spiffs` partition
+(as LittleFS, which the first start formats), tries it for 30 s before
+trusting it, and goes back to what it ran before if the trial fails. It
+needs the PSRAM build: without PSRAM the robot runs the built-in. This
+board has no spare pin for a button, so the way back to the built-in when a
+preset is wrong is the serial command `/preset-builtin` (or choosing the
+built-in for the robot on the bridge). `/preset` says what is running. All
+of it is in
+[`docs/firmware/STORED_PRESETS.md`](../../docs/firmware/STORED_PRESETS.md).
 
 ## Layout
 

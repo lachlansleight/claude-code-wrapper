@@ -112,11 +112,14 @@ the bridge's compiler and the firmware's loader in step.
 stubs/        Arduino.h, TFT_eSPI.h, Preferences.h, esp_random.h
 hal/          Display_host.cpp, LedRing_host.cpp, Stepper_host.cpp, Bridge_host.cpp:
               host versions of the matching src/hal/ headers and of
-              src/bridge/BridgeClient.h
+              src/bridge/BridgeClient.h; PresetStore_host.cpp, a robot's
+              preset store kept in memory, which only the preset test links
 stepper-sim/  the real src/hal/Stepper.cpp run against a simulated clock
 sound-test/   the synth and the verb sound player, checked against the host build
-preset-test/  the firmware run on a face preset other than the built-in, and
-              the blob loader given damaged blobs (built with the sanitizers)
+preset-test/  the firmware run on a face preset other than the built-in, the
+              blob loader given damaged blobs, and a robot's choice of stored
+              preset (src/app/StoredPreset.cpp) put through restarts, crashes
+              and a damaged store (built with the sanitizers)
 core/         sultana_core.h / .cpp: the C API (read the header for the contract);
               blob_writer.h, which writes a preset as a blob for the tests
 cli/          sultana-replay, plus a dependency-free PNG writer

@@ -17,7 +17,7 @@ is the primary target, and the Sultana Mac app builds `robot/sultana-bot-v4/host
 
 Nothing here has run on its board yet. What has been checked:
 
-- A full build with `arduino-cli` (core 3.3.2): 1,409,371 bytes, 44% of the
+- A full build with `arduino-cli` (core 3.3.2): 1,463,267 bytes, 46% of the
   3 MB app slot. It has not been uploaded.
 - `cd host && make test` passes: the behaviour traces match `sultana-bot-v3`'s
   apart from one arm angle that now rounds instead of truncating, the
@@ -92,8 +92,10 @@ Wiring notes:
 - **Stepper.** STEP and DIR go to the VID6606's step and direction inputs
   for the channel the motor is on. RESET must be high for the driver to
   run: tie it to the driver's supply (`kStepperReset` stays -1). GPIO13,
-  the only other spare pin, is kept for a button on the back of the body
-  ([`docs/face-presets/PLAN.md`](../../docs/face-presets/PLAN.md), §4.5).
+  the only other spare pin, is the button on the back of the body that
+  sends the robot back to the built-in face
+  ([Face presets](#face-presets)); the firmware reads it with a pull-up, so
+  it must be left open or wired to that button.
   DIR is on GPIO43 on purpose: the chip's boot ROM prints on that pin at
   reset, which would move the motor if it were STEP.
 - **Logic levels.** The ESP32 drives 3.3 V. If the VID6606 and the LED
@@ -229,6 +231,22 @@ the serial commands) is in
 
 What is particular to this board: frames waiting for the main loop are kept
 in PSRAM, and the pairing screen is laid out for 360 pixels.
+
+## Face presets
+
+On a hosted bridge the robot can be given a face preset other than the one
+compiled in. It downloads it, keeps it in the 9.9 MB `ffat` partition (as
+LittleFS, mounted by the partition's label, which the first start formats),
+tries it for 30 s before trusting it, and goes back to what it ran before if
+the trial fails. The ways back to the built-in when a preset is wrong are
+the serial command `/preset-builtin`, choosing the built-in for the robot on
+the bridge, and a button between GPIO13 (test pad TP2) and ground, held for
+half a second at power-on (`Board::kEscapeButton`; not built yet).
+`/preset` says what is running. All of it is in
+[`docs/firmware/STORED_PRESETS.md`](../../docs/firmware/STORED_PRESETS.md).
+
+None of this has run on this board. The same code runs on
+`sultana-bot-v3`, on a different partition; the button has never been read.
 
 ## Bringing it up
 

@@ -267,6 +267,20 @@ all adapter memory) and infers the resolution
   it to ask again. Both stores implement presets (`store.ts`, `firebase.ts`):
   a change to one wants the other, and `npm run test:firebase` as well as
   `npm test`. `scripts/fake-robot.mjs` plays the device's part.
+- A robot on a hosted bridge downloads the preset it is given and keeps it
+  in flash ([`docs/firmware/STORED_PRESETS.md`](docs/firmware/STORED_PRESETS.md)):
+  `hal/PresetStore` (two slots and a record), `app/StoredPreset` (what to
+  run at start-up, the 30 s trial, what is refused), `bridge/PresetSync`
+  (asking and fetching, on its own task). They are the same files in both
+  robots. `StoredPreset` is the part that must never leave a robot unable to
+  start: any change to it wants a case in v4's preset test, which restarts a
+  "robot" over an in-memory store. It is not in `FIRMWARE_SRCS` or
+  SultanaCore; the host builds it only for that test.
+- To try a real robot against a test bridge without losing its pairing:
+  `bridge-dev-lan` (the dev bridges on every interface), then over serial
+  `/cloud-stash`, `/set-cloud http://<this machine>:8798`, claim the code it
+  shows with `POST /api/pair/claim`, and `/cloud-unstash` when done. Give
+  the robot the built-in first, so that no test preset stays in its store.
 - `bridge-server/presets/builtin.json` is the bridge's copy of the built-in
   preset, written by the face editor's Save beside the firmware's headers
   (never by hand; a test compares it with the editor's snapshot).
@@ -369,6 +383,10 @@ v3 detail is given and `robot/sultana-bot-v4/README.md` has v4's):
   checks where it landed. v4's 360×360 sprite is too big for internal RAM:
   it lives in PSRAM and is pushed through a DMA band buffer in internal
   SRAM.
+- **A robot on a hosted bridge may be running a downloaded preset.**
+  `StoredPreset::begin()` loads it in `setup()`, before anything reads the
+  active preset and before any network. A new one is tried for 30 s and
+  kept only if the loop is still running; the robot restarts to switch.
 - **Both robots can reach a hosted bridge.** The setup page offers Sultana
   cloud: the robot pairs by showing a code, then connects over TLS with its
   key, following the bus stored in NVS (`hal/CloudConfig`,

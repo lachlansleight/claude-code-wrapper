@@ -39,24 +39,27 @@ it has run on the v4 board yet.
 
 ## Planned: face presets
 
-Agreed, with its first four steps built (PSRAM on v3; the firmware naming
+Agreed, with its first five steps built (PSRAM on v3; the firmware naming
 triggers, not verbs, and reading its face data through an active preset;
 the compiled preset, the bridge's compiler for it and the firmware's
 loader; presets stored with an account on a hosted bridge, given to devices
-and served to them compiled): the plan is
+and served to them compiled; the robots fetching the preset they are given,
+trying it and keeping it): the plan is
 [`face-presets/PLAN.md`](face-presets/PLAN.md), and its §6 says where each
 step stands. The face data moves out of
 the firmware's headers into presets stored with an account on the hosted
 bridge. Devices download the preset they are given, an account can hold
 several, and the face editor becomes part of the bridge's site, which takes
-on the editor's look. Next is step 5: the robots fetching, trying and
-keeping the preset they are given.
+on the editor's look. Next is step 6: the desktop apps doing the same.
 
-The bridge's side of that is only reachable by its API so far
+Presets are only reachable by the bridge's API so far
 ([`bridge-server/README.md`](../bridge-server/README.md#face-presets)): no
-page makes or assigns a preset until steps 7 and 8, and no robot or app asks
-for one until steps 5 and 6. The hosted bridge at `sultanabridge.of.glass`
-has not been deployed with it.
+page makes or assigns a preset until steps 7 and 8, and no desktop app asks
+for one until step 6. The hosted bridge at `sultanabridge.of.glass` has not
+been deployed with it, so a robot on the new firmware asks, is told 404, and
+keeps the built-in. How a robot keeps a preset is in
+[`firmware/STORED_PRESETS.md`](firmware/STORED_PRESETS.md); it has run on v3
+and not on v4.
 
 Until the site has a Colours page (step 8), a robot's background and
 foreground can only be changed by editing the built-in preset: the
@@ -154,6 +157,17 @@ on Windows 10 only.
   no one listens to. `POST /api/permissions/:id` clears the bridge's list but
   broadcasts a `permission_resolved` frame the robot and app ignore, so their
   pending permission stays until the agent's next hook or the turn's end.
+- **v3's USB serial stopped answering once (2026-12-14).** After a flash,
+  with the firmware running and working over the network, the port took
+  nothing and gave nothing for about twenty minutes, and the flashing tool
+  could not reset the chip through it. It then came back by itself. The
+  cause is not known. It was not the firmware starting with nothing reading
+  the port: that was tried and the port answered afterwards. See step 5 in
+  [`face-presets/PLAN.md`](face-presets/PLAN.md), §6.
+- **A cloud robot with no WiFi shows no face.** `setup()` opens the
+  provisioning portal when no remembered network connects, and stays there,
+  so a robot away from its networks never runs its face, stored preset or
+  not.
 - **A robot removed in the dashboard isn't told why.** Its connection is
   closed and its key refused, but it only pairs again after a restart, when
   it checks its key.

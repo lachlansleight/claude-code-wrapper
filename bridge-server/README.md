@@ -572,7 +572,11 @@ runs a throwaway pair that touches neither 8787 nor your settings: a hosted
 bridge on 8798 with a made-up account (kept in `.dev/accounts.json`,
 gitignored), and a local bridge on 8797 relaying to it. It prints the
 sign-in token and device keys, and makes a face preset that it gives to the
-robot. `.claude/launch.json` has it as `bridge-dev`.
+robot. `.claude/launch.json` has it as `bridge-dev`. With `--lan`
+(`bridge-dev-lan`) both listen on every interface, so that a real robot on
+the same network can be pointed at the hosted one:
+[`docs/firmware/STORED_PRESETS.md`](../docs/firmware/STORED_PRESETS.md#serial-commands)
+says how, and how to put the robot back afterwards.
 
 ```bash
 node scripts/fake-robot.mjs --url http://127.0.0.1:8798 --key sdk_dev_robot --bus bus_main
@@ -724,7 +728,7 @@ For a device, with its key (a person's token is refused, 403
 
 | Method | Path | Body → response |
 |---|---|---|
-| POST | `/api/device/preset/check` | `{ format, running?: { id, version }, failed?: { id, version, reason } }` → `{ preset: null }` for the built-in, or `{ preset: { id, name, version, format, size, crc32 } }`. `format` is the [blob layout](../docs/firmware/PRESET_BLOB.md) the device reads. `running` and `failed` are kept on the device's record as `preset_running` and `preset_error` (each with `at`), for the person to see; an error is cleared when the device next reports running what it was given with nothing refused. 409 `format_not_supported` if the bridge cannot write that layout, 409 `preset_invalid` if the stored preset no longer compiles: either way the device keeps what it has. |
+| POST | `/api/device/preset/check` | `{ format, running?: { id, version }, failed?: { id, version, reason } }` → `{ preset: null }` for the built-in, or `{ preset: { id, name, version, format, size, crc32 } }`. `format` is the [blob layout](../docs/firmware/PRESET_BLOB.md) the device reads. `running` and `failed` are kept on the device's record as `preset_running` and `preset_error` (each with `at`), for the person to see. An error is only ever about the preset the device is given: one reported about any other is not kept, and the error is cleared when the device is given something else, or next reports running what it was given with nothing refused. 409 `format_not_supported` if the bridge cannot write that layout, 409 `preset_invalid` if the stored preset no longer compiles: either way the device keeps what it has. |
 | GET | `/api/device/preset/blob?format=N` | → the preset compiled for that layout (`application/octet-stream`, with `X-Preset-Id` and `X-Preset-Version`), exactly `size` bytes with the checksum `crc32` that the check gave. 404 `no_preset` on the built-in: that is already in the firmware. |
 
 A device is never sent a preset. It asks when it starts, downloads if the

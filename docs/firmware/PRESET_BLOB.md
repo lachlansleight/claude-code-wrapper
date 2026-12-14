@@ -2,7 +2,9 @@
 
 A blob is a face preset as bytes: what the bridge compiles a stored preset
 into, and what a device downloads, keeps and loads. This page is the
-layout. It is implemented three times, and the three must agree:
+layout; how a robot keeps one and decides whether to trust it is
+[`STORED_PRESETS.md`](STORED_PRESETS.md). The layout is implemented three
+times, and the three must agree:
 
 | Where | What it does |
 |---|---|

@@ -52,7 +52,10 @@ a preset cannot add is a drawing parameter, which is a firmware change:
 [`ADDING_A_FACE_PARAMETER.md`](ADDING_A_FACE_PARAMETER.md) lists every
 place it touches. A preset reaches a device compiled, as a blob:
 [`PRESET_BLOB.md`](PRESET_BLOB.md) is its layout and what the firmware's
-loader refuses.
+loader refuses. A robot on a hosted bridge downloads the preset it is given
+and keeps it: [`STORED_PRESETS.md`](STORED_PRESETS.md) is where it keeps it,
+how a new one is tried before it is trusted, and the ways back to the
+built-in.
 
 For the bridge itself (the producer of `agent_event`), see
 [`docs/bridge/OBJECT_INTERFACE.md`](../bridge/OBJECT_INTERFACE.md),
