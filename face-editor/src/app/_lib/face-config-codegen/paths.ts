@@ -18,6 +18,8 @@ export interface FirmwareArtifactPaths {
 export interface FaceConfigArtifactPaths {
     faceConfigTs: string;
     faceConfigSnapshot: string;
+    /** The bridge's copy of the built-in preset, which new presets start from. */
+    bridgeBuiltin: string;
     firmware: FirmwareArtifactPaths[];
 }
 
@@ -34,6 +36,7 @@ export function faceConfigArtifactPaths(repoRoot: string): FaceConfigArtifactPat
             repoRoot,
             "face-editor/src/app/_lib/face-engine/FACE_CONFIG_DATA.snapshot.json"
         ),
+        bridgeBuiltin: path.join(repoRoot, "bridge-server/presets/builtin.json"),
         firmware: FIRMWARE_TARGETS.map(target => firmwareArtifactPaths(path.join(repoRoot, target))),
     };
 }

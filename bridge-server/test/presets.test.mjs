@@ -16,6 +16,7 @@ import { dirname, join, resolve } from 'node:path'
 import { describe, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { BLOB_FORMATS, compilePreset, crc32, isPresetId } from '../dist/presets/blob.js'
+import { builtinPreset } from '../dist/presets/builtin.js'
 import { TRIGGER_NAMES } from '../dist/presets/document.js'
 import { FIELDS } from '../dist/presets/fields.js'
 import { validatePreset } from '../dist/presets/validate.js'
@@ -113,6 +114,22 @@ describe('a preset document', () => {
 
   test('a trigger may play nothing', () => {
     assert.equal(validatePreset(changed((d) => (d.triggers.waking = null))), null)
+  })
+})
+
+describe("the bridge's copy of the built-in preset", () => {
+  test('is the one the face editor saved', () => {
+    // presets/builtin.json is written by the editor's Save, with its own
+    // snapshot. If they differ, one was changed by hand: npm run emit-config
+    // in face-editor rewrites both.
+    assert.deepEqual(JSON.parse(readFileSync(join(repo, 'bridge-server/presets/builtin.json'), 'utf8')), builtin())
+  })
+
+  test('is a preset, and each caller gets a copy of its own', () => {
+    const a = builtinPreset()
+    assert.equal(validatePreset(a), null)
+    a.restingEmotion = 'changed'
+    assert.notEqual(builtinPreset().restingEmotion, 'changed')
   })
 })
 

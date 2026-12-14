@@ -28,13 +28,14 @@ export function emitAllFaceConfigArtifacts(
     const paths = faceConfigArtifactPaths(repoRoot);
 
     const builtinPresetH = emitBuiltinPresetH(config);
+    // The same document twice: this editor's own copy, and the one the bridge
+    // ships with and hands out as the built-in preset.
+    const snapshot = JSON.stringify(faceConfigToSnapshot(config), null, 2) + "\n";
 
     const writes: { file: string; content: string }[] = [
         { file: paths.faceConfigTs, content: emitFaceConfigTs(config) },
-        {
-            file: paths.faceConfigSnapshot,
-            content: JSON.stringify(faceConfigToSnapshot(config), null, 2) + "\n",
-        },
+        { file: paths.faceConfigSnapshot, content: snapshot },
+        { file: paths.bridgeBuiltin, content: snapshot },
         ...paths.firmware.map(fw => ({ file: fw.builtinPresetH, content: builtinPresetH })),
     ];
 
