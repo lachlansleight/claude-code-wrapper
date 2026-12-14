@@ -19,8 +19,8 @@ carrier_front  (P1) screws to the board's brass standoffs. Its three legs carry
                posts to P2.
 carrier_back   (P2) holds the X27.168 in a sleeve; two straps (motor_strap) clamp its ears.
 gear_left/right  involute gears, each with a stub that reaches out to just
-               inside the shell. gear_left is epoxied onto a brass pinion pressed
-               on the X27 shaft; gear_right turns on a bearing.
+               inside the shell. gear_left grips a brass pinion pressed into it,
+               which is pressed on the X27 shaft; gear_right turns on a bearing.
 arm_left/right plug into the stubs from outside, through slots in the back shell.
 back_shell     slides on from behind and is held by three snap catches. Carries
                the back port (a panel-mount USB-C socket, screwed on from the
@@ -165,12 +165,16 @@ class Params:
     gear_module: float = 1.0
     gear_teeth: int = 18
     gear_t: float = 4.0
-    gear_backlash: float = 0.15
+    gear_backlash: float = 0.25     # each tooth this much thinner at the pitch circle (0.15 meshed a little tight)
+    gear_tip_trim: float = 0.1      # teeth this much shorter than a full addendum, for root clearance
     pivot_z: float = 4.0            # pivot height in the face plane (body frame)
-    # The left gear doesn't grip the X27's smooth 1 mm shaft itself: a brass pinion is pressed
-    # (and Loctited) onto the shaft, and epoxy locks it into a hex pocket in the gear's back face.
-    pinion: tuple = (2.63, 2.95)    # 0.3 module 7-tooth brass pinion, 0.98 mm bore: OD, length
-    pinion_pocket_af: float = 3.4   # hex pocket across flats; the gap fills with epoxy
+    # The left gear doesn't grip the X27's smooth 1 mm shaft itself: a brass pinion presses
+    # into a round hole in the gear's back face, its teeth biting into the plastic, and the
+    # pinion is pressed (and Loctited) onto the shaft.
+    pinion: tuple = (2.7, 2.95)     # 0.3 module 7-tooth brass pinion, 0.98 mm bore: OD, length
+    pinion_hole_d: float = 2.5      # its press-fit hole; pick it with pinion_fit_test.stl (0 = a hex pocket for epoxy)
+    pinion_pocket_af: float = 3.4   # the hex pocket's size across flats, when pinion_hole_d is 0
+    pinion_test_holes: tuple = (2.0, 3.0, 0.1)  # the fit test plate's holes: smallest, largest, step
     x27_bore_d: float = 1.1         # centring bore through the rest of the gear (clearance)
     pin_d: float = 3.0              # without a bearing, the other gear runs on a printed pin from P1
     pin_clear: float = 0.3
@@ -406,12 +410,12 @@ def sector(cx, cz, r_in, r_out, a0, a1, n=72):
     return Polygon(*(outer + inner), align=None)
 
 
-def involute_gear(module, teeth, backlash, pa_deg=20.0, steps=10):
+def involute_gear(module, teeth, backlash, pa_deg=20.0, steps=10, tip_trim=0.0):
     """2D involute spur gear centred on the origin, a tooth on +X."""
     pa = math.radians(pa_deg)
     rp = module * teeth / 2
     rb = rp * math.cos(pa)
-    ra = rp + module
+    ra = rp + module - tip_trim
     rf = rp - 1.25 * module
     inv = lambda a: math.tan(a) - a  # noqa: E731
     half = math.pi / (2 * teeth) - backlash / (2 * rp)
@@ -1194,7 +1198,7 @@ class Sultana:
         p = self.p
         px, pz = self.pivots[side]
         y0 = self.y(self.d_gear)
-        g = involute_gear(p.gear_module, p.gear_teeth, p.gear_backlash)
+        g = involute_gear(p.gear_module, p.gear_teeth, p.gear_backlash, tip_trim=p.gear_tip_trim)
         if side == "R" and p.gear_teeth % 2 == 0:
             g = Rot(0, 0, 180 / p.gear_teeth) * g
         g = Pos(px, pz) * g
@@ -1216,11 +1220,14 @@ class Sultana:
             bore = p.pin_d + p.pin_clear
         sk = sk - circle_at(px, pz, bore)
         part = slab(sk, y0, y0 + p.gear_t)
-        if side == "L":  # hex pocket for the brass pinion, open to the back face
-            r = p.pinion_pocket_af / math.sqrt(3)
-            hexagon = Polygon(*[(px + r * math.cos(math.radians(60 * k)), pz + r * math.sin(math.radians(60 * k)))
-                                for k in range(6)], align=None)
-            part = part - slab(hexagon, y0 + p.gear_t - p.pinion[1] - 0.1, y0 + p.gear_t + 0.1)
+        if side == "L":  # the brass pinion's hole, open to the back face
+            if p.pinion_hole_d > 0:
+                hole = circle_at(px, pz, p.pinion_hole_d)
+            else:
+                r = p.pinion_pocket_af / math.sqrt(3)
+                hole = Polygon(*[(px + r * math.cos(math.radians(60 * k)), pz + r * math.sin(math.radians(60 * k)))
+                                 for k in range(6)], align=None)
+            part = part - slab(hole, y0 + p.gear_t - p.pinion[1] - 0.1, y0 + p.gear_t + 0.1)
         # arm socket in the stub end (flush with the stub's back face so the arm prints flat)
         sx, sz = px + math.cos(a) * (L - p.socket_len / 2), pz + math.sin(a) * (L - p.socket_len / 2)
         sock = slab(rect_at(sx, sz, p.socket_len + 0.02, p.socket_w, rest), y0 + p.gear_t - p.socket_t, y0 + p.gear_t + 0.1)
@@ -1646,7 +1653,7 @@ class Sultana:
         spk = self.speaker()
         if spk is not None:
             bought["speaker"] = spk
-        self.hosts = {"pinion_7t": {"x27"}}
+        self.hosts = {"pinion_7t": {"x27", "gear_left"}}  # pressed onto the shaft, and into the gear
         for name, (shape, hosts) in self.fasteners().items():
             bought[name] = tw(shape)
             self.hosts[name] = hosts
@@ -2003,10 +2010,33 @@ def parse_overrides(p: Params, items):
     return p
 
 
+def pinion_fit_test(p: Params):
+    """A plate of round holes, each labelled with its diameter, as deep as the left gear's
+    pinion hole. Print it flat like the gear and push the pinion into each hole in turn; the
+    one that takes it with a firm press is pinion_hole_d. The holes go through, so a pin from
+    the back pushes the pinion out again."""
+    from build123d import Text
+    lo, hi, step = p.pinion_test_holes
+    sizes = [round(lo + step * i, 3) for i in range(int(round((hi - lo) / step)) + 1)]
+    t = p.pinion[1] + 0.1  # the gear's hole depth
+    pitch, margin, label_h = hi + 3.4, 3.0, 4.2
+    w = pitch * len(sizes) + 2 * margin - (pitch - hi)
+    h = hi + 2 * margin + label_h
+    plate = Pos(w / 2, h / 2, t / 2) * Box(w, h, t)
+    for i, d in enumerate(sizes):
+        x = margin + hi / 2 + pitch * i
+        y = h - margin - hi / 2
+        plate = plate - Pos(x, y, t / 2) * Cylinder(d / 2, t + 1)
+        label = Text(f"{d:.{max(1, len(str(step).split('.')[-1]))}f}", font_size=2.4)
+        plate = plate - Pos(x, margin + label_h / 2 - 0.6, t - 0.4) * extrude(label, amount=1.0)
+    return plate
+
+
 def export_all(parts, bought, report, p, out: Path):
     out.mkdir(parents=True, exist_ok=True)
     for name, shape in parts.items():
         export_stl(shape, str(out / f"{name}.stl"), tolerance=0.02, angular_tolerance=0.1)
+    export_stl(pinion_fit_test(p), str(out / "pinion_fit_test.stl"), tolerance=0.01, angular_tolerance=0.1)
     children = []
     for name, shape in {**parts, **bought}.items():
         solids = list(shape.solids())

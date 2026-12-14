@@ -141,15 +141,16 @@ checked, so step through the viewer for those.
 Printed (STLs in `out/`): `bezel`, `back_shell`, `carrier_front`,
 `carrier_back`, `motor_strap` (two small straps in one file), `gear_left`,
 `gear_right`, `arm_left`, `arm_right`, `speaker_clamp` (and `pd_clamp` with
-`port="pd"`). The wire clips are part of `back_shell`.
+`port="pd"`). The wire clips are part of `back_shell`. `pinion_fit_test` is a
+test plate for sizing the left gear's pinion hole (see What's approximate).
 
 Bought:
 
 - Waveshare ESP32-S3-Touch-LCD-1.85
 - X27.168 gauge stepper (the `.168` has the internal end stop the firmware homes against)
-- Brass pinion for the X27's shaft: 0.3 module, 7 teeth, 0.98 mm bore (2.63 mm
-  OD, 2.95 mm long), with Loctite 603 or 638 (or thin CA) to fix it to the shaft
-  and epoxy to fix it into the left gear
+- Brass pinion for the X27's shaft: 0.3 module, 7 teeth, 0.98 mm bore (2.7 mm
+  OD, 2.95 mm long), pressed into the left gear, with Loctite 603 or 638 (or
+  thin CA) to fix it to the shaft
 - VID6606 stepper driver on an SOP-28 to DIP adapter, with 2 × 100 nF and 22 µF
 - Panel-mount USB-C socket on a small board: 20.5 × 7 mm, 1 mm thick, two 2.5 mm
   holes 16 mm apart, the receptacle's mouth flush with the board's front face
@@ -225,18 +226,20 @@ The viewer animates these same steps.
    behind) until it stops. The lugs ride up a ramp in the groove and pull the
    glass down onto the face lip.
 5. Press the bearing into `gear_right` and push it onto the pin.
-6. On the bench: press the brass pinion onto the X27's shaft until its back
-   end is 0.4 mm short of the collar at the shaft's root, 2.6 mm from the
-   housing face (a business card makes a good spacer; don't let it touch the
-   collar, which doesn't turn), with Loctite 603/638 or thin CA. The pinion then
-   sits in the gear's hex pocket and the shaft's end carries on through the
-   gear, 1.9 mm into a hole in `carrier_front`: don't cut it. Push the X27 into `carrier_back`'s
-   sleeve with its two ears in the notches, put a strap over each ear's rear peg
-   and screw it to its post (M2×6). Stick the VID6606 board on with foam tape
-   and wire it up. Power it and drive the X27 into its end stop. Fill
-   `gear_left`'s hex pocket with epoxy and press the gear onto the pinion with
-   its stub at the angle you want as home; let it cure. The pinion's teeth key
-   it into the epoxy, so it can't spin the way glue on a smooth shaft can.
+6. On the bench: push the X27 into `carrier_back`'s sleeve with its two ears
+   in the notches, put a strap over each ear's rear peg and screw it to its post
+   (M2×6). Stick the VID6606 board on with foam tape and wire it up. Press the
+   brass pinion into `gear_left`'s hole from the gear's back face until it's
+   flush: run a 0.9 mm drill bit (or any pin that fits the pinion's 0.98 mm
+   bore) through the pinion and the gear's bore to keep it square, and press
+   with a vise or a flat block. The pinion's teeth bite into the hole's walls.
+   Then power the X27 and drive it into its end stop. Put a drop of Loctite
+   603/638 or thin CA on the shaft and press the gear on with its stub at the
+   angle you want as home, until its back face is 0.4 mm short of the collar at
+   the shaft's root, 2.6 mm from the housing face. A business card with a slot
+   cut in it makes a good spacer; don't let the gear touch the collar, which
+   doesn't turn. The shaft's end carries on through the gear, 1.9 mm into a
+   hole in `carrier_front`: don't cut it.
 7. Slide that plate onto the three posts so the gears mesh, and screw it down (M2×5).
 8. On the bench, into the back shell: drop the LED ring onto the floor inside
    its low wall, LEDs down, then the speaker face down on the ring. Stick 2 mm
@@ -310,8 +313,17 @@ update `Params` before printing anything that matters:
   in from the outside, so a cable whose overmould is bigger than the pocket
   won't reach it. Measure your cable. The pocket leaves 0.65 mm of plastic
   beside each screw hole, so don't widen it without need.
-- The brass pinion's hex pocket in `gear_left` (`pinion_pocket_af`): it only
-  needs to be loose enough for epoxy around the teeth.
+- The brass pinion's press-fit hole in `gear_left` (`pinion_hole_d`, 2.5 mm).
+  Find yours with `out/pinion_fit_test.stl`: a plate of through holes from
+  2.0 to 3.0 mm (`pinion_test_holes`), each labelled, as deep as the gear's hole.
+  Print it flat, like the gear and with the same settings, and press the pinion
+  into each hole in turn; the one that takes it with a firm press, square and
+  without cracking, is your `pinion_hole_d`. Push it back out from behind with
+  a pin. `pinion_hole_d=0` gives the old hex pocket, for epoxy.
+- The gear mesh (`gear_backlash`, `gear_tip_trim`): 0.15 mm backlash meshed a
+  little tight on the first print, so it's now 0.25 mm with the tooth tips cut
+  0.1 mm short. Each 0.1 mm more backlash per gear loosens the mesh about as
+  much as moving the gears 0.27 mm apart, and only the gears need reprinting.
 - Press fits (`bearing_fit`, `bearing_pin_fit`, `tongue_fit`)
   depend on your printer; print a test gear first.
 - The twist-lock's grip (`lock_draw`, `lug_bearing`) and the snap catches'

@@ -212,22 +212,22 @@ def steps_for(m, names):
         },
         {
             "title": "Motor plate, on the bench",
-            "text": "Press the brass pinion onto the X27's shaft until it's 0.4 mm short of the collar at the shaft's "
-                    "root (a business card as a spacer), with a drop of retaining compound (Loctite 603 or 638) or "
-                    "thin CA. The shaft's end carries on through the gear into a hole in the front carrier. "
-                    "Push the X27 into the motor plate's sleeve, its two "
-                    "ears in the notches, then put a strap over each ear's rear peg and screw it to its post (M2×6). "
-                    "Wire the X27 to the VID6606 board and stick that on with foam tape. Power it and drive the X27 "
-                    "into its end stop. Fill the left gear's hex pocket with epoxy and press the gear onto the "
-                    "pinion with its stub pointing where home should be; let it cure before going on.",
+            "text": "Push the X27 into the motor plate's sleeve, its two ears in the notches, then put a strap over "
+                    "each ear's rear peg and screw it to its post (M2×6). Wire the X27 to the VID6606 board and stick "
+                    "that on with foam tape. Press the brass pinion into the left gear's hole from its back face "
+                    "until flush, with a 0.9 mm drill bit through both to keep it square. Power the X27 and drive it "
+                    "into its end stop. Put a drop of retaining compound (Loctite 603 or 638) or thin CA on the shaft "
+                    "and press the gear on with its stub pointing where home should be, until it's 0.4 mm short of "
+                    "the collar at the shaft's root (a slotted business card as a spacer). The shaft's end carries "
+                    "on through the gear into a hole in the front carrier.",
             "moves": [mv(["carrier_back"], motor_bench, motor_bench),
-                      mv(["x27"], _add(motor_bench, _mul(back, 30)), _add(motor_bench, _mul(back, 30))),
-                      mv(["pinion_7t"], _add(motor_bench, _mul(back, 30), _mul(front, 20)), _add(motor_bench, _mul(back, 30))),
-                      mv(["x27", "pinion_7t"], _add(motor_bench, _mul(back, 30)), motor_bench),
+                      mv(["x27"], _add(motor_bench, _mul(back, 30)), motor_bench),
                       mv(["motor_strap"], _add(motor_bench, _mul(back, 22)), motor_bench),
                       mv(pick("screw_m2x6_strap"), _add(motor_bench, _mul(back, 30)), motor_bench),
                       mv(["vid6606_board"], _add(motor_bench, _mul(back, 35)), motor_bench),
-                      mv(["gear_left"], _add(motor_bench, _mul(front, 30)), motor_bench)],
+                      mv(["gear_left"], _add(motor_bench, _mul(front, 30)), _add(motor_bench, _mul(front, 30))),
+                      mv(["pinion_7t"], _add(motor_bench, _mul(front, 18)), _add(motor_bench, _mul(front, 30))),
+                      mv(["gear_left", "pinion_7t"], _add(motor_bench, _mul(front, 30)), motor_bench)],
         },
         {
             "title": "Motor plate onto the posts",
