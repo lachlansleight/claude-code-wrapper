@@ -10,6 +10,9 @@ export const LOCAL_LIMITS: Limits = {
   // can be large (a big file write); the sultana plugin sends them unfiltered.
   maxHookBytes: 16_000_000,
   maxRawBytes: 16_000_000,
+  // A local bridge keeps no presets; these only bound a request body.
+  maxPresets: 0,
+  maxPresetBytes: 512_000,
 }
 
 export const HOSTED_LIMITS: Limits = {
@@ -19,6 +22,9 @@ export const HOSTED_LIMITS: Limits = {
   messagesPerSecond: 50,
   maxHookBytes: 4_000_000,
   maxRawBytes: 1_048_576,
+  maxPresets: 20,
+  // Under Firestore's 1 MiB document, which holds one version of a preset.
+  maxPresetBytes: 512_000,
 }
 
 /** A token bucket: `rate` per second on average, bursts up to `burst`. */

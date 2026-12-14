@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { logger } from './logger.js'
-import type { BusRecord, DeviceKind, DeviceRecord } from './types.js'
+import type { BusRecord, DeviceKind, DevicePatch, DeviceRecord, PresetRecord } from './types.js'
 
 // Where a hosted bridge keeps its accounts: who owns which buses and
 // devices, and which key belongs to which device. Two implementations: a JSON
@@ -28,13 +28,48 @@ export interface Store {
     device: { name: string; kind: DeviceKind; model?: string },
     keyHash: string,
   ): Promise<DeviceRecord>
-  updateDevice(
-    account: string,
-    id: string,
-    patch: Partial<Pick<DeviceRecord, 'name' | 'model' | 'last_seen_at' | 'last_bus'>>,
-  ): Promise<DeviceRecord | null>
+  updateDevice(account: string, id: string, patch: DevicePatch): Promise<DeviceRecord | null>
   deleteDevice(account: string, id: string): Promise<boolean>
+
+  // Face presets. A preset's content is a JSON document the store keeps as
+  // it is given (src/presets/); every version saved is kept.
+
+  listPresets(account: string): Promise<PresetRecord[]>
+  /** A preset and its content: the current version's, or `version`'s. */
+  getPreset(account: string, id: string, version?: number): Promise<StoredPreset | null>
+  /** Makes a preset at version 1. */
+  createPreset(account: string, name: string, content: unknown, hash: string): Promise<PresetRecord>
+  /**
+   * Saves `content` as the next version, if `baseVersion` is still the
+   * current one and the content differs from it (by `hash`).
+   */
+  savePreset(account: string, id: string, baseVersion: number, content: unknown, hash: string): Promise<SaveResult>
+  renamePreset(account: string, id: string, name: string): Promise<PresetRecord | null>
+  /**
+   * Deletes a preset and every version of it. Devices that were given it go
+   * back to the built-in; their IDs are returned. Null if there is no such
+   * preset.
+   */
+  deletePreset(account: string, id: string): Promise<string[] | null>
+  /** Every version saved, oldest first; null if there is no such preset. */
+  listPresetVersions(account: string, id: string): Promise<PresetVersion[] | null>
 }
+
+export interface StoredPreset {
+  preset: PresetRecord
+  /** The version `content` is: the current one unless another was asked for. */
+  version: number
+  content: unknown
+}
+
+export interface PresetVersion {
+  version: number
+  saved_at: number
+}
+
+export type SaveResult =
+  | { status: 'saved' | 'unchanged' | 'stale'; preset: PresetRecord }
+  | { status: 'not_found' }
 
 /** Checks a person's sign-in token and says which account it is. */
 export interface UserVerifier {
@@ -57,6 +92,22 @@ export function newBusId(): string {
 
 export function newDeviceId(): string {
   return `dev_${randomId(10)}`
+}
+
+/** A device keeps this in 23 characters, so it stays short. */
+export function newPresetId(): string {
+  return `fp_${randomId(10)}`
+}
+
+/** A device's record with `patch` applied: `null` removes a field. */
+export function applyDevicePatch<T extends DeviceRecord>(device: T, patch: DevicePatch): T {
+  const next = { ...device } as unknown as Record<string, unknown>
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === undefined) continue
+    if (value === null) delete next[key]
+    else next[key] = value
+  }
+  return next as unknown as T
 }
 
 /** Every device key starts with this, which tells a key from a sign-in token. */
@@ -87,11 +138,16 @@ interface FileDevice extends DeviceRecord {
   key_hash?: string
 }
 
+interface FilePreset extends PresetRecord {
+  versions: { version: number; saved_at: number; content: unknown }[]
+}
+
 interface FileAccount {
   /** Stand-ins for a sign-in: whoever sends one of these manages the account. */
   user_tokens?: string[]
   buses?: BusRecord[]
   devices?: FileDevice[]
+  presets?: FilePreset[]
 }
 
 interface FileShape {
@@ -106,6 +162,9 @@ interface FileShape {
  *       "buses":   [{ "id": "bus_main", "name": "Main" }],
  *       "devices": [{ "id": "dev_robot", "name": "Robot", "kind": "robot", "key": "sdk_..." }]
  *   } } }
+ *
+ * Face presets made through the API are kept in the same file, under each
+ * account's "presets", every version with its content.
  *
  * The file is read once at start. Changes made through the API are written
  * back, with every device key replaced by its hash. `user_tokens` take the
@@ -128,6 +187,7 @@ export class JsonFileStore implements Store, UserVerifier {
     for (const [id, account] of Object.entries(this.data.accounts)) {
       account.buses ??= []
       account.devices ??= []
+      account.presets ??= []
       for (const bus of account.buses) bus.created_at ??= Date.now()
       for (const device of account.devices) {
         device.created_at ??= Date.now()
@@ -149,6 +209,7 @@ export class JsonFileStore implements Store, UserVerifier {
     }
     account.buses ??= []
     account.devices ??= []
+    account.presets ??= []
     return account
   }
 
@@ -243,16 +304,25 @@ export class JsonFileStore implements Store, UserVerifier {
     return this.publicDevice(record)
   }
 
-  async updateDevice(
-    account: string,
-    id: string,
-    patch: Partial<Pick<DeviceRecord, 'name' | 'model' | 'last_seen_at' | 'last_bus'>>,
-  ): Promise<DeviceRecord | null> {
-    const device = this.data.accounts[account]?.devices?.find((d) => d.id === id)
-    if (!device) return null
-    Object.assign(device, patch)
-    // "Last seen" changes on every connection; only a rename is worth a write.
-    if (patch.name !== undefined || patch.model !== undefined) this.save()
+  async updateDevice(account: string, id: string, patch: DevicePatch): Promise<DeviceRecord | null> {
+    const devices = this.data.accounts[account]?.devices
+    const index = devices?.findIndex((d) => d.id === id) ?? -1
+    if (!devices || index < 0) return null
+    const before = devices[index]!
+    const device = applyDevicePatch(before, patch)
+    devices[index] = device
+    // "Last seen" changes on every connection; a write is for what a person
+    // set, or what the device runs when that is news.
+    const running = (d: FileDevice) => `${d.preset_running?.id}@${d.preset_running?.version}`
+    if (
+      patch.name !== undefined ||
+      patch.model !== undefined ||
+      patch.preset !== undefined ||
+      patch.preset_error !== undefined ||
+      running(before) !== running(device)
+    ) {
+      this.save()
+    }
     return this.publicDevice(device)
   }
 
@@ -264,5 +334,87 @@ export class JsonFileStore implements Store, UserVerifier {
     if (removed?.key_hash) this.keyIndex.delete(removed.key_hash)
     this.save()
     return true
+  }
+
+  private publicPreset(preset: FilePreset): PresetRecord {
+    const { versions: _versions, ...rest } = preset
+    return rest
+  }
+
+  private findPreset(account: string, id: string): FilePreset | undefined {
+    return this.data.accounts[account]?.presets?.find((p) => p.id === id)
+  }
+
+  async listPresets(account: string): Promise<PresetRecord[]> {
+    return (this.data.accounts[account]?.presets ?? []).map((p) => this.publicPreset(p))
+  }
+
+  async getPreset(account: string, id: string, version?: number): Promise<StoredPreset | null> {
+    const preset = this.findPreset(account, id)
+    const wanted = version ?? preset?.version
+    const found = preset?.versions.find((v) => v.version === wanted)
+    if (!preset || !found) return null
+    return { preset: this.publicPreset(preset), version: found.version, content: found.content }
+  }
+
+  async createPreset(account: string, name: string, content: unknown, hash: string): Promise<PresetRecord> {
+    const now = Date.now()
+    const preset: FilePreset = {
+      id: newPresetId(),
+      name,
+      version: 1,
+      content_hash: hash,
+      created_at: now,
+      updated_at: now,
+      versions: [{ version: 1, saved_at: now, content }],
+    }
+    const owner = this.account(account)
+    owner.presets ??= []
+    owner.presets.push(preset)
+    this.save()
+    return this.publicPreset(preset)
+  }
+
+  async savePreset(account: string, id: string, baseVersion: number, content: unknown, hash: string): Promise<SaveResult> {
+    const preset = this.findPreset(account, id)
+    if (!preset) return { status: 'not_found' }
+    if (preset.version !== baseVersion) return { status: 'stale', preset: this.publicPreset(preset) }
+    if (preset.content_hash === hash) return { status: 'unchanged', preset: this.publicPreset(preset) }
+    const now = Date.now()
+    preset.version += 1
+    preset.content_hash = hash
+    preset.updated_at = now
+    preset.versions.push({ version: preset.version, saved_at: now, content })
+    this.save()
+    return { status: 'saved', preset: this.publicPreset(preset) }
+  }
+
+  async renamePreset(account: string, id: string, name: string): Promise<PresetRecord | null> {
+    const preset = this.findPreset(account, id)
+    if (!preset) return null
+    preset.name = name
+    this.save()
+    return this.publicPreset(preset)
+  }
+
+  async deletePreset(account: string, id: string): Promise<string[] | null> {
+    const owner = this.data.accounts[account]
+    const index = owner?.presets?.findIndex((p) => p.id === id) ?? -1
+    if (!owner?.presets || index < 0) return null
+    owner.presets.splice(index, 1)
+    const freed: string[] = []
+    for (const device of owner.devices ?? []) {
+      if (device.preset !== id) continue
+      delete device.preset
+      freed.push(device.id)
+    }
+    this.save()
+    return freed
+  }
+
+  async listPresetVersions(account: string, id: string): Promise<PresetVersion[] | null> {
+    const preset = this.findPreset(account, id)
+    if (!preset) return null
+    return preset.versions.map(({ version, saved_at }) => ({ version, saved_at }))
   }
 }

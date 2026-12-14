@@ -18,10 +18,11 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const outdir = resolve(process.argv[2] ?? join(root, 'dist/bundle'))
 
 /**
- * Bundled packages whose licence files ship beside the bundle: ws is in the
+ * Bundled packages whose licence files ship beside the bundle: ws and the
+ * preset compiler's triangulation (delaunator, robust-predicates) are in the
  * bridge, React in the dashboard.
  */
-const BUNDLED_PACKAGES = ['ws', 'react', 'react-dom', 'scheduler']
+const BUNDLED_PACKAGES = ['ws', 'delaunator', 'robust-predicates', 'react', 'react-dom', 'scheduler']
 
 await build({
   entryPoints: [join(root, 'src/index.ts')],

@@ -10,6 +10,7 @@ import {
 } from './auth.js'
 import { dropBus, LOCAL_BUS_ID, peekBus, type Bus } from './buses.js'
 import { firebaseWebConfig } from './env-json.js'
+import { HttpError } from './http-error.js'
 import { allow } from './limits.js'
 import { logger } from './logger.js'
 import { getParser, listAdapterNames, type ParsedEvent } from './adapters/index.js'
@@ -17,13 +18,15 @@ import type { AgentName } from './agent-event.js'
 import { repairMojibakeDeep } from './mojibake.js'
 import { completePairing, findPairing, normalizeCode, pollPairing, startPairing } from './pairing.js'
 import { announceSessions, publishEvents, publishRawHook, sessionIdOf } from './publish.js'
+import { handlePresetRoute, nudgeDevices } from './preset-routes.js'
 import { handleRawRoute } from './raw-routes.js'
 import { relayStatus } from './relay.js'
 import { serveDashboard } from './static.js'
 import { cleanName, hashKey, isDeviceKind, newDeviceKey } from './store.js'
 import { enrichWithTranscriptText } from './transcript.js'
 import { recordTurnHook, setTurnLogDir } from './turn-logs.js'
-import { VERSION, type BridgeConfig, type DeviceRecord, type Principal } from './types.js'
+import { BUILTIN_PRESET_ID } from './presets/builtin.js'
+import { VERSION, type BridgeConfig, type DevicePatch, type DeviceRecord, type Principal } from './types.js'
 import {
   detachBus,
   disconnectDevice,
@@ -46,6 +49,7 @@ function corsHeaders(): Record<string, string> {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Authorization, Content-Type, Accept, X-Requested-With, X-Bridge-Token',
+    'Access-Control-Expose-Headers': 'X-Preset-Id, X-Preset-Version',
     'Access-Control-Max-Age': '86400',
   }
 }
@@ -59,15 +63,6 @@ function json(res: ServerResponse, status: number, body: unknown): void {
     'Cache-Control': 'no-store',
   })
   res.end(payload)
-}
-
-class HttpError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-  ) {
-    super(code)
-  }
 }
 
 async function readJsonBody(req: IncomingMessage, maxBytes: number): Promise<unknown> {
@@ -524,9 +519,24 @@ async function handle(
     requireManage()
     const id = decodeURIComponent(deviceMatch[1]!)
     if (method === 'PATCH') {
-      const b = (await body()) as { name?: unknown }
-      const device = await store.updateDevice(who.account, id, { name: cleanName(b.name, 'Unnamed device') })
+      const b = (await body()) as { name?: unknown; preset?: unknown }
+      // `preset` alone changes which face preset the device is given; a body
+      // without it is a rename, as it always was.
+      const patch: DevicePatch = {}
+      if (b.name !== undefined || b.preset === undefined) patch.name = cleanName(b.name, 'Unnamed device')
+      if (b.preset !== undefined) {
+        if (b.preset === null || b.preset === BUILTIN_PRESET_ID) {
+          patch.preset = null
+        } else if (typeof b.preset === 'string' && (await store.getPreset(who.account, b.preset))) {
+          patch.preset = b.preset
+        } else {
+          throw new HttpError(404, 'preset_not_found')
+        }
+      }
+      const device = await store.updateDevice(who.account, id, patch)
       if (!device) throw new HttpError(404, 'device_not_found')
+      // The device asks again what it should be running.
+      if (b.preset !== undefined) nudgeDevices(who.account, [id])
       json(res, 200, { device })
       return
     }
@@ -584,6 +594,33 @@ async function handle(
   if (method === 'POST' && path === '/api/ws-ticket') {
     json(res, 200, auth.issueTicket(who))
     return
+  }
+
+  // Face presets, and a device asking which it should run. Hosted only: a
+  // local bridge keeps none, and its devices run the built-in.
+  if (path === '/api/presets' || path.startsWith('/api/presets/') || path.startsWith('/api/device/preset/')) {
+    if (!hosted || !auth.store) throw new HttpError(404, 'not_available_in_local_mode')
+    const handled = await handlePresetRoute({
+      method,
+      path,
+      url,
+      who,
+      store: auth.store,
+      limits: config.limits,
+      body,
+      json: (status, payload) => json(res, status, payload),
+      bytes: (status, payload, headers) => {
+        res.writeHead(status, {
+          ...corsHeaders(),
+          'Content-Type': 'application/octet-stream',
+          'Content-Length': payload.length,
+          'Cache-Control': 'no-store',
+          ...headers,
+        })
+        res.end(payload)
+      },
+    })
+    if (handled) return
   }
 
   // Where this bridge's relay stands, for the app that runs it.

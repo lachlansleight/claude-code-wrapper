@@ -175,6 +175,85 @@ describe('hosted mode with Firebase', { skip: emulators ? false : 'the Firebase 
     assert.equal((await intruder.ready()).bus, null)
   })
 
+  test('keeps face presets in Firestore: versions, who they belong to, and what a device is given', async () => {
+    const bridge = await startFirebaseBridge()
+    const alice = await signUp('alice')
+    const bob = await signUp('bob')
+    await call(bridge, 'GET', '/api/buses', { token: alice })
+    await call(bridge, 'GET', '/api/buses', { token: bob })
+
+    const made = await call(bridge, 'POST', '/api/presets', { token: alice, body: { name: 'Mine' } })
+    assert.equal(made.status, 200)
+    const id = made.data.preset.id
+    assert.equal(made.data.preset.version, 1)
+    const content = async () => (await call(bridge, 'GET', `/api/presets/${id}`, { token: alice })).data.content
+    const builtin = (await call(bridge, 'GET', '/api/presets/builtin', { token: alice })).data.content
+    // A preset holds lists of lists, which Firestore cannot store as they
+    // are: it has to come back exactly as it went in.
+    assert.deepEqual(await content(), builtin)
+
+    const changed = async (strain) => {
+      const doc = await content()
+      doc.verbSim.strain_delay_ms = strain
+      return doc
+    }
+    const save = (base, doc) => call(bridge, 'PUT', `/api/presets/${id}`, { token: alice, body: { base_version: base, content: doc } })
+    assert.equal((await save(1, await content())).data.changed, false)
+    assert.equal((await save(1, await changed(111))).data.preset.version, 2)
+    const stale = await save(1, await changed(222))
+    assert.equal(stale.status, 409)
+    assert.equal(stale.data.preset.version, 2)
+    assert.equal((await save(2, await changed(333))).data.preset.version, 3)
+
+    const versions = await call(bridge, 'GET', `/api/presets/${id}/versions`, { token: alice })
+    assert.deepEqual(versions.data.versions.map((v) => v.version), [1, 2, 3])
+    assert.equal((await call(bridge, 'GET', `/api/presets/${id}/versions/2`, { token: alice })).data.content.verbSim.strain_delay_ms, 111)
+    const restored = await call(bridge, 'POST', `/api/presets/${id}/restore`, { token: alice, body: { version: 2 } })
+    assert.equal(restored.data.preset.version, 4)
+    assert.equal((await content()).verbSim.strain_delay_ms, 111)
+    assert.equal((await call(bridge, 'PATCH', `/api/presets/${id}`, { token: alice, body: { name: 'Renamed' } })).data.preset.name, 'Renamed')
+
+    // Another person can neither see it nor use it.
+    assert.deepEqual((await call(bridge, 'GET', '/api/presets', { token: bob })).data.presets, [])
+    assert.equal((await call(bridge, 'GET', `/api/presets/${id}`, { token: bob })).status, 404)
+    assert.equal((await call(bridge, 'DELETE', `/api/presets/${id}`, { token: bob })).status, 404)
+
+    // A device given it is told, fetches it, and says what it runs.
+    const device = await call(bridge, 'POST', '/api/devices', { token: alice, body: { name: 'Robot', kind: 'robot' } })
+    const key = device.data.key
+    const deviceId = device.data.device.id
+    const robot = new Subscriber(bridge, { token: key })
+    await robot.ready()
+    const check = (body = {}) => call(bridge, 'POST', '/api/device/preset/check', { token: key, body: { format: 1, ...body } })
+    assert.equal((await check()).data.preset, null)
+    const given = await call(bridge, 'PATCH', `/api/devices/${deviceId}`, { token: alice, body: { preset: id } })
+    assert.equal(given.data.device.preset, id)
+    assert.equal(given.data.device.name, 'Robot')
+    await robot.waitFor((m) => m.type === 'device.preset_changed')
+    const want = (await check({ running: { id: 'builtin', version: 0 } })).data.preset
+    assert.deepEqual([want.id, want.version], [id, 4])
+    const blob = await fetch(`${bridge.http}/api/device/preset/blob?format=1`, { headers: { Authorization: `Bearer ${key}` } })
+    assert.equal(blob.status, 200)
+    assert.equal((await blob.arrayBuffer()).byteLength, want.size)
+    await check({ running: { id, version: 4 }, failed: { id, version: 3, reason: 'a test' } })
+    const record = async () =>
+      (await call(bridge, 'GET', '/api/devices', { token: alice })).data.devices.find((d) => d.id === deviceId)
+    assert.deepEqual([(await record()).preset_running.version, (await record()).preset_error.reason], [4, 'a test'])
+    await check({ running: { id, version: 4 } })
+    assert.equal((await record()).preset_error, undefined)
+    const listed = await call(bridge, 'GET', '/api/presets', { token: alice })
+    assert.deepEqual(listed.data.presets[0].devices, [deviceId])
+
+    // Deleting it sends the device back to the built-in, and every version goes.
+    const deleted = await call(bridge, 'DELETE', `/api/presets/${id}`, { token: alice })
+    assert.deepEqual(deleted.data.devices, [deviceId])
+    assert.equal((await check()).data.preset, null)
+    assert.equal((await record()).preset, undefined)
+    assert.equal((await call(bridge, 'GET', `/api/presets/${id}/versions`, { token: alice })).status, 404)
+    assert.equal((await call(bridge, 'GET', `/api/presets/${id}/versions/1`, { token: alice })).status, 404)
+    robot.close()
+  })
+
   test('pairs a robot into a signed-in person’s account', async () => {
     const bridge = await startFirebaseBridge()
     const alice = await signUp('alice')

@@ -10,6 +10,12 @@
 //
 // With --pair it prints a code to type into the dashboard, waits to be
 // claimed, then carries on as above. It keeps nothing between runs.
+//
+// On a hosted bridge it also asks which face preset it should run, as a
+// robot does on start-up and whenever it is told a preset changed, and
+// downloads it if that is a different preset or a newer version. It checks
+// the download's length and checksum and says what it would run. With
+// --refuse-presets it reports each download as one it could not use.
 
 import { WebSocket } from 'ws'
 
@@ -37,6 +43,96 @@ const state = {
 
 const log = (...parts) => console.log(new Date().toISOString().slice(11, 19), ...parts)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+// --- Face presets ----------------------------------------------------------
+
+/** The blob layout this "firmware" reads. */
+const BLOB_FORMAT = 1
+const BUILTIN = { id: 'builtin', version: 0 }
+let running = BUILTIN
+let failed = null
+let checking = false
+let askAgain = false
+
+function crc32(bytes) {
+  let crc = 0xffffffff
+  for (const byte of bytes) {
+    crc ^= byte
+    for (let k = 0; k < 8; k++) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1))
+  }
+  return (crc ^ 0xffffffff) >>> 0
+}
+
+/** Why a downloaded blob can't be used, or null if it looks whole. */
+function blobProblem(blob, want) {
+  if (blob.length < 48 || blob.subarray(0, 4).toString('latin1') !== 'SFPB') return 'not a preset blob'
+  if (blob.readUInt32LE(8) !== blob.length) return 'not the length its header gives'
+  const zeroed = Buffer.from(blob)
+  zeroed.fill(0, 12, 16)
+  if (crc32(zeroed) !== blob.readUInt32LE(12)) return 'fails its checksum'
+  if (blob.length !== want.size || blob.readUInt32LE(12) !== want.crc32) return 'not the blob the bridge described'
+  return null
+}
+
+async function askPreset() {
+  const res = await fetch(`${base}/api/device/preset/check`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ format: BLOB_FORMAT, running, ...(failed ? { failed } : {}) }),
+  })
+  if (res.status === 404) return undefined // a local bridge keeps no presets
+  if (!res.ok) throw new Error(`preset check refused: ${res.status} ${await res.text()}`)
+  return (await res.json()).preset
+}
+
+/** Ask which preset to run and fetch it if it is another, or a newer version. */
+async function checkPreset() {
+  if (checking) {
+    // Told again while asking: what was asked may already be out of date.
+    askAgain = true
+    return
+  }
+  checking = true
+  try {
+    const want = await askPreset()
+    if (want === undefined) return
+    if (want === null) {
+      if (running.id !== BUILTIN.id) {
+        running = BUILTIN
+        failed = null
+        log('preset: back to the built-in')
+        await askPreset()
+      }
+      return
+    }
+    if (want.id === running.id && want.version <= running.version) return
+    if (failed && failed.id === want.id && failed.version === want.version) return
+    const res = await fetch(`${base}/api/device/preset/blob?format=${BLOB_FORMAT}`, {
+      headers: { Authorization: `Bearer ${key}` },
+    })
+    if (!res.ok) throw new Error(`preset download refused: ${res.status}`)
+    const blob = Buffer.from(await res.arrayBuffer())
+    const problem = args.includes('--refuse-presets') ? 'refused (--refuse-presets)' : blobProblem(blob, want)
+    if (problem) {
+      failed = { id: want.id, version: want.version, reason: problem }
+      log(`preset: ${want.name} (${want.id}) version ${want.version} is no good: ${problem}; staying on ${running.id}`)
+    } else {
+      running = { id: want.id, version: want.version }
+      failed = null
+      log(`preset: now running ${want.name} (${want.id}) version ${want.version}, ${blob.length} bytes; a robot would restart here`)
+    }
+    // Say what happened.
+    await askPreset()
+  } catch (err) {
+    log(`preset: ${err.message}`)
+  } finally {
+    checking = false
+    if (askAgain) {
+      askAgain = false
+      void checkPreset()
+    }
+  }
+}
 
 async function pair() {
   const start = await fetch(`${base}/api/pair/start`, {
@@ -70,7 +166,7 @@ if (args.includes('--pair')) {
   state.name = claimed.name
 }
 if (!key) {
-  console.error('usage: fake-robot.mjs --url <bridge> (--key <key> [--bus <id>] | --pair) [--name <name>]')
+  console.error('usage: fake-robot.mjs --url <bridge> (--key <key> [--bus <id>] | --pair) [--name <name>] [--refuse-presets]')
   process.exit(2)
 }
 
@@ -93,6 +189,11 @@ function connect() {
     switch (m.type) {
       case 'hello':
         log(`connected: mode=${m.mode} bus=${m.bus ?? '(none)'} device=${m.device_id ?? '-'}`)
+        if (m.mode === 'hosted') void checkPreset()
+        break
+      case 'device.preset_changed':
+        log('preset: told it may have changed')
+        void checkPreset()
         break
       case 'agent_event': {
         const a = m.event.activity

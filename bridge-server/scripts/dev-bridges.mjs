@@ -92,6 +92,28 @@ console.log(`
   local bridge   http://127.0.0.1:${LOCAL_PORT}/#token=${LOCAL_TOKEN}   relays to bus_main
 `)
 
+// A face preset on the made-up account, given to its robot, so there is
+// something to fetch: scripts/fake-robot.mjs --key sdk_dev_robot downloads it.
+async function seedPreset() {
+  const api = `http://127.0.0.1:${HOSTED_PORT}`
+  const headers = { Authorization: 'Bearer dev-user-token', 'Content-Type': 'application/json' }
+  for (let tries = 0; tries < 50; tries++) {
+    try {
+      const listed = await fetch(`${api}/api/presets`, { headers })
+      if (!listed.ok) throw new Error(String(listed.status))
+      if ((await listed.json()).presets.length > 0) return
+      const made = await fetch(`${api}/api/presets`, { method: 'POST', headers, body: JSON.stringify({ name: 'Dev preset' }) })
+      const { preset } = await made.json()
+      await fetch(`${api}/api/devices/dev_robot`, { method: 'PATCH', headers, body: JSON.stringify({ preset: preset.id }) })
+      console.log(`  made face preset "${preset.name}" (${preset.id}) and gave it to dev_robot\n`)
+      return
+    } catch {
+      await new Promise((r) => setTimeout(r, 100))
+    }
+  }
+}
+void seedPreset()
+
 const stop = () => {
   for (const child of children) child.kill('SIGTERM')
 }

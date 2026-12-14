@@ -51,6 +51,10 @@ export interface Limits {
   maxHookBytes: number
   /** Largest raw hook payload passed on to subscribers, in bytes of JSON. */
   maxRawBytes: number
+  /** Face presets one account may keep. */
+  maxPresets: number
+  /** Largest face preset, in bytes of JSON. */
+  maxPresetBytes: number
 }
 
 export interface UpstreamConfig {
@@ -116,6 +120,35 @@ export interface DeviceRecord {
   last_seen_at?: number
   /** The bus it most recently subscribed or published to. */
   last_bus?: string
+  /** The face preset it has been given, by ID. Absent for the built-in. */
+  preset?: string
+  /** The preset it last said it was running ("builtin", version 0, for the built-in). */
+  preset_running?: { id: string; version: number; at: number }
+  /** A preset it tried and refused, until it runs what it was given. */
+  preset_error?: { id: string; version: number; reason: string; at: number }
+}
+
+/** A face preset, without its content. */
+export interface PresetRecord {
+  id: string
+  name: string
+  /** 1 when made; one more after each save that changed the content. */
+  version: number
+  /** SHA-256 of the content, to tell a save that changes nothing. */
+  content_hash: string
+  created_at: number
+  updated_at: number
+}
+
+/** What a device's record may be changed to. `null` clears a field. */
+export interface DevicePatch {
+  name?: string
+  model?: string
+  last_seen_at?: number
+  last_bus?: string
+  preset?: string | null
+  preset_running?: DeviceRecord['preset_running']
+  preset_error?: DeviceRecord['preset_error'] | null
 }
 
 export const VERSION = '0.4.0'
