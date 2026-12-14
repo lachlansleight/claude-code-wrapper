@@ -90,9 +90,11 @@ Wiring notes:
 
 - **Stepper.** STEP and DIR go to the VID6606's step and direction inputs
   for the channel the motor is on. RESET must be high for the driver to
-  run: tie it to the driver's supply, or wire it to GPIO13 and set
-  `kStepperReset`. DIR is on GPIO43 on purpose: the chip's boot ROM prints
-  on that pin at reset, which would move the motor if it were STEP.
+  run: tie it to the driver's supply (`kStepperReset` stays -1). GPIO13,
+  the only other spare pin, is kept for a button on the back of the body
+  ([`docs/face-presets/PLAN.md`](../../docs/face-presets/PLAN.md), §4.5).
+  DIR is on GPIO43 on purpose: the chip's boot ROM prints on that pin at
+  reset, which would move the motor if it were STEP.
 - **Logic levels.** The ESP32 drives 3.3 V. If the VID6606 and the LED
   ring run from 5 V, check that 3.3 V counts as "high" for them; a level
   shifter on STEP, DIR and the LED data line removes the doubt.

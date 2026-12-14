@@ -34,8 +34,23 @@ it has run on the v4 board yet.
   set it.
 - Once the v4 body works, retire `robot/sultana-bot-v3/`. Until then, behaviour
   fixes go into both (their `agents/`, `app/` and `behaviour/` folders are
-  identical, a candidate for a shared library; `bridge/` differs only in how
-  v3 limits memory).
+  identical, a candidate for a shared library; `bridge/` differs only in
+  what `CloudLink.cpp` reports).
+
+## Planned: face presets
+
+Agreed, with its first step (PSRAM on v3) under way: the plan is
+[`face-presets/PLAN.md`](face-presets/PLAN.md). The face data moves out of
+the firmware's headers into presets stored with an account on the hosted
+bridge. Devices download the preset they are given, an account can hold
+several, and the face editor becomes part of the bridge's site, which takes
+on the editor's look. The plan's build order starts with turning PSRAM on
+for v3.
+
+It takes in two things that used to be listed under Later: behaviour mapped
+by something other than hard-coded verbs in `EventRouter` (the plan's
+triggers), and the face editor's renaming, idle-animation editor and tuning
+panel.
 
 ## The hosted bridge: what it doesn't do yet
 
@@ -107,12 +122,9 @@ on Windows 10 only.
 - HTTP-hook plugins for other agents, where they support HTTP hooks.
 - Pairing a robot on the local network without typing a token (a robot on
   the hosted bridge already pairs by code); mDNS instead of the subnet sweep.
-- Behaviour mapped by verb slug instead of hard-coded verbs in `EventRouter`
-  (the last open part of
-  [`archive/DYNAMIC_EMOTION_AND_VERB_ARRAYS.md`](archive/DYNAMIC_EMOTION_AND_VERB_ARRAYS.md)).
-- Face editor: renaming emotions and verbs, an idle-animation editor, one
-  panel for the simulation tunables
-  ([`face-editor/EDITOR_OUTPUT.md`](../face-editor/EDITOR_OUTPUT.md) §4).
+- After face presets: seeing unsaved edits on a real robot as you drag;
+  editable rules for which events fire which trigger and how they move the
+  mood; firmware updates over the air.
 
 ## Known issues
 

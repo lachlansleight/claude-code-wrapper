@@ -198,7 +198,7 @@ Mac from seeing the board over a C-to-C cable.
 | GPIO44 | UART header RXD | VID6606 f(scx) (step); quiet during boot |
 | GPIO43 | UART header TXD | VID6606 CW/CCW (direction); it chatters at boot, which is harmless here |
 | GPIO12 | test pad TP1 (labelled IO12, next to BOOT) | LED ring data |
-| GPIO13 | test pad TP2 (labelled IO13) | VID6606 RESET; hold low for ~1 ms after power-up |
+| GPIO13 | test pad TP2 (labelled IO13) | Kept for a button on the back of the body (planned; not in the model yet). The VID6606's RESET is tied to its supply instead. |
 
 - The Waveshare I2C header's pin order is SCL, SDA, 3V3, GND, the reverse of
   STEMMA QT, so make up a cable rather than using a stock Qwiic cable. Check

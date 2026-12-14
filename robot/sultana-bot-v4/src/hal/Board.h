@@ -106,8 +106,9 @@ static constexpr bool kLedRingClockwise = true;
 // move the motor.
 static constexpr int kStepperStep = 44;
 static constexpr int kStepperDir = 43;
-/// VID6606 RESET (active low). -1 if RESET is tied to VDD instead of a GPIO;
-/// the only other spare pin is test pad TP2 (GPIO13).
+/// VID6606 RESET (active low). -1: RESET is tied to VDD, not to a GPIO. The
+/// only other spare pin, test pad TP2 (GPIO13), is kept for a button on the
+/// back of the body.
 static constexpr int kStepperReset = -1;
 
 // The board sits in the body upside down, so the display and the touch
