@@ -63,6 +63,39 @@ internal sealed unsafe class SultanaEngine
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     private static extern nuint sultana_core_state_json(byte* output, nuint capacity);
 
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    private static extern byte* sultana_core_preset_id();
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    private static extern uint sultana_core_preset_version();
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    private static extern void sultana_core_presets_begin(byte* directory);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    private static extern void sultana_core_presets_forget();
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    private static extern nuint sultana_core_presets_check_body(byte* output, nuint capacity);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    private static extern int sultana_core_presets_check_answer(int httpStatus, byte* json, nuint length);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    private static extern nuint sultana_core_presets_blob_path(byte* output, nuint capacity);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    private static extern int sultana_core_presets_blob(int httpStatus, byte* bytes, nuint length);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.U1)]
+    private static extern bool sultana_core_presets_on_trial();
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.U1)]
+    private static extern bool sultana_core_presets_refused(
+        byte* id, nuint idCapacity, uint* version, byte* reason, nuint reasonCapacity);
+
     /// <summary>Frames the firmware sends back to the bridge (request_sessions).</summary>
     public Action<string>? OnSend;
 
@@ -127,8 +160,141 @@ internal sealed unsafe class SultanaEngine
     {
         if (seed is uint newSeed) Seed = newSeed;
         sultana_core_init(Now, Seed);
+        StartedAgain();
+    }
+
+    /// <summary>
+    /// The core has gone back to asleep and disconnected, by Reset() or
+    /// because its face preset changed.
+    /// </summary>
+    private void StartedAgain()
+    {
         Array.Clear(lastFrame);
         ChangeCount++;
+    }
+
+    // ---- Face presets -------------------------------------------------------------------
+
+    /// <summary>
+    /// What the core says to do next in the exchange with the hosted bridge
+    /// (the SULTANA_PRESETS_* values in sultana_core.h).
+    /// </summary>
+    public enum PresetAction
+    {
+        /// <summary>Nothing more to do.</summary>
+        Nothing = 0,
+        /// <summary>Download the blob and hand it to <see cref="PresetBlob"/>.</summary>
+        Fetch = 1,
+        /// <summary>The preset changed and the engine started again: asleep and disconnected, until told otherwise.</summary>
+        Restarted = 2,
+        /// <summary>Ask again now: there is a refusal to report.</summary>
+        AskAgain = 3,
+        /// <summary>The bridge couldn't be asked. Ask again in a minute.</summary>
+        AskLater = 4,
+        /// <summary>A preset is on trial; ask again once it isn't.</summary>
+        Wait = 5,
+    }
+
+    /// <summary>The preset the engine is running: "builtin", or a stored preset's ID.</summary>
+    public string PresetId => Marshal.PtrToStringUTF8((IntPtr)sultana_core_preset_id()) ?? "builtin";
+
+    public uint PresetVersion => sultana_core_preset_version();
+
+    public bool PresetIsBuiltIn => PresetId == "builtin";
+
+    /// <summary>A new preset is on trial until the engine has run 30 s on it.</summary>
+    public bool PresetOnTrial => sultana_core_presets_on_trial();
+
+    /// <summary>A preset the core refused and won't fetch again, with the reason.</summary>
+    public (string Id, uint Version, string Reason)? RefusedPreset
+    {
+        get
+        {
+            byte* id = stackalloc byte[24];
+            byte* reason = stackalloc byte[64];
+            uint version = 0;
+            if (!sultana_core_presets_refused(id, 24, &version, reason, 64)) return null;
+            return (Marshal.PtrToStringUTF8((IntPtr)id) ?? "", version, Marshal.PtrToStringUTF8((IntPtr)reason) ?? "");
+        }
+    }
+
+    /// <summary>
+    /// Keep downloaded presets in <paramref name="directory"/> and run
+    /// whichever is kept there. Null is a PC that isn't signed in: the
+    /// built-in, with anything stored left alone. The engine starts again.
+    /// </summary>
+    public void BeginPresets(string? directory)
+    {
+        if (directory == null)
+        {
+            sultana_core_presets_begin(null);
+        }
+        else
+        {
+            // The core takes the path as UTF-8, whatever the system's code page.
+            byte[] utf8 = Encoding.UTF8.GetBytes(directory + "\0");
+            fixed (byte* path = utf8)
+            {
+                sultana_core_presets_begin(path);
+            }
+        }
+        StartedAgain();
+    }
+
+    /// <summary>
+    /// Signing out: forget every stored preset and run the built-in. The
+    /// engine starts again.
+    /// </summary>
+    public void ForgetPresets()
+    {
+        sultana_core_presets_forget();
+        StartedAgain();
+    }
+
+    /// <summary>The body of the request that asks the bridge which preset to run.</summary>
+    public byte[] PresetCheckBody()
+    {
+        byte* buffer = stackalloc byte[512];
+        nuint length = sultana_core_presets_check_body(buffer, 512);
+        return new ReadOnlySpan<byte>(buffer, (int)length).ToArray();
+    }
+
+    /// <summary>The bridge's answer to that request. A null status means there was none.</summary>
+    public PresetAction PresetCheckAnswer(int? status, byte[]? body)
+    {
+        body ??= [];
+        fixed (byte* bytes = body)
+        {
+            return Finish(sultana_core_presets_check_answer(status ?? 0, bytes, (nuint)body.Length));
+        }
+    }
+
+    /// <summary>Where to GET the preset's blob from.</summary>
+    public string PresetBlobPath
+    {
+        get
+        {
+            byte* buffer = stackalloc byte[96];
+            nuint length = sultana_core_presets_blob_path(buffer, 96);
+            return Encoding.UTF8.GetString(buffer, (int)length);
+        }
+    }
+
+    /// <summary>The downloaded blob. A null status means the download got no answer.</summary>
+    public PresetAction PresetBlob(int? status, byte[]? bytes)
+    {
+        bytes ??= [];
+        fixed (byte* blob = bytes)
+        {
+            return Finish(sultana_core_presets_blob(status ?? 0, blob, (nuint)bytes.Length));
+        }
+    }
+
+    private PresetAction Finish(int raw)
+    {
+        PresetAction action = Enum.IsDefined(typeof(PresetAction), raw) ? (PresetAction)raw : PresetAction.Nothing;
+        if (action == PresetAction.Restarted) StartedAgain();
+        return action;
     }
 
     public void SetConnected(bool connected) => sultana_core_set_connected(connected, Now);

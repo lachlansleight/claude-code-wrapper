@@ -74,6 +74,9 @@ internal static class AppPaths
     /// <summary>The built-in bridge's working directory; turn logs go in logs\ under it.</summary>
     public static string BridgeData => Path.Combine(LocalData, "Bridge");
 
+    /// <summary>The face presets this PC has downloaded from the hosted bridge.</summary>
+    public static string Presets => Path.Combine(LocalData, "Presets");
+
     public static string Licenses => Path.Combine(Install, "Licenses");
 
     public static string Version =>

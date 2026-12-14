@@ -24,6 +24,7 @@ internal partial class SettingsWindow : Window
     private readonly ClaudePlugin plugin;
     private readonly RobotMonitor robots;
     private readonly CloudAccount cloud;
+    private readonly PresetSync presets;
     private readonly Action onConnect;
     private readonly DispatcherTimer clock;
 
@@ -41,8 +42,9 @@ internal partial class SettingsWindow : Window
 
     public SettingsWindow(
         AppPreferences preferences, AppStatus status, ClaudePlugin plugin, RobotMonitor robots, CloudAccount cloud,
-        Action onOpenDashboard, Action onConnect)
+        PresetSync presets, Action onOpenDashboard, Action onConnect)
     {
+        this.presets = presets;
         this.preferences = preferences;
         this.status = status;
         this.plugin = plugin;
@@ -74,7 +76,7 @@ internal partial class SettingsWindow : Window
             if (sender == preferences && change.PropertyName == nameof(AppPreferences.Token)) token = preferences.Token;
             Refresh();
         }
-        Observable[] models = [preferences, status, plugin, robots, cloud];
+        Observable[] models = [preferences, status, plugin, robots, cloud, presets];
         foreach (Observable model in models) model.PropertyChanged += OnChange;
         clock = Ui.Every(TimeSpan.FromSeconds(1), RefreshHookNote);
         Closed += (_, _) =>
@@ -539,6 +541,9 @@ internal partial class SettingsWindow : Window
         ShareRaw.IsEnabled = cloud.ShareBus != null && builtIn;
         Offer(FollowBox, BusChoices("This PC", cloud.FollowBus));
         Select(FollowBox, cloud.FollowBus);
+        // The face preset this PC was given in the cloud dashboard.
+        FaceSummary.Text = presets.Summary;
+        Say(FaceProblem, presets.Problem);
         Say(CloudError, cloud.LastError);
     }
 

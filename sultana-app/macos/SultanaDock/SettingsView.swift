@@ -15,6 +15,7 @@ struct SettingsView: View {
     @ObservedObject var plugin: ClaudePlugin
     @ObservedObject var robots: RobotMonitor
     @ObservedObject var cloud: CloudAccount
+    @ObservedObject var presets: PresetSync
     let onOpenDashboard: () -> Void
     let onConnect: () -> Void
 
@@ -154,6 +155,11 @@ struct SettingsView: View {
                 Picker("Dock robot follows", selection: $cloud.followBus) {
                     Text("This Mac").tag(String?.none)
                     ForEach(busChoices(including: cloud.followBus)) { Text($0.name).tag(String?.some($0.id)) }
+                }
+                // The face preset this Mac was given in the cloud dashboard.
+                LabeledContent("Face") { Text(presets.summary) }
+                if let problem = presets.problem {
+                    Text(problem).foregroundStyle(.orange).font(.callout)
                 }
                 HStack {
                     Button("Open Cloud Dashboard") {

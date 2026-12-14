@@ -43,6 +43,7 @@ internal sealed class AppStatus : Observable
 ///
 ///   built-in bridge (child process, or an external bridge)
 ///        └──relay (optional)──► a bus on a hosted bridge (CloudAccount)
+///   hosted bridge ──which face preset──► PresetSync ──blob──► SultanaEngine
 ///   bridge, or a hosted bus the robot follows instead
 ///          ──text frame──► BridgeSignal (flash, any session)
 ///                     └──► SultanaEngine (firmware: latch, verbs, emotion, face)
@@ -59,6 +60,7 @@ internal sealed class AppController
     private readonly BridgeSocket socket = new();
     private readonly BuiltInBridge builtInBridge = new();
     private readonly CloudAccount cloud = new();
+    private readonly PresetSync presets;
     private readonly ClaudePlugin claudePlugin = new();
     private readonly ReplayController replay = new();
     private readonly RobotMonitor robotMonitor;
@@ -76,6 +78,7 @@ internal sealed class AppController
 
     public AppController()
     {
+        presets = new PresetSync(engine, cloud);
         robotMonitor = new RobotMonitor(preferences);
         taskbar = new TaskbarPresence();
         attention = new AttentionController(taskbar);
@@ -149,13 +152,19 @@ internal sealed class AppController
         // Developer aids: SULTANA_REPLAY=C:\path\to\log.jsonl replays a recording
         // at launch instead of connecting; SULTANA_REPLAY_CLOCK=log replays it
         // on the log's clock (frame-exact with sultana-replay --seed 1).
+        presets.OnEngineRestarted = EngineRestarted;
         if (Environment.GetEnvironmentVariable("SULTANA_REPLAY") is { Length: > 0 } path)
         {
+            // On the built-in face, as sultana-replay runs it: no stored
+            // preset is loaded and none is asked for.
             bool logClock = Environment.GetEnvironmentVariable("SULTANA_REPLAY_CLOCK") == "log";
             StartReplay(path, logClock ? ReplayController.ClockKind.Log : ReplayController.ClockKind.Wall);
         }
         else
         {
+            // The face this PC was given, if it is signed in to the cloud and
+            // has one kept, before the engine hears from any bridge.
+            presets.Start();
             ConnectLive();
         }
         // The first launch opens Settings ▸ Setup, where Claude Code's plugin
@@ -181,6 +190,7 @@ internal sealed class AppController
     /// <summary>As the app exits: close the socket, stop the bridge (freeing its port), leave the taskbar.</summary>
     public void Stop()
     {
+        presets.Pause();
         socket.Stop();
         builtInBridge.StopAndWait();
         taskbar.Dispose();
@@ -264,6 +274,7 @@ internal sealed class AppController
     {
         isAsleep = true;
         if (!replay.IsPlaying) socket.Stop();
+        presets.Pause();
         DebugDump.Shared?.Event("system will sleep");
     }
 
@@ -275,6 +286,7 @@ internal sealed class AppController
     {
         isAsleep = false;
         if (!replay.IsPlaying) ConnectLive();
+        presets.Resume();
         DebugDump.Shared?.Event("system did wake");
     }
 
@@ -321,6 +333,20 @@ internal sealed class AppController
             socket.RetryNow();
         }
         UpdateStatus();
+    }
+
+    /// <summary>
+    /// The engine has started again on another face preset (PresetSync): it
+    /// is asleep and believes it is disconnected. Tell it where things stand;
+    /// if the socket is open, the firmware asks the bridge which sessions are
+    /// live and picks up from there.
+    /// </summary>
+    private void EngineRestarted()
+    {
+        engine.SetConnected(replay.IsPlaying || socket.IsOpen);
+        if (cloud.FollowEndpoint != null && socket.IsOpen) socket.Send(presets.DeviceStateFrame);
+        robotFrameChangeCount = ulong.MaxValue;
+        DebugDump.Shared?.Event($"engine restarted on preset {engine.PresetId} version {engine.PresetVersion}");
     }
 
     private void BuiltInBridgeChanged()
@@ -412,7 +438,7 @@ internal sealed class AppController
     private void SocketOpened()
     {
         // On a hosted bridge, say what this is, so the dashboard can show it.
-        if (cloud.FollowEndpoint != null) socket.Send(cloud.DeviceStateFrame);
+        if (cloud.FollowEndpoint != null) socket.Send(presets.DeviceStateFrame);
         engine.SetConnected(true);
         DebugDump.Shared?.Event($"connected to {socket.Endpoint?.DisplayName ?? "?"}");
         UpdateStatus();
@@ -446,7 +472,8 @@ internal sealed class AppController
     private bool HandleCloudFrame(string text)
     {
         // Cheap test first: nearly every frame is an agent event.
-        if (!text.Contains("\"device.set_bus\"") && !text.Contains("\"hello\"") && !text.Contains("\"subscribed\""))
+        if (!text.Contains("\"device.set_bus\"") && !text.Contains("\"hello\"") && !text.Contains("\"subscribed\"")
+            && !text.Contains("\"device.preset_changed\""))
         {
             return false;
         }
@@ -465,6 +492,10 @@ internal sealed class AppController
                     {
                         cloud.FollowBus = wanted;
                     }
+                    return true;
+                case "device.preset_changed":
+                    // Also sent to this PC's own connection, where PresetSync
+                    // acts on it. Here it is only kept from the firmware.
                     return true;
                 case "hello":
                 case "subscribed":
@@ -593,7 +624,7 @@ internal sealed class AppController
         if (settingsWindow == null)
         {
             settingsWindow = new SettingsWindow(
-                preferences, status, claudePlugin, robotMonitor, cloud, OpenDashboard,
+                preferences, status, claudePlugin, robotMonitor, cloud, presets, OpenDashboard,
                 onConnect: () =>
                 {
                     if (replay.IsPlaying) replay.Stop();

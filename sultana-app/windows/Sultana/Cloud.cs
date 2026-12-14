@@ -210,10 +210,20 @@ internal sealed class CloudAccount : Observable
         ServerUrl is Uri url ? new Uri(url, path).AbsoluteUri : null;
 
     /// <summary>
-    /// What this PC tells the server about itself once connected, so the
-    /// dashboard can show it.
+    /// Where this PC connects as itself, following no bus: the connection it
+    /// is told about its face preset on (PresetSync).
     /// </summary>
-    public string DeviceStateFrame => new JsonObject
+    public BridgeEndpoint? DeviceEndpoint =>
+        IsSignedIn && ServerUrl is Uri url
+            ? new BridgeEndpoint(url.Host, url.Port, key, Secure: url.Scheme != "http", Bus: null)
+            : null;
+
+    /// <summary>
+    /// What this PC tells the server about itself once connected, so the
+    /// dashboard can show it: what it is, the bus its robot follows, and the
+    /// face preset it is running.
+    /// </summary>
+    public string DeviceStateFrame(string preset, uint presetVersion) => new JsonObject
     {
         ["type"] = "device.state",
         ["kind"] = "app",
@@ -221,6 +231,8 @@ internal sealed class CloudAccount : Observable
         ["fw"] = AppPaths.Version,
         ["name"] = deviceName ?? Environment.MachineName,
         ["bus"] = followBus,
+        ["preset"] = preset,
+        ["preset_version"] = presetVersion,
     }.ToJsonString();
 
     // ---- Signing in and out ----------------------------------------------------------
@@ -356,6 +368,31 @@ internal sealed class CloudAccount : Observable
 
     private static string? Text(JsonNode? node, string name) =>
         node is JsonObject json && json[name] is JsonValue value && value.TryGetValue(out string? text) ? text : null;
+
+    /// <summary>
+    /// A request to the hosted bridge as this PC (its key), with the body and
+    /// the answer as they are. A null status means there was no answer.
+    /// </summary>
+    public async Task<(int? Status, byte[]? Body)> Send(HttpMethod method, string path, byte[]? json)
+    {
+        if (!IsSignedIn || DashboardUrl(path) is not string url) return (null, null);
+        try
+        {
+            using var request = new HttpRequestMessage(method, url);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
+            if (json != null)
+            {
+                request.Content = new ByteArrayContent(json);
+                request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+            }
+            using HttpResponseMessage response = await Http.SendAsync(request);
+            return ((int)response.StatusCode, await response.Content.ReadAsByteArrayAsync());
+        }
+        catch (Exception error) when (error is HttpRequestException or TaskCanceledException or InvalidOperationException)
+        {
+            return (null, null);
+        }
+    }
 
     /// <summary>The status and JSON body of a request; a null status means no answer.</summary>
     private async Task<(int? Status, JsonNode? Json)> Request(HttpMethod method, string path, JsonObject? body, bool authorized)

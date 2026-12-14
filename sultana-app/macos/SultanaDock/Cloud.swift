@@ -122,13 +122,23 @@ final class CloudAccount: ObservableObject {
         serverURL.flatMap { URL(string: path, relativeTo: $0)?.absoluteURL }
     }
 
+    /// Where this Mac connects as itself, following no bus: the connection
+    /// it is told about its face preset on (PresetSync).
+    var deviceEndpoint: BridgeEndpoint? {
+        guard isSignedIn, let url = serverURL, let host = url.host else { return nil }
+        let secure = url.scheme != "http"
+        return BridgeEndpoint(host: host, port: url.port ?? (secure ? 443 : 80), token: key, secure: secure, bus: nil)
+    }
+
     /// What this Mac tells the server about itself once connected, so the
-    /// dashboard can show it.
-    var deviceStateFrame: String {
+    /// dashboard can show it: what it is, the bus its Dock robot follows, and
+    /// the face preset it is running.
+    func deviceStateFrame(preset: String, presetVersion: UInt32) -> String {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         let state: [String: Any] = [
             "type": "device.state", "kind": "app", "model": "Sultana for Mac", "fw": version,
             "name": deviceName ?? Self.macName, "bus": followBus as Any? ?? NSNull(),
+            "preset": preset, "preset_version": presetVersion,
         ]
         let data = (try? JSONSerialization.data(withJSONObject: state)) ?? Data("{}".utf8)
         return String(decoding: data, as: UTF8.self)
@@ -253,6 +263,31 @@ final class CloudAccount: ObservableObject {
     }
 
     // MARK: HTTP
+
+    /// A request to the hosted bridge as this Mac (its key), with the body
+    /// and the answer as they are. `status` is nil if there was no answer.
+    func send(
+        _ method: String, _ path: String, json body: Data?,
+        completion: @escaping @MainActor (_ status: Int?, _ data: Data?) -> Void
+    ) {
+        guard isSignedIn, let url = dashboardURL(path: path) else {
+            completion(nil, nil)
+            return
+        }
+        var request = URLRequest(url: url, timeoutInterval: 15)
+        request.httpMethod = method
+        request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+        if let body {
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = body
+        }
+        URLSession.shared.dataTask(with: request) { data, response, _ in
+            let status = (response as? HTTPURLResponse)?.statusCode
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { completion(status, data) }
+            }
+        }.resume()
+    }
 
     private func request(
         _ method: String, _ path: String, body: [String: Any]?, authorized: Bool,

@@ -64,8 +64,109 @@ final class SultanaEngine {
     func reset(seed newSeed: UInt32? = nil) {
         if let newSeed { seed = newSeed }
         sultana_core_init(now, seed)
+        startedAgain()
+    }
+
+    /// The core has gone back to asleep and disconnected, by reset() or
+    /// because its face preset changed.
+    private func startedAgain() {
         for i in lastFrame.indices { lastFrame[i] = 0 }
         changeCount += 1
+    }
+
+    // MARK: Face presets
+
+    /// What the core says to do next in the exchange with the hosted bridge
+    /// (the SULTANA_PRESETS_* values in sultana_core.h).
+    enum PresetAction: Int32 {
+        /// Nothing more to do.
+        case nothing = 0
+        /// Download the blob and hand it to `presetBlob`.
+        case fetch = 1
+        /// The preset changed and the engine started again: asleep and
+        /// disconnected, until told otherwise.
+        case restarted = 2
+        /// Ask again now: there is a refusal to report.
+        case askAgain = 3
+        /// The bridge couldn't be asked. Ask again in a minute.
+        case askLater = 4
+        /// A preset is on trial; ask again once it isn't.
+        case wait = 5
+    }
+
+    /// The preset the engine is running: "builtin", or a stored preset's ID.
+    var presetID: String { String(cString: sultana_core_preset_id()) }
+    var presetVersion: UInt32 { sultana_core_preset_version() }
+    var presetIsBuiltIn: Bool { presetID == "builtin" }
+    /// A new preset is on trial until the engine has run 30 s on it.
+    var presetOnTrial: Bool { sultana_core_presets_on_trial() }
+
+    /// A preset the core refused and won't fetch again, with the reason.
+    var refusedPreset: (id: String, version: UInt32, reason: String)? {
+        var id = [CChar](repeating: 0, count: 24)
+        var reason = [CChar](repeating: 0, count: 64)
+        var version: UInt32 = 0
+        guard sultana_core_presets_refused(&id, id.count, &version, &reason, reason.count) else { return nil }
+        return (String(cString: id), version, String(cString: reason))
+    }
+
+    /// Keep downloaded presets in `directory` and run whichever is kept
+    /// there. nil is a Mac that isn't signed in: the built-in, with anything
+    /// stored left alone. The engine starts again.
+    func beginPresets(directory: URL?) {
+        if let directory {
+            directory.path.withCString { sultana_core_presets_begin($0) }
+        } else {
+            sultana_core_presets_begin(nil)
+        }
+        startedAgain()
+    }
+
+    /// Signing out: forget every stored preset and run the built-in. The
+    /// engine starts again.
+    func forgetPresets() {
+        sultana_core_presets_forget()
+        startedAgain()
+    }
+
+    /// The body of the request that asks the bridge which preset to run.
+    func presetCheckBody() -> Data {
+        var buffer = [CChar](repeating: 0, count: 512)
+        let length = sultana_core_presets_check_body(&buffer, buffer.count)
+        return Data(bytes: buffer, count: length)
+    }
+
+    /// The bridge's answer to that request. `status` is nil if there was none.
+    func presetCheckAnswer(status: Int?, body: Data?) -> PresetAction {
+        let body = body ?? Data()
+        let raw = body.withUnsafeBytes { bytes in
+            sultana_core_presets_check_answer(
+                Int32(status ?? 0), bytes.bindMemory(to: CChar.self).baseAddress, bytes.count)
+        }
+        return finish(raw)
+    }
+
+    /// Where to GET the preset's blob from.
+    var presetBlobPath: String {
+        var buffer = [CChar](repeating: 0, count: 96)
+        sultana_core_presets_blob_path(&buffer, buffer.count)
+        return String(cString: buffer)
+    }
+
+    /// The downloaded blob. `status` is nil if the download got no answer.
+    func presetBlob(status: Int?, bytes: Data?) -> PresetAction {
+        let bytes = bytes ?? Data()
+        let raw = bytes.withUnsafeBytes { buffer in
+            sultana_core_presets_blob(
+                Int32(status ?? 0), buffer.bindMemory(to: UInt8.self).baseAddress, buffer.count)
+        }
+        return finish(raw)
+    }
+
+    private func finish(_ raw: Int32) -> PresetAction {
+        let action = PresetAction(rawValue: raw) ?? .nothing
+        if action == .restarted { startedAgain() }
+        return action
     }
 
     func setConnected(_ connected: Bool) {

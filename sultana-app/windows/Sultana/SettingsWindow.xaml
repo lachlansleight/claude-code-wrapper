@@ -257,6 +257,11 @@
               <ComboBox x:Name="FollowBox" DockPanel.Dock="Right" MinWidth="190" />
             </DockPanel>
             <DockPanel Style="{StaticResource Row}">
+              <TextBlock Style="{StaticResource Label}" Text="Face" />
+              <TextBlock x:Name="FaceSummary" Style="{StaticResource Value}" />
+            </DockPanel>
+            <TextBlock x:Name="FaceProblem" Style="{StaticResource Problem}" />
+            <DockPanel Style="{StaticResource Row}">
               <Button x:Name="OpenCloudDashboard" DockPanel.Dock="Left" Content="Open Cloud Dashboard" />
               <Button x:Name="SignOut" DockPanel.Dock="Right" Content="Sign Out" />
             </DockPanel>

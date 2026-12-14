@@ -8,6 +8,7 @@ import SwiftUI
 ///
 ///   built-in bridge (child process, or an external bridge)
 ///        └──relay (optional)──► a bus on a hosted bridge (CloudAccount)
+///   hosted bridge ──which face preset──► PresetSync ──blob──► SultanaEngine
 ///   bridge, or a hosted bus the Dock robot follows instead
 ///          ──text frame──► BridgeSignal (bounce, any session)
 ///                     └──► SultanaEngine (firmware: latch, verbs, emotion, face)
@@ -22,6 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let socket = BridgeSocket()
     private let builtInBridge = BuiltInBridge()
     private let cloud = CloudAccount()
+    private lazy var presets = PresetSync(engine: engine, cloud: cloud)
     private let claudePlugin = ClaudePlugin()
     private lazy var robotMonitor = RobotMonitor(preferences: preferences)
     private let attention = AttentionController()
@@ -117,10 +119,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // at launch instead of connecting; SULTANA_REPLAY_CLOCK=log replays it
         // on the log's clock (frame-exact with sultana-replay --seed 1).
         let env = ProcessInfo.processInfo.environment
+        presets.onEngineRestarted = { [weak self] in self?.engineRestarted() }
         if let path = env["SULTANA_REPLAY"], !path.isEmpty {
+            // On the built-in face, as sultana-replay runs it: no stored
+            // preset is loaded and none is asked for.
             let clock = ReplayController.Clock(rawValue: env["SULTANA_REPLAY_CLOCK"] ?? "") ?? .wall
             startReplay(URL(fileURLWithPath: path), clock: clock)
         } else {
+            // The face this Mac was given, if it is signed in to the cloud
+            // and has one kept, before the engine hears from any bridge.
+            presets.start()
             connectLive()
         }
         // The first launch opens Settings ▸ Setup, where Claude Code's plugin
@@ -139,6 +147,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private static let launchedBeforeKey = "launchedBefore"
 
     func applicationWillTerminate(_ notification: Notification) {
+        presets.pause()
         socket.stop()
         builtInBridge.stopAndWait()
     }
@@ -245,6 +254,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         isAsleep = true
         displayLink?.isPaused = true
         if !replay.isPlaying { socket.stop() }
+        presets.pause()
         DebugDump.shared?.event("system will sleep")
     }
 
@@ -254,6 +264,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         isAsleep = false
         displayLink?.isPaused = false
         if !replay.isPlaying { connectLive() }
+        presets.resume()
         DebugDump.shared?.event("system did wake")
     }
 
@@ -290,6 +301,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             socket.retryNow()
         }
         updateStatus()
+    }
+
+    /// The engine has started again on another face preset (PresetSync): it
+    /// is asleep and believes it is disconnected. Tell it where things stand;
+    /// if the socket is open, the firmware asks the bridge which sessions are
+    /// live and picks up from there.
+    private func engineRestarted() {
+        engine.setConnected(replay.isPlaying || socket.isOpen)
+        if cloud.followEndpoint != nil, socket.isOpen { socket.send(presets.deviceStateFrame) }
+        robotFrameChangeCount = .max
+        DebugDump.shared?.event("engine restarted on preset \(engine.presetID) version \(engine.presetVersion)")
     }
 
     private func builtInBridgeChanged(_ bridgeStatus: BuiltInBridge.Status) {
@@ -442,6 +464,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if settingsWindow == nil {
             let view = SettingsView(
                 preferences: preferences, status: status, plugin: claudePlugin, robots: robotMonitor, cloud: cloud,
+                presets: presets,
                 onOpenDashboard: { [weak self] in self?.openDashboard(nil) }
             ) { [weak self] in
                 guard let self else { return }
@@ -543,7 +566,7 @@ extension AppDelegate: BridgeSocketDelegate {
 
     func bridgeSocketDidOpen(_ socket: BridgeSocket) {
         // On a hosted bridge, say what this is, so the dashboard can show it.
-        if cloud.followEndpoint != nil { socket.send(cloud.deviceStateFrame) }
+        if cloud.followEndpoint != nil { socket.send(presets.deviceStateFrame) }
         engine.setConnected(true)
         DebugDump.shared?.event("connected to \(socket.endpoint?.displayName ?? "?")")
         updateStatus()
@@ -574,7 +597,9 @@ extension AppDelegate {
     /// for. True if the frame was one of them.
     private func handleCloudFrame(_ text: String) -> Bool {
         // Cheap test first: nearly every frame is an agent event.
-        guard text.contains("\"device.set_bus\"") || text.contains("\"hello\"") || text.contains("\"subscribed\""),
+        guard
+            text.contains("\"device.set_bus\"") || text.contains("\"hello\"") || text.contains("\"subscribed\"")
+                || text.contains("\"device.preset_changed\""),
             let data = text.data(using: .utf8),
             let frame = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
             let type = frame["type"] as? String
@@ -585,6 +610,10 @@ extension AppDelegate {
             // Setting it reconnects (the settings observer in
             // applicationDidFinishLaunching).
             if let bus = frame["bus"] as? String, !bus.isEmpty { cloud.followBus = bus }
+            return true
+        case "device.preset_changed":
+            // Also sent to this Mac's own connection, where PresetSync acts
+            // on it. Here it is only kept from the firmware.
             return true
         case "hello", "subscribed":
             // A null bus means the one asked for isn't there any more.
