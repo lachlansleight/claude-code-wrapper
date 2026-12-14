@@ -7,7 +7,7 @@
  * @brief Panel size and the design-space → device-pixel scale.
  *
  * The face was designed on a 240×240 round panel, and everything that
- * describes it still uses those units: `FaceParams`, `FACE_CONFIG_DATA.h`
+ * describes it still uses those units: `FaceParams`, `BuiltinPreset.generated.h`
  * (the face editor's output), gaze and bob amplitudes, verb keyframes.
  * That 240-unit space is the **design space**.
  *

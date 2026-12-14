@@ -6,7 +6,6 @@
 import { createEmotionBlend, type EmotionBlendApi } from "./emotionBlend";
 import {
     Expression,
-    EXPRESSIONS,
     FieldIndex,
     GazeStyle,
     type IdleAnimRow,
@@ -248,6 +247,25 @@ export function createFrameController(opts: CreateFrameControllerOptions): Frame
 
     const settings = createRobotSettings();
     const face = createFaceRenderer({ settings, tft });
+
+    /** Background and foreground are the config's, as on the robot. */
+    function applyConfigColours(): void {
+        const { background, foreground } = faceConfig.colours;
+        settings.set("background", background[0], background[1], background[2]);
+        settings.set("foreground", foreground[0], foreground[1], foreground[2]);
+    }
+    applyConfigColours();
+
+    /**
+     * Whether a face with no verb timeline driving it breathes: not for an
+     * emotion the config holds still, and not for the verb that plays while
+     * asleep. Mirrors the firmware's FrameController.
+     */
+    function breathesAt(exprIdx: number): boolean {
+        if (faceConfig.expressions[exprIdx] === faceConfig.triggers.asleep) return false;
+        const emotion = faceConfig.namedEmotionToExpressionIndex.indexOf(exprIdx);
+        return emotion < 0 ? true : (faceConfig.emotionBreathes[emotion] ?? true);
+    }
 
     const animCfg = () => faceConfig.frameAnim;
 
@@ -716,13 +734,7 @@ export function createFrameController(opts: CreateFrameControllerOptions): Frame
         sMoodB += (pFlat.ring_b - sMoodB) * moodAlpha;
         sLastMoodMs = t;
 
-        const exN = EXPRESSIONS[exprIdx]!;
-        if (
-            !expressionUsesVerbTimeline(exprEnum) &&
-            exN !== "Joyful" &&
-            exN !== "Gleeful" &&
-            exN !== "VerbSleeping"
-        ) {
+        if (!expressionUsesVerbTimeline(exprEnum) && breathesAt(exprIdx)) {
             const b = breathPhase(t) * animCfg().breath_eye_amp_px;
             pFlat = {
                 ...pFlat,
@@ -876,11 +888,7 @@ export function createFrameController(opts: CreateFrameControllerOptions): Frame
         sMoodB += (pFlat.ring_b - sMoodB) * moodAlpha;
         sLastMoodMs = t;
 
-        if (
-            sCurrentExpr !== "Joyful" &&
-            sCurrentExpr !== "Gleeful" &&
-            sCurrentExpr !== "VerbSleeping"
-        ) {
+        if (breathesAt(expressionIndexInList(faceConfig.expressions, sCurrentExpr))) {
             const b = breathPhase(t) * animCfg().breath_eye_amp_px;
             pFlat = {
                 ...pFlat,
@@ -914,6 +922,7 @@ export function createFrameController(opts: CreateFrameControllerOptions): Frame
         const prevTimelinePreview = sVerbTimelinePreview;
 
         faceConfig = cloneFaceConfigState(next);
+        applyConfigColours();
         emotionBlend = createEmotionBlend({
             triangulation: faceConfig.emotionTriangulation as EmotionTriangulationTable,
             expressions: faceConfig.expressions,

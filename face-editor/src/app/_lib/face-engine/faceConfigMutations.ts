@@ -4,7 +4,7 @@ import {
     namedEmotionAnchorLabel,
 } from "./emotionTriangulationLive";
 import type { ParamI16 } from "./faceConfigTypes";
-import { FieldIndex, P } from "./faceConfigTypes";
+import { FieldIndex, P, TRIGGER_NAMES } from "./faceConfigTypes";
 import {
     emotionSlugToExpressionName,
     isSystemVerbExpression,
@@ -68,6 +68,9 @@ export function removeEmotion(
     if (slug === "neutral") {
         return { error: "cannot remove neutral emotion" };
     }
+    if (slug === config.restingEmotion) {
+        return { error: "cannot remove the resting emotion" };
+    }
 
     const exprIdx = config.namedEmotionToExpressionIndex[emotionIndex]!;
 
@@ -83,6 +86,7 @@ export function removeEmotion(
 
     const emotionNames = config.emotionNames.filter((_, i) => i !== emotionIndex);
     const emotionPoints = config.emotionPoints.filter((_, i) => i !== emotionIndex);
+    const emotionBreathes = config.emotionBreathes.filter((_, i) => i !== emotionIndex);
     let pickOrderIndices = config.pickOrderIndices.filter(i => i !== emotionIndex);
     pickOrderIndices = pickOrderIndices.map(i => (i > emotionIndex ? i - 1 : i));
 
@@ -106,6 +110,7 @@ export function removeEmotion(
             idleAnim,
             emotionNames,
             emotionPoints,
+            emotionBreathes,
             pickOrderIndices,
             namedEmotionToExpressionIndex,
             verbTimelines,
@@ -140,6 +145,7 @@ export function addEmotion(
 
     const emotionNames = [...config.emotionNames, slug];
     const emotionPoints = [...config.emotionPoints.map(p => ({ ...p })), { v, a }];
+    const emotionBreathes = [...config.emotionBreathes, true];
     const pickOrderIndices = [...config.pickOrderIndices, emotionNames.length - 1];
     const namedEmotionToExpressionIndex = [...config.namedEmotionToExpressionIndex, exprIdx];
 
@@ -152,6 +158,7 @@ export function addEmotion(
         idleAnim,
         emotionNames,
         emotionPoints,
+        emotionBreathes,
         pickOrderIndices,
         namedEmotionToExpressionIndex,
         verbTimelines: config.verbTimelines,
@@ -200,6 +207,7 @@ export function renameEmotion(
         config: applyConfigPatch(config, {
             expressions,
             emotionNames,
+            restingEmotion: config.restingEmotion === oldSlug ? newSlug : config.restingEmotion,
             emotionTriangulation,
         }),
     };
@@ -238,6 +246,12 @@ export function removeVerb(
             verb: t.verb > expressionIndex ? t.verb - 1 : t.verb,
         }));
 
+    // A trigger that played the removed verb plays nothing.
+    const triggers = { ...config.triggers };
+    for (const name of TRIGGER_NAMES) {
+        if (triggers[name] === exprName) triggers[name] = null;
+    }
+
     return {
         config: applyConfigPatch(config, {
             expressions,
@@ -246,6 +260,7 @@ export function removeVerb(
             idleAnim,
             namedEmotionToExpressionIndex,
             verbTimelines,
+            triggers,
         }),
     };
 }

@@ -3,7 +3,6 @@
 #include <esp_random.h>
 #include <math.h>
 
-#include "FACE_CONFIG.h"
 #include "FrameEffective.h"
 #include "VerbTimeline.h"
 #include "../behaviour/EmotionBlend.h"
@@ -54,7 +53,7 @@ static int16_t sLastGdy = 0;
 static int16_t sFromBobAmp = 0;
 static int16_t sFromGdx = 0;
 static int16_t sFromGdy = 0;
-static Expression sLastVerbForXfade = Expression::Count;
+static Expression sLastVerbForXfade = kNoExpression;
 
 // Integrated phases for periodic outputs whose period/speed can change
 // continuously per frame (EmotionBlend smoothly interpolates idle anim and
@@ -74,10 +73,10 @@ static FaceConfig::IdleAnimRow idleFor(const SceneContext& ctx, Expression s) {
   if (Face::isEmotionExpression(s)) {
     return EmotionBlend::blendedIdleAnim(ctx.mood_v, ctx.mood_a);
   }
-  return FaceConfig::kIdleAnim[(uint8_t)s];
+  return FaceConfig::active().idleAnim[(uint8_t)s];
 }
 
-static const FaceConfig::FrameAnimConfig& animCfg() { return FaceConfig::kFrameAnim; }
+static const FaceConfig::FrameAnimConfig& animCfg() { return FaceConfig::active().frameAnim; }
 
 static float breathPhase(uint32_t now) {
   const uint32_t periodMs = animCfg().breath_period_ms ? animCfg().breath_period_ms : 4000u;
@@ -247,7 +246,7 @@ void begin() {
   sFromBobAmp = 0;
   sFromGdx = 0;
   sFromGdy = 0;
-  sLastVerbForXfade = Expression::Count;
+  sLastVerbForXfade = kNoExpression;
   sGazePhaseRad = 0.0f;
   sGazePhaseLastMs = 0;
   sEyeWavePhaseRad = 0.0f;
@@ -290,16 +289,33 @@ void moodRingColor(uint8_t& r, uint8_t& g, uint8_t& b) {
 }
 
 const FaceParams& baseTargetFor(Expression e) {
+  const FaceConfig::Preset& preset = FaceConfig::active();
   const uint8_t idx = (uint8_t)e;
-  if (idx >= (uint8_t)Expression::Count) return FaceConfig::kBaseTargets[0];
-  return FaceConfig::kBaseTargets[idx];
+  if (idx >= preset.expressionCount) return preset.baseTargets[0];
+  return preset.baseTargets[idx];
+}
+
+bool faceBreathes(Expression e, VerbSystem::Trigger trigger) {
+  if (expressionUsesVerbTimeline(e)) return false;
+  if (trigger == VerbSystem::Trigger::Asleep) return false;
+  return (FaceConfig::expressionFlags(e) & FaceConfig::kExpressionBreathes) != 0;
+}
+
+/// RGB565 of a colour with each channel multiplied by @p scale255 / 255.
+static uint16_t scaled565(uint8_t r, uint8_t g, uint8_t b, uint8_t scale255) {
+  return rgb888To565((uint8_t)(((uint16_t)r * scale255) / 255u),
+                     (uint8_t)(((uint16_t)g * scale255) / 255u),
+                     (uint8_t)(((uint16_t)b * scale255) / 255u));
 }
 
 static void onExpressionChange(Expression newExpr, uint32_t now, const SceneContext& ctx) {
   const bool hadOld = (sLastExprIdx >= 0);
-  const Expression oldExpr = hadOld ? (Expression)(uint8_t)sLastExprIdx : Expression::VerbSleeping;
+  const Expression oldExpr = hadOld ? (Expression)(uint8_t)sLastExprIdx : kNoExpression;
+  const Expression resting = FaceConfig::restingExpression();
 
-  if (hadOld && oldExpr == Expression::Happy && newExpr == Expression::Neutral) {
+  // The emotion has come back to rest: let the activity dots fade out
+  // instead of vanishing.
+  if (hadOld && isEmotionExpression(oldExpr) && oldExpr != resting && newExpr == resting) {
     sFadeReadCount = ctx.read_tools_this_turn;
     sFadeWriteCount = ctx.write_tools_this_turn;
     sProgressFadeStartMs = now;
@@ -336,7 +352,10 @@ void tick(const SceneContext& ctx) {
   const uint32_t now = millis();
   const Expression sNow = ctx.effective_expression;
   const uint8_t exprIdx = (uint8_t)sNow;
-  if (exprIdx >= (uint8_t)Expression::Count) return;
+  if (exprIdx >= FaceConfig::active().expressionCount) return;
+  // The streams of text follow the situation, whichever verb plays for it.
+  const bool reading = (ctx.effective_trigger == VerbSystem::Trigger::Reading);
+  const bool writing = (ctx.effective_trigger == VerbSystem::Trigger::Writing);
 
   const uint32_t settingsVersion = ctx.settings_version;
   if (settingsVersion != sLastSettingsVersion) {
@@ -348,8 +367,8 @@ void tick(const SceneContext& ctx) {
     sLastMoodMs = now;
   }
 
-  const bool streamFrame = (sNow == Expression::VerbReading || sNow == Expression::VerbWriting ||
-                            sTextStreamAlpha > 0.02f || sWriteStreamAlpha > 0.02f);
+  const bool streamFrame =
+      (reading || writing || sTextStreamAlpha > 0.02f || sWriteStreamAlpha > 0.02f);
   const uint32_t tickInterval =
       streamFrame ? animCfg().tick_interval_stream_ms : animCfg().tick_interval_ms;
   if (now - sLastTickMs < tickInterval) return;
@@ -364,8 +383,8 @@ void tick(const SceneContext& ctx) {
 
   const uint32_t effectsDt = (sLastEffectsMs == 0) ? 0 : (now - sLastEffectsMs);
   const float effectsA = 1.0f - expf(-(float)effectsDt / (float)animCfg().effects_fade_ms);
-  const float readTarget = (sNow == Expression::VerbReading) ? 1.0f : 0.0f;
-  const float writeTarget = (sNow == Expression::VerbWriting) ? 1.0f : 0.0f;
+  const float readTarget = reading ? 1.0f : 0.0f;
+  const float writeTarget = writing ? 1.0f : 0.0f;
   sTextStreamAlpha += (readTarget - sTextStreamAlpha) * effectsA;
   sWriteStreamAlpha += (writeTarget - sWriteStreamAlpha) * effectsA;
   sLastEffectsMs = now;
@@ -392,8 +411,7 @@ void tick(const SceneContext& ctx) {
   sMoodB += ((float)p.ring_b.value - sMoodB) * moodAlpha;
   sLastMoodMs = now;
 
-  if (!expressionUsesVerbTimeline(sNow) && sNow != Expression::Joyful && sNow != Expression::Gleeful &&
-      sNow != Expression::VerbSleeping) {
+  if (faceBreathes(sNow, ctx.effective_trigger)) {
     const int16_t b = (int16_t)(breathPhase(now) * animCfg().breath_eye_amp_px);
     p.eye_dy.value = (int16_t)(p.eye_dy.value + b);
     p.mouth_dy.value = (int16_t)(p.mouth_dy.value + (int16_t)((float)b * animCfg().breath_mouth_scale));
@@ -435,7 +453,7 @@ void tick(const SceneContext& ctx) {
 
   const uint16_t fg565 = rgb888To565(ctx.fg_r, ctx.fg_g, ctx.fg_b);
   const uint16_t bg565 = rgb888To565(ctx.bg_r, ctx.bg_g, ctx.bg_b);
-  const uint16_t divider565 = Settings::color565Scaled(Settings::NamedColor::Foreground, 96);
+  const uint16_t divider565 = scaled565(ctx.fg_r, ctx.fg_g, ctx.fg_b, 96);
 
   TFT_eSprite& spr = Display::sprite();
   // Integrate wave phases from the resolved (smoothed) speeds. Doing this
@@ -472,7 +490,8 @@ void tick(const SceneContext& ctx) {
                                   bg565,
                                   divider565,
                                   sEyeWavePhaseRad,
-                                  sMouthWavePhaseRad};
+                                  sMouthWavePhaseRad,
+                                  ctx.effective_trigger};
 
   if (ctx.render_mode == (uint8_t)RenderMode::Face) {
     renderScene(spr, p, blinkAmt, gdx, gdy, renderState, ctx, now);

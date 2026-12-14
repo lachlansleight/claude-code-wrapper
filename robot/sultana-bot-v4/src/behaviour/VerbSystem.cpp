@@ -3,20 +3,29 @@
 #include <ctype.h>
 #include <string.h>
 
-#include "../face/FACE_CONFIG.h"
 #include "../face/VerbTimeline.h"
 
 namespace VerbSystem {
 
 namespace {
 
-Verb sCurrent = Verb::None;
+/// What is playing: a verb, and the trigger it stands for (if any). A
+/// trigger the preset gives no verb is still a state to be in: asleep
+/// with nothing to show is still asleep.
+struct Playing {
+  Verb verb;
+  Trigger trigger;
+};
+
+constexpr Playing kNothing = {Verb::None, Trigger::None};
+
+Playing sCurrent = kNothing;
 uint32_t sEnteredAtMs = 0;
 uint32_t sLingerUntilMs = 0;
 
 bool sTransientActive = false;
-Verb sTransientVerb = Verb::None;
-Verb sTransientPostVerb = Verb::None;
+Playing sTransient = kNothing;
+Playing sTransientPost = kNothing;
 uint32_t sTransientUntilMs = 0;
 uint32_t sTransientBlendOutAtMs = 0;
 uint32_t sTransientStartedMs = 0;
@@ -31,51 +40,75 @@ bool ieq(const char* a, const char* b) {
   return *a == '\0' && *b == '\0';
 }
 
-bool canPlayTransient(Verb v) { return v != Verb::None; }
+Playing forTrigger(Trigger t) {
+  if (t == Trigger::None) return kNothing;
+  return {FaceConfig::verbForTrigger(t), t};
+}
 
-void applyPostVerb(Verb post) {
-  if (post == Verb::None) {
-    sCurrent = Verb::None;
-  } else {
-    sCurrent = post;
-  }
+Playing forVerb(Verb v) {
+  if (v == Verb::None) return kNothing;
+  return {v, FaceConfig::triggerForVerb(v)};
+}
+
+bool isNothing(const Playing& p) { return p.verb == Verb::None && p.trigger == Trigger::None; }
+
+void setCurrent(const Playing& p) {
+  sTransientActive = false;
+  sCurrent = p;
   sEnteredAtMs = millis();
   sLingerUntilMs = 0;
 }
 
-void startTransient(Verb overlayVerb, uint32_t durationMs, bool explicitPost, Verb postOverlayVerb) {
-  if (!canPlayTransient(overlayVerb)) return;
+void applyPost(const Playing& post) {
+  sCurrent = post;
+  sEnteredAtMs = millis();
+  sLingerUntilMs = 0;
+}
+
+void startTransient(const Playing& overlay, uint32_t durationMs, bool explicitPost,
+                    const Playing& post) {
+  if (overlay.verb == Verb::None) {
+    // Nothing to show. What was to follow it still happens.
+    if (explicitPost && overlay.trigger != Trigger::None) setCurrent(post);
+    return;
+  }
   if (durationMs == 0) durationMs = 1;
 
   const uint32_t now = millis();
   const uint32_t blendMs = Face::kVerbTransitionDurMs;
   if (durationMs <= blendMs) durationMs = blendMs + 1;
 
-  sTransientPostVerb = explicitPost ? postOverlayVerb : sCurrent;
+  sTransientPost = explicitPost ? post : sCurrent;
 
   sTransientActive = true;
-  sTransientVerb = overlayVerb;
+  sTransient = overlay;
   sTransientStartedMs = now;
   sTransientUntilMs = now + durationMs;
   sTransientBlendOutAtMs = now + durationMs - blendMs;
 }
 
 void endTransient() {
-  const Verb post = sTransientPostVerb;
+  const Playing post = sTransientPost;
   sTransientActive = false;
-  sTransientVerb = Verb::None;
-  applyPostVerb(post);
+  sTransient = kNothing;
+  applyPost(post);
+}
+
+const Playing& effectivePlaying() {
+  if (!sTransientActive) return sCurrent;
+  if (millis() >= sTransientBlendOutAtMs) return sTransientPost;
+  return sTransient;
 }
 
 }  // namespace
 
 void begin() {
-  sCurrent = Verb::Sleeping;
+  sCurrent = forTrigger(Trigger::Asleep);
   sEnteredAtMs = millis();
   sLingerUntilMs = 0;
   sTransientActive = false;
-  sTransientVerb = Verb::None;
-  sTransientPostVerb = Verb::None;
+  sTransient = kNothing;
+  sTransientPost = kNothing;
   sTransientUntilMs = 0;
   sTransientBlendOutAtMs = 0;
   sTransientStartedMs = 0;
@@ -91,36 +124,24 @@ void tick() {
 
   if (sLingerUntilMs != 0 && now >= sLingerUntilMs) {
     sLingerUntilMs = 0;
-    if (sCurrent != Verb::None && sCurrent != Verb::Sleeping) {
-      sCurrent = Verb::Thinking;
+    if (!isNothing(sCurrent) && sCurrent.trigger != Trigger::Asleep) {
+      sCurrent = forTrigger(Trigger::Thinking);
       sEnteredAtMs = now;
     }
   }
 
-  if (sCurrent == Verb::Executing &&
-      (now - sEnteredAtMs) >= FaceConfig::kVerbSim.strain_delay_ms) {
-    sCurrent = Verb::Straining;
+  if (sCurrent.trigger == Trigger::Executing &&
+      (now - sEnteredAtMs) >= FaceConfig::active().verbSim.strain_delay_ms) {
+    sCurrent = forTrigger(Trigger::Straining);
     sEnteredAtMs = now;
   }
 }
 
-void setVerb(Verb v) {
-  if (v == Verb::None) {
-    clearVerb();
-    return;
-  }
-  sTransientActive = false;
-  sCurrent = v;
-  sEnteredAtMs = millis();
-  sLingerUntilMs = 0;
-}
+void setTrigger(Trigger t) { setCurrent(forTrigger(t)); }
 
-void clearVerb() {
-  sTransientActive = false;
-  sCurrent = Verb::None;
-  sEnteredAtMs = millis();
-  sLingerUntilMs = 0;
-}
+void setVerb(Verb v) { setCurrent(forVerb(v)); }
+
+void clearVerb() { setCurrent(kNothing); }
 
 void armLinger(uint32_t ms) {
   if (ms == 0) {
@@ -130,22 +151,29 @@ void armLinger(uint32_t ms) {
   sLingerUntilMs = millis() + ms;
 }
 
+void fireOverlay(Trigger overlay, uint32_t durationMs) {
+  startTransient(forTrigger(overlay), durationMs, false, kNothing);
+}
+
+void fireOverlay(Trigger overlay, uint32_t durationMs, Trigger after) {
+  startTransient(forTrigger(overlay), durationMs, true, forTrigger(after));
+}
+
 void fireOverlay(Verb overlayVerb, uint32_t durationMs) {
-  startTransient(overlayVerb, durationMs, false, Verb::None);
+  startTransient(forVerb(overlayVerb), durationMs, false, kNothing);
 }
 
 void fireOverlay(Verb overlayVerb, uint32_t durationMs, Verb postOverlayVerb) {
-  startTransient(overlayVerb, durationMs, true, postOverlayVerb);
+  startTransient(forVerb(overlayVerb), durationMs, true, forVerb(postOverlayVerb));
 }
 
-Verb current() { return sCurrent; }
+Verb current() { return sCurrent.verb; }
 
-Verb effective() {
-  if (!sTransientActive) return sCurrent;
-  const uint32_t now = millis();
-  if (now >= sTransientBlendOutAtMs) return sTransientPostVerb;
-  return sTransientVerb;
-}
+Trigger currentTrigger() { return sCurrent.trigger; }
+
+Verb effective() { return effectivePlaying().verb; }
+
+Trigger effectiveTrigger() { return effectivePlaying().trigger; }
 
 bool overlayActive() { return sTransientActive; }
 
@@ -166,10 +194,10 @@ uint32_t effectiveEnteredAtMs() {
 DebugState debugState() {
   const Verb eff = effective();
   return DebugState{
-      sCurrent,
+      sCurrent.verb,
       eff,
-      sTransientActive ? sTransientVerb : Verb::None,
-      sTransientPostVerb,
+      sTransientActive ? sTransient.verb : Verb::None,
+      sTransientPost.verb,
       Verb::None,
       sTransientActive,
       false,
@@ -181,9 +209,10 @@ DebugState debugState() {
 }
 
 const char* verbName(Verb v) {
+  const FaceConfig::Preset& p = FaceConfig::active();
   const uint8_t i = (uint8_t)v;
-  if (i >= (uint8_t)Verb::Count) return "?";
-  return FaceConfig::kVerbSlugs[i];
+  if (i >= p.verbCount) return "?";
+  return p.verbSlugs[i];
 }
 
 bool parseVerb(const char* text, Verb* outVerb) {
@@ -191,8 +220,9 @@ bool parseVerb(const char* text, Verb* outVerb) {
   if (ieq(text, "attractingattention")) {
     text = "attracting_attention";
   }
-  for (uint8_t i = 0; i < (uint8_t)Verb::Count; ++i) {
-    if (ieq(text, FaceConfig::kVerbSlugs[i])) {
+  const FaceConfig::Preset& p = FaceConfig::active();
+  for (uint8_t i = 0; i < p.verbCount; ++i) {
+    if (ieq(text, p.verbSlugs[i])) {
       *outVerb = (Verb)i;
       return true;
     }

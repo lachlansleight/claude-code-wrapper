@@ -9,7 +9,7 @@
  * @brief Optional thin coloured ring around the face perimeter.
  *
  * Colour comes from FrameController's smoothed tween of `FaceParams::ring_*`
- * (`FaceConfig::kBaseTargets` literals and emotion blend), not from Settings.
+ * (the active preset's rows and the emotion blend).
  *
  * Ring is drawn whenever resolved `ring_r/g/b` are non-zero (`drawMoodRing`
  * no-ops on black). No per-expression allow-list.

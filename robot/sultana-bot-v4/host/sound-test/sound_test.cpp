@@ -13,7 +13,7 @@
 
 #include "app/VerbSound.h"
 #include "audio/Synth.h"
-#include "face/FACE_CONFIG.h"
+#include "face/FacePreset.h"
 #include "hal/Sound.h"
 #include "host_internal.h"
 #include "sultana_core.h"
@@ -114,7 +114,7 @@ void testSynth() {
 // loops of the main loop, and one shorter than a frame.
 FaceConfig::VerbSound makeSound(bool loop) {
   FaceConfig::VerbSound s = {};
-  s.verb = Face::Expression::Neutral;
+  s.verb = (Face::Expression)0;
   s.loop_duration_ms = 1000;
   s.loop = loop;
   s.note_count = 3;

@@ -2,7 +2,7 @@
 
 #include <Arduino.h>
 
-#include "../face/FaceEnums.h"
+#include "../face/FacePreset.h"
 
 /**
  * @file EmotionSystem.h
@@ -16,8 +16,10 @@
  * first-order follows the goal with a short τ (~300 ms) so bridge or
  * agent-driven jumps do not visibly pop the face. Each `NamedEmotion`
  * has an anchor point `(valence, activation)`; the raw point snaps to the
- * nearest anchor (ties break by `FaceConfig::kPickOrder` in `FACE_CONFIG.h`), with
- * hysteresis so the snap doesn't chatter near Voronoi boundaries.
+ * nearest anchor (ties break by the active preset's `pickOrder`), with
+ * hysteresis so the snap doesn't chatter near Voronoi boundaries. The
+ * emotions, their points and the resting emotion are the active preset's
+ * (`face/FacePreset.h`); nothing here names one.
  *
  * ## Inputs
  *
@@ -128,7 +130,7 @@ SnappedEmotion snapped();
 /// Snapshot for debug overlays.
 DebugState debugState();
 
-/// Stable lowercase string for @p e ("happy", "joyful", ...).
+/// The active preset's name for @p e ("happy", "joyful", ...).
 const char* emotionName(NamedEmotion e);
 
 }  // namespace EmotionSystem

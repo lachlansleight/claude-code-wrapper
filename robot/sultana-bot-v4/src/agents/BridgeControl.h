@@ -10,27 +10,20 @@
  * @brief Parser for **non-semantic** bridge control frames.
  *
  * Where AgentEvents handles the agent lifecycle vocabulary, BridgeControl
- * handles "device-level" remote-control messages — palette tweaks, the
- * face/text/debug display-mode toggle, and direct servo overrides for
- * testing. These are typically sent by an operator UI rather than a
+ * handles "device-level" remote-control messages — the
+ * face/text/debug display-mode toggle, motors, sound, and direct servo
+ * overrides for testing. These are typically sent by an operator UI rather than a
  * running agent.
  *
  * Each handler is a single-slot callback. Composition is done at the
  * sketch level: the registered handler is responsible for actually
- * applying the change (e.g. calling Settings::setColorRgb,
+ * applying the change (e.g. calling Settings::setFaceModeEnabled,
  * Motion::holdPosition).
  */
 namespace BridgeControl {
 
 /// Mirrors AgentEvents::RenderMode but as a strongly-typed enum class.
 enum class DisplayMode : uint8_t { Face = 0, Text, Debug };
-
-/**
- * Fired on `setColor` frames. Index is validated against
- * Settings::NamedColor::Count and out-of-range values are dropped with
- * a warning before the handler is called.
- */
-using PaletteChangeHandler = void (*)(Settings::NamedColor color, uint8_t r, uint8_t g, uint8_t b);
 
 /**
  * Fired on `config_change` frames. Recognises an explicit
@@ -57,8 +50,6 @@ using SoundChangeHandler = void (*)(int volumePct, int muted);
  */
 using ServoOverrideHandler = void (*)(float angle, uint32_t durationMs);
 
-/// Register a palette handler. Single slot. Pass nullptr to ignore the frame.
-void onPaletteChange(PaletteChangeHandler handler);
 /// Register a display-mode handler. Single slot.
 void onDisplayModeChange(DisplayModeHandler handler);
 /// Register a motors-disabled handler. Single slot.
@@ -70,7 +61,7 @@ void onSoundChange(SoundChangeHandler handler);
 
 /**
  * Inspect @p doc and route to the appropriate handler. Recognised
- * `type` values: `setColor`, `config_change`, `set_servo_position`.
+ * `type` values: `config_change`, `set_servo_position`.
  * Frames with other types or no registered handler are silently
  * ignored — AgentEvents::dispatch handles `agent_event` etc.
  */

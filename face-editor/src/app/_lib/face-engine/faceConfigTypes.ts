@@ -187,3 +187,38 @@ export interface EmotionPoint {
     v: number;
     a: number;
 }
+
+/** Most emotions and verbs a preset may hold (the firmware's `FaceConfig::kMaxEmotions` / `kMaxVerbs`). */
+export const kMaxEmotions = 32;
+export const kMaxVerbs = 24;
+
+/**
+ * The situations the firmware plays a verb for, in the order of its
+ * `VerbSystem::Trigger` enum (which starts with None, so a trigger's value
+ * there is its index here plus one). A preset says which verb each plays.
+ */
+export const TRIGGER_NAMES = [
+    "thinking",
+    "reading",
+    "writing",
+    "executing",
+    "straining",
+    "asleep",
+    "waking",
+    "attention",
+    "celebrating",
+] as const;
+
+export type TriggerName = (typeof TRIGGER_NAMES)[number];
+
+/** Each trigger's verb, as that verb's expression name ("VerbThinking"), or null for none. */
+export type TriggerVerbs = Record<TriggerName, string | null>;
+
+/** Red, green, blue, each 0..255. */
+export type Rgb = [number, number, number];
+
+/** The colours a preset draws with (the mood ring's are per emotion and verb, in their rows). */
+export interface PresetColours {
+    background: Rgb;
+    foreground: Rgb;
+}

@@ -2,7 +2,13 @@
  * Dynamic face schema: emotion/verb slugs, expression naming, system verb guards.
  */
 
-/** Verbs wired in firmware EventRouter — timelines cannot be removed. */
+/**
+ * Verbs the editor will not remove. They were once named in the firmware's
+ * EventRouter. The firmware names triggers now, and the config's `triggers`
+ * says which verb each plays, so nothing but this editor depends on the
+ * list. VerbCelebrating is not in it, though the celebrating trigger plays
+ * it: removing that verb leaves the trigger playing nothing.
+ */
 export const SYSTEM_VERB_EXPRESSION_NAMES = [
     "VerbThinking",
     "VerbReading",

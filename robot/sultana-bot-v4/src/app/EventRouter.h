@@ -7,9 +7,11 @@
  * @brief Composition root: maps bridge events into behaviour systems.
  *
  * The bridge speaks lifecycle events; the behaviour systems
- * (`VerbSystem`, `EmotionSystem`) speak verbs and emotion drivers.
+ * (`VerbSystem`, `EmotionSystem`) speak triggers and emotion drivers.
  * EventRouter is the wiring that converts one into the other and is
- * the only place these mappings live. It also owns the deterministic
+ * the only place these mappings live. It names triggers, never verbs:
+ * which verb a trigger plays is the active preset's choice
+ * (`face/FacePreset.h`). It also owns the deterministic
  * dispatch order — every loop, AgentEvents::tick first, then
  * VerbSystem::tick, then derived emotion-driver maintenance, then
  * EmotionSystem::tick.
@@ -18,8 +20,8 @@
  *
  *  - `session.started` — fire `Waking` overlay then clear verb;
  *    impulse valence + arousal.
- *  - `session.ended` — back to `Sleeping`.
- *  - `turn.started` — `Thinking`. If we were sleeping, wake first.
+ *  - `session.ended` — back to `Asleep`.
+ *  - `turn.started` — `Thinking`. If we were asleep, wake first.
  *  - `activity.started` — `Reading` / `Writing` / `Executing` based
  *    on AgentEvents::classifyActivity (shell.exec is always
  *    Executing, file.write/delete/notebook.edit are Writing).
@@ -27,7 +29,7 @@
  *    tools stay in the same verb instead of strobing.
  *  - `turn.ended` — clear verb; impulse positive valence + arousal.
  *  - `notification` starting with "Claude needs" — fire
- *    `AttractingAttention` overlay.
+ *    `Attention` overlay.
  *
  * ## Derived emotion drivers
  *
@@ -41,8 +43,8 @@
  *
  * ## Bridge controls
  *
- * EventRouter also wires the `BridgeControl` callbacks (palette,
- * display mode, servo override) directly into Settings / AgentEvents /
+ * EventRouter also wires the `BridgeControl` callbacks (display mode,
+ * motors, servo override) directly into Settings / AgentEvents /
  * Motion. Plus a small "raw command" path for `emotion.command` and
  * verb/overlay test frames sent by operator UIs.
  *
@@ -63,7 +65,7 @@ namespace EventRouter {
 void begin();
 
 /**
- * Start awake instead of asleep: drop the boot `Sleeping` verb so the
+ * Start awake instead of asleep: drop the boot `Asleep` trigger so the
  * face shows the idle (neutral, emotion-driven) expression. Used when
  * no bridge was found at boot — with no events coming, nothing would
  * ever wake the robot. Call after begin().

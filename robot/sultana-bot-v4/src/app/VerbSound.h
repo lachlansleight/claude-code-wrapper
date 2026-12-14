@@ -2,14 +2,14 @@
 
 #include <Arduino.h>
 
-#include "../face/FACE_CONFIG.h"
+#include "../face/FacePreset.h"
 #include "../face/SceneTypes.h"
 
 /**
  * @file VerbSound.h
  * @brief Plays each verb's notes, in step with its face animation.
  *
- * A verb's notes (`FaceConfig::kVerbSounds`, drawn in the face editor's
+ * A verb's notes (the active preset's `verbSounds`, drawn in the face editor's
  * piano roll) sit on the same timeline as its keyframes. Every loop this
  * module is told where that timeline is and starts or stops whichever notes
  * the playhead crossed since the last loop, so sound and face cannot drift:

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../face/FACE_CONFIG.h"
+#include "../face/FacePreset.h"
 #include "../face/SceneTypes.h"
 
 /**
@@ -9,13 +9,13 @@
  *
  * Replaces the snap-then-lookup base-layer behaviour: instead of
  * picking one `Face::Expression` from the snapped emotion region and
- * using `kBaseTargets[expr]` directly, this module treats the four
+ * using that expression's base row directly, this module treats the four
  * corners of each emotion rectangle as anchor points in (v, a) space,
- * triangulates the anchor cloud (offline, see
- * `EmotionTriangulation.h`), and per-frame finds the triangle that
+ * triangulates the anchor cloud (offline: the active preset carries its
+ * `anchors` and `triangles`), and per-frame finds the triangle that
  * contains the current (v, a) point. The three anchors of that
- * triangle each map to one of the emotion presets in
- * `Face::baseTargetFor(...)` (`FaceConfig::kBaseTargets`); each field is a
+ * triangle each map to one of the emotion rows in
+ * `Face::baseTargetFor(...)` (the preset's `baseTargets`); each field is a
  * `ParamI16` — per-field strength-weighted blend with `W==0` fallback per `06`.
  *
  * Inside any emotion rectangle, all four corners belong to the same

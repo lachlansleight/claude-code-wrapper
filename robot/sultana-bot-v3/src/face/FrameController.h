@@ -8,7 +8,7 @@
  * @file FrameController.h
  * @brief Per-frame face-rendering orchestrator: tweening, blinks, gaze, body bob.
  *
- * FrameController is the glue between `FaceConfig::kBaseTargets[]`
+ * FrameController is the glue between the active preset's `baseTargets`
  * geometry table (one FaceParams per Expression) and the actual
  * rendered scene. It owns all the *animation* state — the systems
  * below it are stateless renderers, the system above it
@@ -23,12 +23,12 @@
  *    lockstep with `MotionBehaviors::periodMsForContext(ctx)` (or
  *    `periodMsFor` for verbs) so the face syncs with the arm.
  *  - Add a per-expression gaze offset when **not** on a verb timeline
- *    (idle micro-glances during Neutral; small repeating motion otherwise).
- *    Verbs use gaze 0; geometry motion comes from `kVerbTimelines` keyframes.
+ *    (idle micro-glances at rest; small repeating motion otherwise).
+ *    Verbs use gaze 0; geometry motion comes from the verb's timeline.
  *  - Smooth the mood-ring colour (200 ms τ low-pass toward tweened
  *    `FaceParams::ring_*`) and the read/write stream-effect alphas (100 ms τ).
  *  - Detect Settings::settingsVersion() changes and refresh tween targets
- *    (geometry + ring literals from FaceConfig / emotion blend).
+ *    (geometry + ring literals from the preset / emotion blend).
  *  - Finally call Scene::renderScene or TextScene::renderTextScene
  *    and Display::pushFrame.
  *
@@ -40,7 +40,7 @@ namespace Face {
 
 /**
  * Initialise tween state, seed the RNG from `esp_random`, snap the
- * mood ring to the VerbSleeping pose, and cache the current
+ * mood ring to the first expression's row, and cache the current
  * Settings::settingsVersion(). Call once in setup() after
  * Settings::begin() and Display::begin().
  */
@@ -49,7 +49,8 @@ void begin();
 /**
  * Render at most one frame. Cheap to call every loop — the tick
  * itself is internally throttled to the per-frame interval. No-op if
- * Display::ready() is false. Reads palette via Settings.
+ * Display::ready() is false. Background and foreground come from the
+ * active preset, through the SceneContext.
  */
 void tick(const SceneContext& ctx);
 
@@ -61,10 +62,17 @@ void tick(const SceneContext& ctx);
 void invalidate();
 
 /**
- * Read-only access to the per-Expression preset table (`FaceConfig::kBaseTargets`).
- * Indexed by `Expression`; emotion rows supply the presets blended by
- * EmotionBlend from `EmotionTriangulation`.
+ * Read-only access to the active preset's per-Expression rows (`baseTargets`).
+ * Indexed by `Expression`; emotion rows are what EmotionBlend blends
+ * across the preset's triangulation.
  */
 const FaceParams& baseTargetFor(Expression e);
+
+/**
+ * True if a face showing @p e in the situation @p trigger breathes: no verb
+ * timeline is driving it, its expression is one that breathes
+ * (`FaceConfig::kExpressionBreathes`), and the robot is not asleep.
+ */
+bool faceBreathes(Expression e, VerbSystem::Trigger trigger);
 
 }  // namespace Face

@@ -2,7 +2,6 @@
 
 #include <math.h>
 
-#include "FACE_CONFIG.h"
 #include "VerbTimeline.h"
 
 namespace Face {
@@ -13,13 +12,13 @@ static FaceParams sSmoothedEmotion;
 static FaceParams sEffective;
 static uint32_t sLastSmoothMs = 0;
 
-static const FaceConfig::FrameAnimConfig& animCfg() { return FaceConfig::kFrameAnim; }
+static const FaceConfig::FrameAnimConfig& animCfg() { return FaceConfig::active().frameAnim; }
 
 }  // namespace
 
 void effectiveParamsBegin() {
   resetVerbTransition();
-  sSmoothedEmotion = FaceConfig::kBaseTargets[0];
+  sSmoothedEmotion = FaceConfig::active().baseTargets[0];
   sEffective = sSmoothedEmotion;
   sLastSmoothMs = 0;
 }

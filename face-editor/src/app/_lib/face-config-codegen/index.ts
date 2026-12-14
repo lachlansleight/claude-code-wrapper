@@ -1,10 +1,8 @@
 import { mkdirSync, writeFileSync } from "fs";
 import path from "path";
 import type { FaceConfigState } from "../face-engine/faceConfigState";
-import { emitEmotionTriangulationH } from "./emitEmotionTriangulationH";
-import { emitFaceConfigH } from "./emitFaceConfigH";
+import { emitBuiltinPresetH } from "./emitBuiltinPresetH";
 import { emitFaceConfigTs } from "./emitFaceConfigTs";
-import { emitVerbEnumH } from "./emitVerbEnumH";
 import { faceConfigArtifactPaths } from "./paths";
 import { prepareFaceConfigForSave } from "./prepareForSave";
 import { faceConfigToSnapshot } from "./snapshot";
@@ -29,9 +27,7 @@ export function emitAllFaceConfigArtifacts(
     const config = prepareFaceConfigForSave(rawConfig);
     const paths = faceConfigArtifactPaths(repoRoot);
 
-    const faceConfigH = emitFaceConfigH(config);
-    const emotionTriangulationH = emitEmotionTriangulationH(config);
-    const verbEnumH = emitVerbEnumH(config);
+    const builtinPresetH = emitBuiltinPresetH(config);
 
     const writes: { file: string; content: string }[] = [
         { file: paths.faceConfigTs, content: emitFaceConfigTs(config) },
@@ -39,11 +35,7 @@ export function emitAllFaceConfigArtifacts(
             file: paths.faceConfigSnapshot,
             content: JSON.stringify(faceConfigToSnapshot(config), null, 2) + "\n",
         },
-        ...paths.firmware.flatMap(fw => [
-            { file: fw.faceConfigH, content: faceConfigH },
-            { file: fw.emotionTriangulationH, content: emotionTriangulationH },
-            { file: fw.verbEnumH, content: verbEnumH },
-        ]),
+        ...paths.firmware.map(fw => ({ file: fw.builtinPresetH, content: builtinPresetH })),
     ];
 
     const filesWritten: string[] = [];

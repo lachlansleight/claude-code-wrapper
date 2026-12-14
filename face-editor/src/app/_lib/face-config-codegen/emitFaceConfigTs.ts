@@ -1,4 +1,4 @@
-import { FieldIndex, GazeStyle, P, SoundWave } from "../face-engine/faceConfigTypes";
+import { FieldIndex, GazeStyle, P, SoundWave, TRIGGER_NAMES } from "../face-engine/faceConfigTypes";
 import type { FaceConfigState } from "../face-engine/faceConfigState";
 import { bobAmpTsLiteral, fieldIndexEnumName, fmtTsFloat } from "./format";
 
@@ -95,6 +95,8 @@ import {
   SoundWave,
   type FaceParamsIndexed,
   type IdleAnimRow,
+  type PresetColours,
+  type TriggerVerbs,
   type VerbTimeline,
 } from "./faceConfigTypes";
 
@@ -182,5 +184,22 @@ export const kVerbSim = {
 } as const;
 
 export const kVerbTransitionDurMs = ${config.verbTransitionDurMs} as const;
+
+/** The verb each firmware trigger plays (an expression name), or null for none. */
+export const kTriggers: TriggerVerbs = {
+${TRIGGER_NAMES.map(n => `  ${n}: ${JSON.stringify(config.triggers[n])},`).join("\n")}
+};
+
+/** One per emotion: false for a face that holds still instead of breathing. */
+export const kEmotionBreathes: readonly boolean[] = [
+  ${config.emotionBreathes.map(b => String(b)).join(", ")},
+] as const;
+
+export const kRestingEmotion = ${JSON.stringify(config.restingEmotion)};
+
+export const kColours: PresetColours = {
+  background: [${config.colours.background.join(", ")}],
+  foreground: [${config.colours.foreground.join(", ")}],
+};
 `;
 }

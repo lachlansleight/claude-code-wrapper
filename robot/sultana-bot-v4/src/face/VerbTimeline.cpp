@@ -3,16 +3,21 @@
 #include <math.h>
 #include <string.h>
 
-#include "FACE_CONFIG.h"
-
 namespace Face {
 
-bool expressionUsesVerbTimeline(Expression e) {
-  for (size_t i = 0; i < FaceConfig::kVerbTimelineCount; ++i) {
-    if (FaceConfig::kVerbTimelines[i].verb == e) return true;
+namespace {
+
+const FaceConfig::VerbTimeline* tableFor(Expression v) {
+  const FaceConfig::Preset& preset = FaceConfig::active();
+  for (size_t i = 0; i < preset.verbTimelineCount; ++i) {
+    if (preset.verbTimelines[i].verb == v) return &preset.verbTimelines[i];
   }
-  return false;
+  return nullptr;
 }
+
+}  // namespace
+
+bool expressionUsesVerbTimeline(Expression e) { return tableFor(e) != nullptr; }
 
 void sampleVerbTimeline(Expression verb, uint32_t time_in_verb_ms, bool* hasField,
                         ParamI16* fieldVals);
@@ -20,15 +25,6 @@ void sampleVerbTimeline(Expression verb, uint32_t time_in_verb_ms, bool* hasFiel
 namespace {
 
 constexpr uint8_t kFieldCount = (uint8_t)FieldIndex::Count;
-
-const FaceConfig::VerbTimeline* tableFor(Expression v) {
-  for (size_t i = 0; i < FaceConfig::kVerbTimelineCount; ++i) {
-    if (FaceConfig::kVerbTimelines[i].verb == v) {
-      return &FaceConfig::kVerbTimelines[i];
-    }
-  }
-  return nullptr;
-}
 
 // Effective state after applying keyframes 0..uptoIdx in order. Later
 // overrides replace the same field; strength 0 clears (verb relinquishes).
@@ -89,7 +85,7 @@ struct Snapshot {
 };
 
 Snapshot sFromSnapshot;
-Expression sToVerb = Expression::Count;  // sentinel: "no verb / empty target"
+Expression sToVerb = kNoExpression;  // "no verb / empty target"
 uint32_t sTransitionStartMs = 0;
 bool sFromInitialised = false;
 
@@ -228,7 +224,7 @@ void sampleEffectiveVerb(Expression currentVerbExpression, uint32_t nowMs,
 
 void resetVerbTransition() {
   memset(&sFromSnapshot, 0, sizeof(sFromSnapshot));
-  sToVerb = Expression::Count;
+  sToVerb = kNoExpression;
   sTransitionStartMs = 0;
   sFromInitialised = false;
 }

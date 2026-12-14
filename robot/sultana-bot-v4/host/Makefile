@@ -36,6 +36,7 @@ FIRMWARE_SRCS := \
   core/AsciiCopy.cpp \
   face/ActivityDots.cpp \
   face/EffectsRenderer.cpp \
+  face/FacePreset.cpp \
   face/FaceRenderer.cpp \
   face/FrameController.cpp \
   face/FrameEffective.cpp \
@@ -91,13 +92,14 @@ CLI := $(BUILD)/sultana-replay
 STEPPER_SIM := $(BUILD)/stepper-sim
 # The synth and the verb sound player, checked against the host build.
 SOUND_TEST := $(BUILD)/sound-test
+PRESET_TEST := $(BUILD)/preset-test
 
 FIXTURES := $(wildcard $(HOST_DIR)/fixtures/*.jsonl)
 GOLDENS  := $(FIXTURES:.jsonl=.trace.txt)
 
 .PHONY: all test golden clean
 
-all: $(LIB) $(CLI) $(STEPPER_SIM) $(SOUND_TEST)
+all: $(LIB) $(CLI) $(STEPPER_SIM) $(SOUND_TEST) $(PRESET_TEST)
 
 $(BUILD)/fw/%.o: $(FW_DIR)/%.cpp
 	@mkdir -p $(dir $@)
@@ -125,8 +127,12 @@ $(SOUND_TEST): $(HOST_DIR)/sound-test/sound_test.cpp $(LIB)
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS_HOST) $(HOST_DIR)/sound-test/sound_test.cpp $(LIB) -o $@
 
+$(PRESET_TEST): $(HOST_DIR)/preset-test/preset_test.cpp $(LIB)
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS_HOST) $(HOST_DIR)/preset-test/preset_test.cpp $(LIB) -o $@
+
 # Golden traces: the robot's behaviour for each fixture, seed 1.
-test: $(CLI) $(STEPPER_SIM) $(SOUND_TEST)
+test: $(CLI) $(STEPPER_SIM) $(SOUND_TEST) $(PRESET_TEST)
 	@status=0; \
 	for f in $(FIXTURES); do \
 	  g=$${f%.jsonl}.trace.txt; name=$$(basename $$f .jsonl); \
@@ -137,6 +143,7 @@ test: $(CLI) $(STEPPER_SIM) $(SOUND_TEST)
 	done; \
 	$(STEPPER_SIM) || status=1; \
 	$(SOUND_TEST) || status=1; \
+	$(PRESET_TEST) || status=1; \
 	exit $$status
 
 golden: $(CLI)

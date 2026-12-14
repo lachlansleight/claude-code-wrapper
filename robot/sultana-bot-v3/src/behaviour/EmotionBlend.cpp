@@ -2,10 +2,8 @@
 
 #include <math.h>
 
-#include "../face/FACE_CONFIG.h"
 #include "../face/FrameController.h"
 #include "EmotionSystem.h"
-#include "EmotionTriangulation.h"
 
 namespace EmotionBlend {
 
@@ -24,9 +22,10 @@ float clampf(float x, float lo, float hi) {
 // degenerate (zero area) — caller skips it.
 bool barycentric(float v, float a, uint16_t i0, uint16_t i1, uint16_t i2,
                  float& l0, float& l1, float& l2) {
-  const EmotionSystem::Anchor& A = EmotionSystem::kAnchors[i0];
-  const EmotionSystem::Anchor& B = EmotionSystem::kAnchors[i1];
-  const EmotionSystem::Anchor& C = EmotionSystem::kAnchors[i2];
+  const FaceConfig::Preset& preset = FaceConfig::active();
+  const EmotionSystem::Anchor& A = preset.anchors[i0];
+  const EmotionSystem::Anchor& B = preset.anchors[i1];
+  const EmotionSystem::Anchor& C = preset.anchors[i2];
 
   const float denom = (B.a - C.a) * (A.v - C.v) + (C.v - B.v) * (A.a - C.a);
   if (fabsf(denom) < 1e-12f) return false;
@@ -39,8 +38,9 @@ bool barycentric(float v, float a, uint16_t i0, uint16_t i1, uint16_t i2,
 
 bool findTriangle(float v, float a, uint16_t& outI0, uint16_t& outI1,
                   uint16_t& outI2, float& outL0, float& outL1, float& outL2) {
-  for (size_t t = 0; t < EmotionSystem::kTriangleCount; ++t) {
-    const EmotionSystem::Triangle& tri = EmotionSystem::kTriangles[t];
+  const FaceConfig::Preset& preset = FaceConfig::active();
+  for (size_t t = 0; t < preset.triangleCount; ++t) {
+    const EmotionSystem::Triangle& tri = preset.triangles[t];
     float l0, l1, l2;
     if (!barycentric(v, a, tri.i0, tri.i1, tri.i2, l0, l1, l2)) continue;
     if (l0 >= -kBaryEps && l1 >= -kBaryEps && l2 >= -kBaryEps) {
@@ -203,6 +203,7 @@ static FaceConfig::IdleAnimRow blendIdleThree(const FaceConfig::IdleAnimRow& A,
 Face::FaceParams blendedFaceParams(float v, float a) {
   v = clampf(v, -1.0f, 1.0f);
   a = clampf(a, 0.0f, 1.0f);
+  const FaceConfig::Preset& preset = FaceConfig::active();
 
   uint16_t i0 = 0, i1 = 0, i2 = 0;
   float l0 = 0.0f, l1 = 0.0f, l2 = 0.0f;
@@ -210,8 +211,8 @@ Face::FaceParams blendedFaceParams(float v, float a) {
     // Defensive fallback: nearest anchor.
     float best = INFINITY;
     uint16_t bestIdx = 0;
-    for (size_t i = 0; i < EmotionSystem::kAnchorCount; ++i) {
-      const EmotionSystem::Anchor& an = EmotionSystem::kAnchors[i];
+    for (size_t i = 0; i < preset.anchorCount; ++i) {
+      const EmotionSystem::Anchor& an = preset.anchors[i];
       const float dv = v - an.v;
       const float da = a - an.a;
       const float d = dv * dv + da * da;
@@ -221,15 +222,15 @@ Face::FaceParams blendedFaceParams(float v, float a) {
       }
     }
     return Face::baseTargetFor(
-        FaceConfig::expressionForNamedEmotion(EmotionSystem::kAnchors[bestIdx].emotion));
+        FaceConfig::expressionForNamedEmotion(preset.anchors[bestIdx].emotion));
   }
 
   const Face::Expression eA =
-      FaceConfig::expressionForNamedEmotion(EmotionSystem::kAnchors[i0].emotion);
+      FaceConfig::expressionForNamedEmotion(preset.anchors[i0].emotion);
   const Face::Expression eB =
-      FaceConfig::expressionForNamedEmotion(EmotionSystem::kAnchors[i1].emotion);
+      FaceConfig::expressionForNamedEmotion(preset.anchors[i1].emotion);
   const Face::Expression eC =
-      FaceConfig::expressionForNamedEmotion(EmotionSystem::kAnchors[i2].emotion);
+      FaceConfig::expressionForNamedEmotion(preset.anchors[i2].emotion);
 
   return blendThree(Face::baseTargetFor(eA), Face::baseTargetFor(eB),
                     Face::baseTargetFor(eC), l0, l1, l2);
@@ -238,14 +239,15 @@ Face::FaceParams blendedFaceParams(float v, float a) {
 FaceConfig::IdleAnimRow blendedIdleAnim(float v, float a) {
   v = clampf(v, -1.0f, 1.0f);
   a = clampf(a, 0.0f, 1.0f);
+  const FaceConfig::Preset& preset = FaceConfig::active();
 
   uint16_t i0 = 0, i1 = 0, i2 = 0;
   float l0 = 0.0f, l1 = 0.0f, l2 = 0.0f;
   if (!findTriangle(v, a, i0, i1, i2, l0, l1, l2)) {
     float best = INFINITY;
     uint16_t bestIdx = 0;
-    for (size_t i = 0; i < EmotionSystem::kAnchorCount; ++i) {
-      const EmotionSystem::Anchor& an = EmotionSystem::kAnchors[i];
+    for (size_t i = 0; i < preset.anchorCount; ++i) {
+      const EmotionSystem::Anchor& an = preset.anchors[i];
       const float dv = v - an.v;
       const float da = a - an.a;
       const float d = dv * dv + da * da;
@@ -255,19 +257,19 @@ FaceConfig::IdleAnimRow blendedIdleAnim(float v, float a) {
       }
     }
     const Face::Expression ex =
-        FaceConfig::expressionForNamedEmotion(EmotionSystem::kAnchors[bestIdx].emotion);
-    return FaceConfig::kIdleAnim[(uint8_t)ex];
+        FaceConfig::expressionForNamedEmotion(preset.anchors[bestIdx].emotion);
+    return preset.idleAnim[(uint8_t)ex];
   }
 
   const Face::Expression eA =
-      FaceConfig::expressionForNamedEmotion(EmotionSystem::kAnchors[i0].emotion);
+      FaceConfig::expressionForNamedEmotion(preset.anchors[i0].emotion);
   const Face::Expression eB =
-      FaceConfig::expressionForNamedEmotion(EmotionSystem::kAnchors[i1].emotion);
+      FaceConfig::expressionForNamedEmotion(preset.anchors[i1].emotion);
   const Face::Expression eC =
-      FaceConfig::expressionForNamedEmotion(EmotionSystem::kAnchors[i2].emotion);
+      FaceConfig::expressionForNamedEmotion(preset.anchors[i2].emotion);
 
-  return blendIdleThree(FaceConfig::kIdleAnim[(uint8_t)eA], FaceConfig::kIdleAnim[(uint8_t)eB],
-                        FaceConfig::kIdleAnim[(uint8_t)eC], l0, l1, l2);
+  return blendIdleThree(preset.idleAnim[(uint8_t)eA], preset.idleAnim[(uint8_t)eB],
+                        preset.idleAnim[(uint8_t)eC], l0, l1, l2);
 }
 
 }  // namespace EmotionBlend

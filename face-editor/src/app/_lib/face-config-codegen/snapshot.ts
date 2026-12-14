@@ -54,6 +54,15 @@ export function faceConfigFromSnapshot(snapshot: FaceConfigSnapshot): FaceConfig
         verbSim: { ...snapshot.verbSim },
         verbTransitionDurMs: snapshot.verbTransitionDurMs,
         emotionTriangulation,
-    };
+        // Schema 7. A snapshot from before it has none of these; the migration
+        // below fills in what the firmware did then.
+        triggers: snapshot.triggers && { ...snapshot.triggers },
+        emotionBreathes: snapshot.emotionBreathes && [...snapshot.emotionBreathes],
+        restingEmotion: snapshot.restingEmotion,
+        colours: snapshot.colours && {
+            background: [...snapshot.colours.background],
+            foreground: [...snapshot.colours.foreground],
+        },
+    } as FaceConfigState;
     return migrateFaceConfig(ensureSystemVerbTimelines(merged));
 }

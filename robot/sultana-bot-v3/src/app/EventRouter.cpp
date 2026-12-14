@@ -41,40 +41,42 @@ JsonVariantConst getCommandParams(JsonDocument& doc) {
   return doc.as<JsonVariantConst>();
 }
 
-void setVerbFromActivity(const AgentEvents::Event& e) {
+using VerbSystem::Trigger;
+
+void setTriggerFromActivity(const AgentEvents::Event& e) {
   if (e.activity_kind && !strcmp(e.activity_kind, "shell.exec")) {
-    VerbSystem::setVerb(VerbSystem::Verb::Executing);
+    VerbSystem::setTrigger(Trigger::Executing);
     return;
   }
   if (AgentEvents::classifyActivity(e.activity_kind, e.activity_tool, e.activity_summary) ==
       AgentEvents::ACTIVITY_WRITE) {
-    VerbSystem::setVerb(VerbSystem::Verb::Writing);
+    VerbSystem::setTrigger(Trigger::Writing);
     return;
   }
-  VerbSystem::setVerb(VerbSystem::Verb::Reading);
+  VerbSystem::setTrigger(Trigger::Reading);
 }
 
 void onAgentEvent(const AgentEvents::Event& e) {
   if (strcmp(e.kind, "session.started") == 0) {
-    VerbSystem::fireOverlay(VerbSystem::Verb::Waking, kOverlayMs, VerbSystem::Verb::None);
+    VerbSystem::fireOverlay(Trigger::Waking, kOverlayMs, Trigger::None);
     EmotionSystem::setValence(+0.6f);
     EmotionSystem::setArousal(+0.6f);
     return;
   }
   if (strcmp(e.kind, "session.ended") == 0) {
-    VerbSystem::setVerb(VerbSystem::Verb::Sleeping);
+    VerbSystem::setTrigger(Trigger::Asleep);
     return;
   }
   if (strcmp(e.kind, "turn.started") == 0) {
-    if(VerbSystem::current() == VerbSystem::Verb::Sleeping) {
-      VerbSystem::fireOverlay(VerbSystem::Verb::Waking, kOverlayMs, VerbSystem::Verb::Thinking);
+    if (VerbSystem::currentTrigger() == Trigger::Asleep) {
+      VerbSystem::fireOverlay(Trigger::Waking, kOverlayMs, Trigger::Thinking);
     } else {
-      VerbSystem::setVerb(VerbSystem::Verb::Thinking);
+      VerbSystem::setTrigger(Trigger::Thinking);
     }
     return;
   }
   if (strcmp(e.kind, "activity.started") == 0) {
-    setVerbFromActivity(e);
+    setTriggerFromActivity(e);
     return;
   }
   if (strcmp(e.kind, "activity.finished") == 0 || strcmp(e.kind, "activity.failed") == 0) {
@@ -94,20 +96,16 @@ void onAgentEvent(const AgentEvents::Event& e) {
     }
     // "completed", or a bridge that doesn't say.
     EmotionSystem::impulse(+0.7f, +0.9f);
-    VerbSystem::fireOverlay(VerbSystem::Verb::Celebrating, 3000, VerbSystem::Verb::None);
+    VerbSystem::fireOverlay(Trigger::Celebrating, 3000, Trigger::None);
     return;
   }
   if (strcmp(e.kind, "notification") == 0) {
     const char* text = e.event["text"] | "";
     if (strncmp(text, "Claude needs", 12) == 0) {
-      VerbSystem::fireOverlay(VerbSystem::Verb::AttractingAttention, kOverlayMs);
+      VerbSystem::fireOverlay(Trigger::Attention, kOverlayMs);
     }
     return;
   }
-}
-
-void onPaletteChange(Settings::NamedColor color, uint8_t r, uint8_t g, uint8_t b) {
-  Settings::setColorRgb(color, r, g, b);
 }
 
 void onDisplayMode(BridgeControl::DisplayMode mode) {
@@ -203,7 +201,6 @@ void begin() {
   EmotionSystem::begin();
   VerbSystem::begin();
   AgentEvents::onEvent(&onAgentEvent);
-  BridgeControl::onPaletteChange(&onPaletteChange);
   BridgeControl::onDisplayModeChange(&onDisplayMode);
   BridgeControl::onMotorsDisabledChange(&onMotorsDisabled);
   BridgeControl::onServoOverride(&onServoOverride);
@@ -239,7 +236,7 @@ void tick() {
     sPendingPermissionHeld = false;
   }
 
-  if (VerbSystem::current() == VerbSystem::Verb::Straining &&
+  if (VerbSystem::currentTrigger() == Trigger::Straining &&
       VerbSystem::timeInCurrentMs() >= kStrainStressDelayMs) {
     if (!sStrainHeld) {
       EmotionSystem::setHeldTarget(EmotionSystem::Drivers::Straining, kStrainV);
@@ -264,7 +261,7 @@ void onBridgeConnection(bool connected) {
   // Whatever the agent was doing is no longer known: drop the verb (and any
   // overlay) so the face doesn't sit in Executing, then Straining, then sad.
   // A sleeping face stays asleep.
-  if (!connected && VerbSystem::current() != VerbSystem::Verb::Sleeping) {
+  if (!connected && VerbSystem::currentTrigger() != Trigger::Asleep) {
     VerbSystem::clearVerb();
   }
 }

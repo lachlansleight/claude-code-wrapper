@@ -9,6 +9,7 @@ import {
     kVerbKeyframesMax,
     type IdleAnimRow,
     type ParamI16,
+    type Rgb,
 } from "./faceConfigTypes";
 import { FieldIndex } from "./faceConfigTypes";
 import { ensureSystemVerbTimelines } from "./faceConfigMutations";
@@ -62,7 +63,14 @@ export function cloneFaceConfigState(src: FaceConfigState): FaceConfigState {
         verbSim: { ...src.verbSim },
         verbTransitionDurMs: src.verbTransitionDurMs,
         emotionTriangulation: cloneMutableEmotionTriangulation(src.emotionTriangulation),
-    });
+        triggers: src.triggers && { ...src.triggers },
+        emotionBreathes: src.emotionBreathes && [...src.emotionBreathes],
+        restingEmotion: src.restingEmotion,
+        colours: src.colours && {
+            background: [...src.colours.background],
+            foreground: [...src.colours.foreground],
+        },
+    } as FaceConfigState);
 }
 
 /** Build mutable session state from shipped tables (requires regenerated `FACE_CONFIG_DATA.ts`). */
@@ -95,6 +103,13 @@ export function buildFaceConfigStateFromSource(): FaceConfigState {
         verbSim: { ...data.kVerbSim },
         verbTransitionDurMs: data.kVerbTransitionDurMs,
         emotionTriangulation,
+        triggers: { ...data.kTriggers },
+        emotionBreathes: [...data.kEmotionBreathes],
+        restingEmotion: data.kRestingEmotion,
+        colours: {
+            background: [...data.kColours.background] as Rgb,
+            foreground: [...data.kColours.foreground] as Rgb,
+        },
     };
     return migrateFaceConfig(ensureSystemVerbTimelines(base));
 }

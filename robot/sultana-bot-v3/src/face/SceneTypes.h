@@ -7,7 +7,7 @@
 #include <TFT_eSPI.h>
 
 #include "FacePrimitives.h"
-#include "FaceEnums.h"
+#include "FacePreset.h"
 
 /**
  * @file SceneTypes.h
@@ -32,7 +32,7 @@
  */
 namespace Face {
 
-// `Expression` and `isEmotionExpression` live in FaceEnums.h (included above).
+// `Expression` and `isEmotionExpression` live in FacePreset.h (included above).
 
 /// Top-level rendering style. Mirrors AgentEvents::RenderMode and BridgeControl::DisplayMode.
 enum class RenderMode : uint8_t {
@@ -77,6 +77,7 @@ struct SceneRenderState {
   uint16_t divider565;               ///< Hairline colour for the text/face divider.
   float eye_wave_phase_rad;          ///< Pre-integrated phase for eye wave modulation.
   float mouth_wave_phase_rad;        ///< Pre-integrated phase for mouth wave modulation.
+  VerbSystem::Trigger trigger;       ///< The situation behind `expression` (asleep, reading, ...).
 };
 
 /**
@@ -104,6 +105,10 @@ struct SceneRenderState {
 struct SceneContext {
   Expression effective_expression;
   uint32_t expression_entered_at_ms;
+  /// The trigger behind the verb that is showing; None with no verb, or for a
+  /// verb no trigger plays. What depends on the situation (the sleep display,
+  /// the read and write streams) goes by this, not by which verb it is.
+  VerbSystem::Trigger effective_trigger;
 
   float mood_v;          ///< Raw valence in [-1, +1].
   float mood_a;          ///< Raw activation in [0, 1].
@@ -196,7 +201,7 @@ inline uint16_t rgb888To565(uint8_t r, uint8_t g, uint8_t b) {
                     ((uint16_t)(b & 0xF8) >> 3));
 }
 
-/// Stable lowercase string for @p e ("verb_thinking", "joyful", ...). "?" if unknown.
+/// The active preset's name for @p e ("verb_thinking", "joyful", ...). "?" if unknown.
 const char* expressionName(Expression e);
 
 }  // namespace Face

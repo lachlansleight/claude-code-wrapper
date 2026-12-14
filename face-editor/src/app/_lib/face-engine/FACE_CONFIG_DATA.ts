@@ -14,6 +14,8 @@ import {
   SoundWave,
   type FaceParamsIndexed,
   type IdleAnimRow,
+  type PresetColours,
+  type TriggerVerbs,
   type VerbTimeline,
 } from "./faceConfigTypes";
 
@@ -1847,3 +1849,28 @@ export const kVerbSim = {
 } as const;
 
 export const kVerbTransitionDurMs = 500 as const;
+
+/** The verb each firmware trigger plays (an expression name), or null for none. */
+export const kTriggers: TriggerVerbs = {
+  thinking: "VerbThinking",
+  reading: "VerbReading",
+  writing: "VerbWriting",
+  executing: "VerbExecuting",
+  straining: "VerbStraining",
+  asleep: "VerbSleeping",
+  waking: "VerbWaking",
+  attention: "VerbAttractingAttention",
+  celebrating: "VerbCelebrating",
+};
+
+/** One per emotion: false for a face that holds still instead of breathing. */
+export const kEmotionBreathes: readonly boolean[] = [
+  true, true, true, false, true, true, true, true, true, true, true, false, true,
+] as const;
+
+export const kRestingEmotion = "neutral";
+
+export const kColours: PresetColours = {
+  background: [0, 0, 0],
+  foreground: [255, 255, 255],
+};

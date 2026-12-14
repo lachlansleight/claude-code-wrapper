@@ -58,7 +58,7 @@ std::string gLogLine;
 
 // ---- Cached per-tick state --------------------------------------------------
 
-Face::Expression gLastExpression = Face::Expression::Neutral;
+Face::Expression gLastExpression = Face::kNoExpression;
 
 void forceFaceMode() {
   if (AgentEvents::renderMode() != AgentEvents::RENDER_FACE) {
@@ -145,7 +145,7 @@ void sultana_core_init(uint32_t now_ms, uint32_t rng_seed) {
   Bridge::onMessage(&EventRouter::onBridgeMessage);
   Bridge::onConnection(&EventRouter::onBridgeConnection);
   forceFaceMode();
-  gLastExpression = Face::Expression::Neutral;
+  gLastExpression = FaceConfig::restingExpression();
 }
 
 void sultana_core_set_send_callback(sultana_send_fn fn, void* user) {

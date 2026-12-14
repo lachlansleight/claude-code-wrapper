@@ -5,16 +5,14 @@ export function repoRootFromCwd(): string {
 }
 
 /**
- * Firmware trees that get the generated headers, primary robot first. Every
- * robot gets the same headers; a robot ignores data for hardware it doesn't
- * have (v3 has no LED ring or speaker).
+ * Firmware trees that get the generated built-in preset, primary robot first.
+ * Every robot gets the same file; a robot ignores data for hardware it
+ * doesn't have (v3 has no LED ring or speaker).
  */
 export const FIRMWARE_TARGETS = ["robot/sultana-bot-v4", "robot/sultana-bot-v3"] as const;
 
 export interface FirmwareArtifactPaths {
-    faceConfigH: string;
-    emotionTriangulationH: string;
-    verbEnumH: string;
+    builtinPresetH: string;
 }
 
 export interface FaceConfigArtifactPaths {
@@ -25,9 +23,7 @@ export interface FaceConfigArtifactPaths {
 
 export function firmwareArtifactPaths(firmwareRoot: string): FirmwareArtifactPaths {
     return {
-        faceConfigH: path.join(firmwareRoot, "src/face/FACE_CONFIG_DATA.h"),
-        emotionTriangulationH: path.join(firmwareRoot, "src/behaviour/EmotionTriangulation.h"),
-        verbEnumH: path.join(firmwareRoot, "src/face/VerbEnum.generated.h"),
+        builtinPresetH: path.join(firmwareRoot, "src/face/BuiltinPreset.generated.h"),
     };
 }
 

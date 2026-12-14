@@ -93,11 +93,6 @@ const char* modeName(AgentEvents::RenderMode mode) {
   }
 }
 
-void hexColor(Settings::NamedColor color, char out[8]) {
-  const Settings::Rgb888 c = Settings::colorRgb(color);
-  snprintf(out, 8, "#%02x%02x%02x", (unsigned)c.r, (unsigned)c.g, (unsigned)c.b);
-}
-
 void sendState() {
   JsonDocument doc;
   doc["type"] = "device.state";
@@ -111,11 +106,6 @@ void sendState() {
   doc["motors_disabled"] = Settings::motorsDisabled();
   doc["sound_volume"] = Settings::soundVolume();
   doc["sound_muted"] = Settings::soundMuted();
-  char hex[8];
-  hexColor(Settings::NamedColor::Background, hex);
-  doc["colors"]["background"] = hex;
-  hexColor(Settings::NamedColor::Foreground, hex);
-  doc["colors"]["foreground"] = hex;
 
   String json;
   serializeJson(doc, json);

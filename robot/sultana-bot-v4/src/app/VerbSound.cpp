@@ -27,8 +27,9 @@ uint64_t sHeld = 0;
 static_assert(FaceConfig::kVerbSoundNotesMax <= 64, "sHeld has one bit per note");
 
 const FaceConfig::VerbSound* soundFor(Face::Expression e) {
-  for (size_t i = 0; i < FaceConfig::kVerbSoundCount; ++i) {
-    const FaceConfig::VerbSound& s = FaceConfig::kVerbSounds[i];
+  const FaceConfig::Preset& preset = FaceConfig::active();
+  for (size_t i = 0; i < preset.verbSoundCount; ++i) {
+    const FaceConfig::VerbSound& s = preset.verbSounds[i];
     if (s.verb == e) return s.note_count > 0 ? &s : nullptr;
   }
   return nullptr;

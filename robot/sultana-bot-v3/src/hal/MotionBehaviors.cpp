@@ -1,7 +1,7 @@
 #include "MotionBehaviors.h"
 
 #include "../face/FrameEffective.h"
-#include "../face/FACE_CONFIG.h"
+#include "../face/FacePreset.h"
 #include "Motion.h"
 
 namespace MotionBehaviors {

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 6,
+  "schemaVersion": 7,
   "expressions": [
     "Neutral",
     "Happy",
@@ -5107,5 +5107,44 @@
     "strain_delay_ms": 5000,
     "default_overlay_duration_ms": 1500
   },
-  "verbTransitionDurMs": 500
+  "verbTransitionDurMs": 500,
+  "triggers": {
+    "thinking": "VerbThinking",
+    "reading": "VerbReading",
+    "writing": "VerbWriting",
+    "executing": "VerbExecuting",
+    "straining": "VerbStraining",
+    "asleep": "VerbSleeping",
+    "waking": "VerbWaking",
+    "attention": "VerbAttractingAttention",
+    "celebrating": "VerbCelebrating"
+  },
+  "emotionBreathes": [
+    true,
+    true,
+    true,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false,
+    true
+  ],
+  "restingEmotion": "neutral",
+  "colours": {
+    "background": [
+      0,
+      0,
+      0
+    ],
+    "foreground": [
+      255,
+      255,
+      255
+    ]
+  }
 }

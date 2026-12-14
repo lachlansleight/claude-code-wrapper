@@ -2,6 +2,9 @@ import type { FaceConfigState } from "../face-engine/faceConfigState";
 import {
     FieldIndex,
     SoundWave,
+    TRIGGER_NAMES,
+    kMaxEmotions,
+    kMaxVerbs,
     kSoundMidiMax,
     kSoundMidiMin,
     kVerbSoundNotesMax,
@@ -12,9 +15,18 @@ import {
     expressionNameToVerbSlug,
 } from "../face-engine/faceSchema";
 
-const MAX_EMOTIONS = 32;
-const MAX_VERBS = 24;
-const MAX_EXPRESSIONS = 64;
+const MAX_EMOTIONS = kMaxEmotions;
+const MAX_VERBS = kMaxVerbs;
+/** One expression row per emotion and per verb. */
+const MAX_EXPRESSIONS = MAX_EMOTIONS + MAX_VERBS;
+
+function isColour(c: unknown): boolean {
+    return (
+        Array.isArray(c) &&
+        c.length === 3 &&
+        c.every(v => Number.isInteger(v) && v >= 0 && v <= 255)
+    );
+}
 
 export function validateFaceConfigState(config: FaceConfigState): string | null {
     if (config.expressions.length !== config.expressionIsEmotion.length) {
@@ -146,6 +158,28 @@ export function validateFaceConfigState(config: FaceConfigState): string | null 
         if (!row || row.length !== FieldIndex.Count) {
             return `baseTargets[${i}] must have ${FieldIndex.Count} ParamI16 cells`;
         }
+    }
+
+    if (config.emotionBreathes?.length !== config.emotionNames.length) {
+        return "emotionBreathes length must match emotionNames";
+    }
+    if (!config.emotionNames.includes(config.restingEmotion)) {
+        return `restingEmotion "${config.restingEmotion}" is not one of the emotions`;
+    }
+    if (!config.triggers) return "triggers is required";
+    for (const name of TRIGGER_NAMES) {
+        const verb = config.triggers[name];
+        if (verb === null) continue;
+        const idx = config.expressions.indexOf(verb);
+        if (idx < 0 || config.expressionIsEmotion[idx]) {
+            return `trigger "${name}" plays "${verb}", which is not one of the verbs`;
+        }
+        if (!config.verbTimelines.some(t => t.verb === idx)) {
+            return `trigger "${name}" plays "${verb}", which has no timeline`;
+        }
+    }
+    if (!isColour(config.colours?.background) || !isColour(config.colours?.foreground)) {
+        return "colours.background and colours.foreground must be [r, g, b], each 0..255";
     }
 
     return null;

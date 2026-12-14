@@ -1,5 +1,12 @@
 import type { FaceConfigState } from "../face-engine/faceConfigState";
-import { FieldIndex, P, type ParamI16 } from "../face-engine/faceConfigTypes";
+import {
+    FieldIndex,
+    P,
+    TRIGGER_NAMES,
+    type ParamI16,
+    type TriggerName,
+    type TriggerVerbs,
+} from "../face-engine/faceConfigTypes";
 import {
     LED_EMOTION_STRENGTH,
     LED_FIELD_DEFAULTS,
@@ -8,9 +15,11 @@ import {
 /**
  * Schema version this editor writes. 3 = arm fields in FaceParams; 4 = LED
  * fields; 5 = the spotlight brightness adds instead of multiplying; 6 = verbs
- * carry notes for the speaker.
+ * carry notes for the speaker; 7 = the config says which verb each firmware
+ * trigger plays, its background and foreground colours, which emotions
+ * breathe, and which emotion is the resting one.
  */
-export const FACE_CONFIG_SCHEMA_VERSION = 6;
+export const FACE_CONFIG_SCHEMA_VERSION = 7;
 
 /** Legacy v2 arm table row (removed from schema v3). */
 interface LegacyArmPreset {
@@ -134,8 +143,65 @@ function migrateToV6(config: FaceConfigState): FaceConfigState {
     return { ...config, verbTimelines, schemaVersion: Math.max(6, config.schemaVersion ?? 2) };
 }
 
+/** The verb each trigger played while the firmware named its verbs in code. */
+const V6_TRIGGER_VERBS: Record<TriggerName, string> = {
+    thinking: "VerbThinking",
+    reading: "VerbReading",
+    writing: "VerbWriting",
+    executing: "VerbExecuting",
+    straining: "VerbStraining",
+    asleep: "VerbSleeping",
+    waking: "VerbWaking",
+    attention: "VerbAttractingAttention",
+    celebrating: "VerbCelebrating",
+};
+
+/** The emotions the firmware's renderer used to name as not breathing. */
+const V6_STILL_EMOTIONS = ["joyful", "gleeful"];
+
+/**
+ * v6 → v7: what the firmware used to decide by name moves into the config,
+ * with the values it had there. Each field is filled only where it is
+ * missing, so this is safe to run on a v7 config.
+ */
+function migrateToV7(config: FaceConfigState): FaceConfigState {
+    const old = config as Partial<FaceConfigState>;
+    const triggers = {} as TriggerVerbs;
+    for (const name of TRIGGER_NAMES) {
+        const given = old.triggers?.[name];
+        if (given !== undefined) {
+            triggers[name] = given;
+            continue;
+        }
+        const verb = V6_TRIGGER_VERBS[name];
+        triggers[name] = config.expressions.includes(verb) ? verb : null;
+    }
+    const emotionBreathes =
+        old.emotionBreathes?.length === config.emotionNames.length
+            ? [...old.emotionBreathes]
+            : config.emotionNames.map(n => !V6_STILL_EMOTIONS.includes(n));
+    const restingEmotion =
+        old.restingEmotion && config.emotionNames.includes(old.restingEmotion)
+            ? old.restingEmotion
+            : config.emotionNames.includes("neutral")
+              ? "neutral"
+              : (config.emotionNames[0] ?? "neutral");
+    const colours = {
+        background: [...(old.colours?.background ?? [0, 0, 0])],
+        foreground: [...(old.colours?.foreground ?? [255, 255, 255])],
+    } as FaceConfigState["colours"];
+    return {
+        ...config,
+        triggers,
+        emotionBreathes,
+        restingEmotion,
+        colours,
+        schemaVersion: Math.max(7, config.schemaVersion ?? 2),
+    };
+}
+
 /** Bring a config of any older schema up to `FACE_CONFIG_SCHEMA_VERSION`. */
 export function migrateFaceConfig(config: FaceConfigState): FaceConfigState {
     const wasV4 = config.schemaVersion === 4;
-    return migrateToV6(migrateToV5(migrateToV4(migrateToV3(config)), wasV4));
+    return migrateToV7(migrateToV6(migrateToV5(migrateToV4(migrateToV3(config)), wasV4)));
 }

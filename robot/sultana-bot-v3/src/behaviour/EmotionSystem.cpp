@@ -3,7 +3,6 @@
 #include <math.h>
 #include <string.h>
 
-#include "../face/FACE_CONFIG.h"
 
 namespace EmotionSystem {
 
@@ -19,9 +18,12 @@ Emotion sGoal = {0.0f, 0.0f};
 Emotion sRaw = {0.0f, 0.0f};
 Driver sDrivers[kMaxHeldDrivers];
 uint32_t sLastTickMs = 0;
-NamedEmotion sCurrentSnap = NamedEmotion::Neutral;
-NamedEmotion sPendingSnap = NamedEmotion::Neutral;
+// Both are set to the preset's resting emotion in begin().
+NamedEmotion sCurrentSnap = (NamedEmotion)0;
+NamedEmotion sPendingSnap = (NamedEmotion)0;
 uint32_t sPendingSnapSinceMs = 0;
+
+const FaceConfig::EmotionSimConfig& sim() { return FaceConfig::active().emotionSim; }
 
 float distSq(float v, float a, const FaceConfig::EmotionPoint& p) {
   const float dv = v - p.v;
@@ -49,22 +51,26 @@ float activeTargetV() {
   return best;
 }
 
-// Nearest anchor in (v, a); ties break by FaceConfig::kPickOrder (first wins).
+// Nearest anchor in (v, a); ties break by the preset's pick order (first
+// wins). If none is within the tie margin of the nearest, the resting
+// emotion: a negative margin turns snapping off.
 NamedEmotion emotionForPoint(float v, float a, float* outBestDist = nullptr) {
-  float bestD = distSq(v, a, FaceConfig::kEmotionPoints[0]);
-  for (size_t i = 1; i < (size_t)NamedEmotion::Count; ++i) {
-    const float d = distSq(v, a, FaceConfig::kEmotionPoints[i]);
+  const FaceConfig::Preset& preset = FaceConfig::active();
+  float bestD = distSq(v, a, preset.emotionPoints[0]);
+  for (size_t i = 1; i < preset.emotionCount; ++i) {
+    const float d = distSq(v, a, preset.emotionPoints[i]);
     if (d < bestD) bestD = d;
   }
-  for (NamedEmotion e : FaceConfig::kPickOrder) {
-    const float d = distSq(v, a, FaceConfig::kEmotionPoints[(size_t)e]);
-    if (d <= bestD + FaceConfig::kEmotionSim.dist_sq_tie_eps) {
+  for (size_t i = 0; i < preset.emotionCount; ++i) {
+    const NamedEmotion e = preset.pickOrder[i];
+    const float d = distSq(v, a, preset.emotionPoints[(size_t)e]);
+    if (d <= bestD + preset.emotionSim.dist_sq_tie_eps) {
       if (outBestDist) *outBestDist = sqrtf(bestD);
       return e;
     }
   }
   if (outBestDist) *outBestDist = sqrtf(bestD);
-  return NamedEmotion::Neutral;
+  return preset.restingEmotion;
 }
 
 }  // namespace
@@ -74,8 +80,8 @@ void begin() {
   sGoal = {0.0f, 0.0f};
   sRaw = {0.0f, 0.0f};
   sLastTickMs = millis();
-  sCurrentSnap = NamedEmotion::Neutral;
-  sPendingSnap = NamedEmotion::Neutral;
+  sCurrentSnap = FaceConfig::active().restingEmotion;
+  sPendingSnap = sCurrentSnap;
   sPendingSnapSinceMs = 0;
 }
 
@@ -85,13 +91,13 @@ void tick() {
   sLastTickMs = now;
   if (dtMs == 0) return;
 
-  const float alphaA = 1.0f - expf(-(float)dtMs / FaceConfig::kEmotionSim.tau_ms_activation);
-  const float alphaV = 1.0f - expf(-(float)dtMs / FaceConfig::kEmotionSim.tau_ms_valence);
-  const float alphaFollow = 1.0f - expf(-(float)dtMs / FaceConfig::kEmotionSim.tau_ms_raw_follow);
+  const float alphaA = 1.0f - expf(-(float)dtMs / sim().tau_ms_activation);
+  const float alphaV = 1.0f - expf(-(float)dtMs / sim().tau_ms_valence);
+  const float alphaFollow = 1.0f - expf(-(float)dtMs / sim().tau_ms_raw_follow);
   const float targetV = activeTargetV();
 
   const float newActivation =
-      fmaxf(FaceConfig::kEmotionSim.baseline_activation,
+      fmaxf(sim().baseline_activation,
             clampf(sGoal.activation + (0.0f - sGoal.activation) * alphaA, 0.0f, 1.0f));
   sGoal.activation = fminf(sGoal.activation, newActivation);
   sGoal.valence = clampf(sGoal.valence + (targetV - sGoal.valence) * alphaV, -1.0f, 1.0f);
@@ -110,8 +116,8 @@ void tick() {
   }
 
   const float currentDist =
-      sqrtf(distSq(sRaw.valence, sRaw.activation, FaceConfig::kEmotionPoints[(size_t)sCurrentSnap]));
-  if (currentDist - bestDist <= FaceConfig::kEmotionSim.snap_hysteresis_dist) return;
+      sqrtf(distSq(sRaw.valence, sRaw.activation, FaceConfig::active().emotionPoints[(size_t)sCurrentSnap]));
+  if (currentDist - bestDist <= sim().snap_hysteresis_dist) return;
 
   if (sPendingSnap != nearest) {
     sPendingSnap = nearest;
@@ -120,7 +126,7 @@ void tick() {
   }
 
   if (sPendingSnapSinceMs != 0 &&
-      (now - sPendingSnapSinceMs) >= FaceConfig::kEmotionSim.snap_hysteresis_hold_ms) {
+      (now - sPendingSnapSinceMs) >= sim().snap_hysteresis_hold_ms) {
     sCurrentSnap = nearest;
     sPendingSnapSinceMs = 0;
   }

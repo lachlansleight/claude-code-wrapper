@@ -316,7 +316,7 @@ void renderTextScene(TFT_eSprite& s, const SceneRenderState& renderState, const 
   s.setTextSize(1);
   s.setTextDatum(TL_DATUM);
 
-  const bool sleepUi = (renderState.expression == Expression::VerbSleeping);
+  const bool sleepUi = (renderState.trigger == VerbSystem::Trigger::Asleep);
   const char* titleStr =
       sleepUi ? "Zzz..." : (ctx.status_line[0] ? ctx.status_line : "Idle");
 

@@ -2,8 +2,6 @@
 
 #include <math.h>
 
-#include "FACE_CONFIG.h"
-
 namespace Face {
 
 // Dot radii and the arc they sit on, in design units.
@@ -44,11 +42,11 @@ static void drawProgressDots(TFT_eSprite& s, uint16_t count, float baseRad, floa
 
 void drawActivityDots(TFT_eSprite& s, const SceneRenderState& renderState, const SceneContext& ctx,
                       uint32_t now) {
-  if (renderState.expression == Expression::VerbSleeping) return;
+  if (renderState.trigger == VerbSystem::Trigger::Asleep) return;
 
   if (renderState.progress_fade_start_ms != 0) {
     const float t = (float)(now - renderState.progress_fade_start_ms) /
-                    (float)FaceConfig::kFrameAnim.progress_fade_ms;
+                    (float)FaceConfig::active().frameAnim.progress_fade_ms;
     const float scale = 1.0f - smoothstep01(t);
     drawProgressDots(s, renderState.fade_read_count, (float)PI / 2.0f, scale, renderState.mood_r,
                      renderState.mood_g, renderState.mood_b);
@@ -57,7 +55,8 @@ void drawActivityDots(TFT_eSprite& s, const SceneRenderState& renderState, const
     return;
   }
 
-  if (renderState.expression == Expression::Neutral) return;
+  // At rest there is no turn to count.
+  if (renderState.expression == FaceConfig::restingExpression()) return;
   drawProgressDots(s, ctx.read_tools_this_turn, (float)PI / 2.0f, 1.0f, renderState.mood_r,
                    renderState.mood_g, renderState.mood_b);
   drawProgressDots(s, ctx.write_tools_this_turn, -(float)PI / 2.0f, 1.0f, renderState.mood_r,

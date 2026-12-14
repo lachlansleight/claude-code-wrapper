@@ -30,6 +30,7 @@ FIRMWARE_SRCS := \
   core/AsciiCopy.cpp \
   face/ActivityDots.cpp \
   face/EffectsRenderer.cpp \
+  face/FacePreset.cpp \
   face/FaceRenderer.cpp \
   face/FrameController.cpp \
   face/FrameEffective.cpp \

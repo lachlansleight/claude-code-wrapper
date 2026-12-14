@@ -1,6 +1,6 @@
 #pragma once
-// Host stand-in for the ESP32 NVS Preferences API. In-memory only: the
-// palette survives sultana_core_init() within a process, not across launches.
+// Host stand-in for the ESP32 NVS Preferences API. In-memory only: settings
+// survive sultana_core_init() within a process, not across launches.
 #include <stdint.h>
 
 #include <map>
@@ -17,6 +17,8 @@ class Preferences {
     store().erase(ns_);
     return true;
   }
+  bool isKey(const char* k) { return store()[ns_].count(k) != 0; }
+  bool remove(const char* k) { return store()[ns_].erase(k) != 0; }
   size_t putUShort(const char* k, uint16_t v) { return put(k, v, 2); }
   uint16_t getUShort(const char* k, uint16_t d) { return (uint16_t)get(k, d); }
   size_t putBool(const char* k, bool v) { return put(k, v ? 1 : 0, 1); }

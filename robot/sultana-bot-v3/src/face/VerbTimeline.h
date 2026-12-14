@@ -2,7 +2,7 @@
 
 #include <stdint.h>
 
-#include "FaceEnums.h"
+#include "FacePreset.h"
 #include "SceneTypes.h"
 
 namespace Face {
@@ -12,10 +12,10 @@ namespace Face {
 /// verb-to-verb. Mirrors `kVerbTransitionMs` in the simulator.
 constexpr uint32_t kVerbTransitionDurMs = 500;
 
-/// True for the six verb expressions that use `FaceConfig::kVerbTimelines`.
+/// True for an expression the active preset has a verb timeline for.
 bool expressionUsesVerbTimeline(Expression e);
 
-/// Sample keyframed verb face overrides from `FACE_CONFIG_DATA.h::kVerbTimelines`.
+/// Sample keyframed verb face overrides from the active preset's `verbTimelines`.
 void sampleVerbTimeline(Expression verb, uint32_t time_in_verb_ms, bool* hasField,
                         ParamI16* fieldVals);
 
@@ -23,7 +23,7 @@ void sampleVerbTimeline(Expression verb, uint32_t time_in_verb_ms, bool* hasFiel
 /// `currentVerbExpression` vs the previous call, snapshots the in-flight
 /// effective output and cross-fades over `kVerbTransitionDurMs` to the new
 /// target. Pass any non-verb expression (e.g. an emotion or
-/// `Expression::Count`) to ramp the verb influence out toward an empty
+/// `kNoExpression`) to ramp the verb influence out toward an empty
 /// sample. Per-field blend rules:
 ///   * both sides override → lerp value AND strength by t
 ///   * only `from` overrides → keep value, scale strength by (1 - t)

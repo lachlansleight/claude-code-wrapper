@@ -1,16 +1,11 @@
-/** Mirrors firmware `Settings::NamedColor` defaults (see Settings.cpp). */
+/**
+ * The colours the preview draws with. The frame controller sets both from
+ * the face config's `colours`, as the firmware takes them from its preset;
+ * these are only what shows before a config is applied.
+ */
 const DEFAULTS: Record<string, [number, number, number]> = {
     background: [0, 0, 0],
     foreground: [255, 255, 255],
-    thinking: [36, 56, 120],
-    reading: [78, 146, 210],
-    writing: [104, 118, 228],
-    executing: [156, 64, 216],
-    executing_long: [210, 75, 220],
-    blocked: [255, 48, 24],
-    finished: [255, 228, 32],
-    excited: [40, 255, 80],
-    wants_at: [255, 200, 40],
 };
 
 export interface RobotSettings {

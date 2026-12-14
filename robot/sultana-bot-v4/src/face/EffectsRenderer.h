@@ -2,7 +2,7 @@
 
 #include <TFT_eSPI.h>
 
-#include "FaceEnums.h"
+#include "FacePreset.h"
 
 /**
  * @file EffectsRenderer.h
@@ -28,7 +28,7 @@ namespace Face {
  */
 void drawEffects(TFT_eSprite& s, uint32_t now, float readAlpha, float writeAlpha);
 
-/** Waking / attention rim pulses (replaces parametric overlay rows in `FACE_CONFIG`). */
+/** Waking / attention rim pulses (replaces parametric overlay rows in the face config). */
 void drawOverlayEffects(TFT_eSprite& s, Expression expr, uint32_t nowMs);
 
 }  // namespace Face

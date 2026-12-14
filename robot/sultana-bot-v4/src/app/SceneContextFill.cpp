@@ -5,7 +5,6 @@
 #include "../agents/AgentEvents.h"
 #include "../behaviour/EmotionBlend.h"
 #include "../behaviour/EmotionSystem.h"
-#include "../face/FACE_CONFIG.h"
 #include "../behaviour/VerbSystem.h"
 #include "../core/AsciiCopy.h"
 #include "../hal/Settings.h"
@@ -24,12 +23,6 @@ void copyBody(char* dst, size_t cap, const char* src) {
 
 Face::Expression expressionForEmotion(EmotionSystem::NamedEmotion e) {
   return FaceConfig::expressionForNamedEmotion(e);
-}
-
-Face::Expression expressionForVerb(VerbSystem::Verb v) {
-  const uint8_t i = (uint8_t)v;
-  if (i >= (uint8_t)VerbSystem::Verb::Count) return Face::Expression::Neutral;
-  return FaceConfig::kVerbToExpression[i];
 }
 
 uint8_t clampRingChannel(int16_t v) {
@@ -69,8 +62,9 @@ void fill(Face::SceneContext& out) {
   out.face_mode = (AgentEvents::renderMode() == AgentEvents::RENDER_FACE);
   out.settings_version = Settings::settingsVersion();
 
-  const Settings::Rgb888 fg = Settings::colorRgb(Settings::NamedColor::Foreground);
-  const Settings::Rgb888 bg = Settings::colorRgb(Settings::NamedColor::Background);
+  const FaceConfig::Preset& preset = FaceConfig::active();
+  const FaceConfig::Rgb fg = preset.foreground;
+  const FaceConfig::Rgb bg = preset.background;
   out.fg_r = fg.r;
   out.fg_g = fg.g;
   out.fg_b = fg.b;
@@ -109,8 +103,9 @@ void fill(Face::SceneContext& out) {
       (verbDebug.overlayUntilMs > now) ? (verbDebug.overlayUntilMs - now) : 0;
 
   const VerbSystem::Verb eff = VerbSystem::effective();
+  out.effective_trigger = VerbSystem::effectiveTrigger();
   if (eff != VerbSystem::Verb::None) {
-    out.effective_expression = expressionForVerb(eff);
+    out.effective_expression = FaceConfig::expressionForVerb(eff);
     out.expression_entered_at_ms = VerbSystem::effectiveEnteredAtMs();
   } else {
     out.effective_expression = expressionForEmotion(EmotionSystem::snapped().named);
@@ -120,8 +115,7 @@ void fill(Face::SceneContext& out) {
   if (eff != VerbSystem::Verb::None) {
     const uint8_t idx = (uint8_t)out.effective_expression;
     const Face::FaceParams& target =
-        (idx < (uint8_t)Face::Expression::Count) ? FaceConfig::kBaseTargets[idx]
-                                                   : FaceConfig::kBaseTargets[0];
+        (idx < preset.expressionCount) ? preset.baseTargets[idx] : preset.baseTargets[0];
     accentFromRing(target, out.accent_r, out.accent_g, out.accent_b);
   } else {
     accentFromRing(out.base_face_params, out.accent_r, out.accent_g, out.accent_b);
