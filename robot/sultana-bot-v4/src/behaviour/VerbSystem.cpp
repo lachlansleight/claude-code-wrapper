@@ -59,12 +59,6 @@ void setCurrent(const Playing& p) {
   sLingerUntilMs = 0;
 }
 
-void applyPost(const Playing& post) {
-  sCurrent = post;
-  sEnteredAtMs = millis();
-  sLingerUntilMs = 0;
-}
-
 void startTransient(const Playing& overlay, uint32_t durationMs, bool explicitPost,
                     const Playing& post) {
   if (overlay.verb == Verb::None) {
@@ -88,10 +82,13 @@ void startTransient(const Playing& overlay, uint32_t durationMs, bool explicitPo
 }
 
 void endTransient() {
-  const Playing post = sTransientPost;
   sTransientActive = false;
   sTransient = kNothing;
-  applyPost(post);
+  sCurrent = sTransientPost;
+  // It has been the one shown since the cross-fade began, and its time
+  // counts from there: restarting it now would jump its timeline back.
+  sEnteredAtMs = sTransientBlendOutAtMs;
+  sLingerUntilMs = 0;
 }
 
 const Playing& effectivePlaying() {
@@ -181,14 +178,13 @@ uint32_t enteredAtMs() { return sEnteredAtMs; }
 
 uint32_t timeInCurrentMs() { return millis() - sEnteredAtMs; }
 
-uint32_t timeInEffectiveMs() {
-  if (sTransientActive) return millis() - sTransientStartedMs;
-  return timeInCurrentMs();
-}
+uint32_t timeInEffectiveMs() { return millis() - effectiveEnteredAtMs(); }
 
 uint32_t effectiveEnteredAtMs() {
-  if (sTransientActive) return sTransientStartedMs;
-  return sEnteredAtMs;
+  if (!sTransientActive) return sEnteredAtMs;
+  // An overlay's last stretch already shows what follows it.
+  if (millis() >= sTransientBlendOutAtMs) return sTransientBlendOutAtMs;
+  return sTransientStartedMs;
 }
 
 DebugState debugState() {

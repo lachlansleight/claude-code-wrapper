@@ -184,7 +184,8 @@ export class LiveBehaviour {
     private tickVerb(now: number): void {
         if (this.overlay && now >= this.overlay.until) {
             this.verb = this.overlay.post;
-            this.verbSince = now;
+            // Its time counts from when it began to show, as in the firmware.
+            this.verbSince = this.overlay.until - CROSSFADE_MS;
             this.lingerUntil = 0;
             this.overlay = null;
             return;

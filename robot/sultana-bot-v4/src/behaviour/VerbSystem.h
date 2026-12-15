@@ -113,6 +113,9 @@ uint32_t enteredAtMs();
 
 uint32_t timeInCurrentMs();
 
+/// How long effective() has been the one shown: the verb timeline's
+/// playhead. What follows an overlay counts from when the overlay's
+/// cross-fade out began, and carries on from there once it is current.
 uint32_t timeInEffectiveMs();
 
 uint32_t effectiveEnteredAtMs();

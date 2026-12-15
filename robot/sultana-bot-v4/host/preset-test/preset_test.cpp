@@ -242,9 +242,40 @@ void testVariant() {
   check(VerbSystem::overlayActive() && VerbSystem::effectiveTrigger() == Trigger::Attention &&
             VerbSystem::effective() == b,
         "an overlay's trigger and verb are the effective ones while it plays");
-  run(1600);
+  run(999);
+  check(VerbSystem::effectiveTrigger() == Trigger::Attention &&
+            VerbSystem::timeInEffectiveMs() == 999,
+        "an overlay's time counts from when it fired");
+  // What follows shows for the overlay's last 500 ms, and its time starts
+  // there. It must not start again when the overlay ends: that would jump
+  // its timeline back half a second after it appeared.
+  run(1);
+  check(VerbSystem::overlayActive() && VerbSystem::effectiveTrigger() == Trigger::Straining &&
+            VerbSystem::timeInEffectiveMs() == 0,
+        "what follows an overlay starts its time when the cross-fade to it begins");
+  bool steady = true;
+  for (uint32_t ms = 1; ms <= 700; ++ms) {
+    run(1);
+    if (VerbSystem::timeInEffectiveMs() != ms) steady = false;
+  }
+  check(steady, "and its time carries on through the end of the overlay");
   check(!VerbSystem::overlayActive() && VerbSystem::currentTrigger() == Trigger::Straining,
         "after the overlay, what was current is current again");
+  SceneContextFill::fill(ctx);
+  check(ctx.verb_time_in_current_ms == 700, "the scene is given the same time");
+
+  // The strain delay counts from the same moment: 2 s of Executing shown.
+  VerbSystem::setTrigger(Trigger::Executing);
+  VerbSystem::fireOverlay(Trigger::Attention, 1500);
+  run(1600);
+  check(!VerbSystem::overlayActive() && VerbSystem::currentTrigger() == Trigger::Executing,
+        "an overlay gives back Executing");
+  run(1300);
+  check(VerbSystem::currentTrigger() == Trigger::Executing,
+        "Executing after an overlay holds until it has shown for the strain delay");
+  run(200);
+  check(VerbSystem::currentTrigger() == Trigger::Straining,
+        "then it becomes Straining, the delay counted from when it began to show");
 
   // An overlay with nothing to show: only what was to follow it happens.
   VerbSystem::fireOverlay(Trigger::Celebrating, 3000);

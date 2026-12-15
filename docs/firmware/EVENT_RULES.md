@@ -128,19 +128,22 @@ with no verb is still a state: asleep with nothing to show is still asleep.
 - **`effective()`** is the overlay verb until 500 ms before the overlay
   ends, then the verb that follows, so the cross-fade happens inside the
   overlay's duration. **`effectiveTrigger()`** is the trigger behind it.
-- **`timeInEffectiveMs()`**, the verb timeline's playhead, counts from the
-  overlay's start while one is active (including its blend-out), then from
-  when the overlay ended.
+- **`timeInEffectiveMs()`**, the verb timeline's playhead, counts from when
+  `effective()` began to show: the overlay's start for the overlay, and the
+  start of the overlay's last 500 ms for what follows it. That time carries
+  on when the overlay ends, so the verb's timeline doesn't jump.
 - **`tick()`**, in order:
-  1. If the overlay has run out, make what follows it current, restart its
-     time, clear the linger, and return for this loop.
+  1. If the overlay has run out, make what follows it current, with its
+     time counted from 500 ms before (when it began to show), clear the
+     linger, and return for this loop.
   2. If the linger has run out, and something is playing that isn't the
      Asleep trigger, the Thinking trigger becomes current and its time
      restarts, even if it was already Thinking and even while an overlay
      is playing.
   3. If the current trigger has been Executing for ≥ 5 s (the preset's
      `verbSim.strain_delay_ms`), it becomes Straining. A linger doesn't
-     stop this.
+     stop this. After an overlay that gave back Executing, the 5 s count
+     from when Executing began to show again.
 
 Nothing is protected or queued: a `turn.started` during Celebrating cuts it
 off at once, and the face still fades over 500 ms through the timeline

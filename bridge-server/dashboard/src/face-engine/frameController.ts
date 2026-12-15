@@ -369,24 +369,23 @@ export function createFrameController(opts: CreateFrameControllerOptions): Frame
     };
     let sBlendVerbTransient: BlendVerbTransient | null = null;
 
-    function finishBlendVerbTransient(t: number): void {
+    /**
+     * What followed the transient becomes the verb. Its time counts from when it
+     * began to show, at the start of the cross-fade, as in the firmware's
+     * `endTransient`: restarting it here would jump its timeline back.
+     */
+    function finishBlendVerbTransient(): void {
         if (!sBlendVerbTransient) return;
-        const post = sBlendVerbTransient.postVerb;
+        sBlendVerbPreview = sBlendVerbTransient.postVerb;
+        sBlendVerbEnteredMs = sBlendVerbTransient.blendOutAtMs;
         sBlendVerbTransient = null;
-        if (post === null) {
-            sBlendVerbPreview = null;
-            sBlendVerbEnteredMs = t;
-            return;
-        }
-        sBlendVerbPreview = post;
-        sBlendVerbEnteredMs = t;
     }
 
     function blendVerbSampleTarget(t: number): { expr: Expression; timeMs: number } {
         const transient = sBlendVerbTransient;
         if (transient) {
             if (t >= transient.untilMs) {
-                finishBlendVerbTransient(t);
+                finishBlendVerbTransient();
             } else if (t >= transient.blendOutAtMs) {
                 const post = transient.postVerb;
                 if (post === null) {
@@ -1227,7 +1226,7 @@ export function createFrameController(opts: CreateFrameControllerOptions): Frame
             if (transient) {
                 const t = now();
                 if (t >= transient.untilMs) {
-                    finishBlendVerbTransient(t);
+                    finishBlendVerbTransient();
                     return sBlendVerbPreview;
                 }
                 if (t < transient.blendOutAtMs) {
