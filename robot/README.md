@@ -4,7 +4,7 @@ Everything for the physical Sultana: its firmware and its body.
 
 | Folder | What it is |
 |---|---|
-| [`sultana-bot-v4/`](sultana-bot-v4/README.md) | Firmware for the next body, on a Waveshare ESP32-S3-Touch-LCD-1.85 (360×360 display, gauge-stepper arm, LED ring, touch, speaker, mic, IMU). **The primary target**, not yet run on its board; the Mac app compiles its core. |
+| [`sultana-bot-v4/`](sultana-bot-v4/README.md) | Firmware for the next body, on a Waveshare ESP32-S3-Touch-LCD-1.85 (360×360 display, gauge-stepper arm, LED ring, touch, speaker, mic, IMU). **The primary target**: flashed and starting (2026-12-14), its hardware not yet checked by eye; the Mac app compiles its core. |
 | [`sultana-bot-v3/`](sultana-bot-v3/README.md) | Firmware for the robot built today (XIAO ESP32-S3, 240×240 GC9A01, servo arm). Runs today, on a bridge on its network or the hosted one. Kept for that robot until v4 works. |
 | [`cad/`](cad/README.md) | Parametric build123d model of the v4 body: printed parts, fit and torque checks, an assembly viewer. |
 

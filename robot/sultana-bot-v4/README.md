@@ -15,10 +15,31 @@ is the primary target, and the Sultana Mac app builds `robot/sultana-bot-v4/host
 
 ## Status
 
-Nothing here has run on its board yet. What has been checked:
+It has been flashed and starts (2026-12-14), but only its serial log has
+been read: nobody has yet checked by eye or by hand what the hardware did.
+From that log, on a board already paired with the hosted bridge:
+
+- The display's init ran (`lcd: id 00 02 7F 7F -> rev2 init`), the LED
+  ring's boot animation was sent, the IMU and the speaker came up, and the
+  stepper ran its homing.
+- **The touch controller did not answer** (`touch: no answer at 0x15`, an
+  I2C nack at start-up). Not looked into.
+- The preset store mounted on the `ffat` partition (10112 KB), and the robot
+  connected to the hosted bridge over TLS with the pairing it had, asked
+  which preset to run and was told the built-in.
+- [Face presets](#face-presets) work on it, checked against a test bridge:
+  given a preset it downloaded it, restarted, tried it and kept it; a new
+  version saved on the bridge arrived by itself and was kept; a version
+  whose trial was cut short by a restart was refused, the robot went back
+  to the one before, and the bridge recorded why; given the built-in it
+  went back to it and emptied its store.
+- No restart or fault in the first minute; 121 KB of internal RAM and
+  7.9 MB of PSRAM free with the face running.
+
+What has been checked off the board:
 
 - A full build with `arduino-cli` (core 3.3.2): 1,463,715 bytes, 46% of the
-  3 MB app slot. It has not been uploaded.
+  3 MB app slot.
 - `cd host && make test` passes: the behaviour traces match `sultana-bot-v3`'s
   apart from one arm angle that now rounds instead of truncating, the
   stepper's step-pulse logic passes its simulation, the synth and the
@@ -28,10 +49,10 @@ Nothing here has run on its board yet. What has been checked:
   scaled up.
 
 Still to be confirmed on the bench, roughly in the order worth trying:
-the display (init sequence, colours, speed), touch, IMU, speaker,
-microphone, then the LED ring and the stepper once they are wired. After
-those, [reaching a hosted bridge](#reaching-agents-through-a-hosted-bridge):
-the same code runs on `sultana-bot-v3`'s board, but has not run on this one.
+the display (colours, speed, what it actually shows), touch (see above),
+IMU, speaker, microphone, then the LED ring and the stepper. For presets,
+what is left is what a log cannot show: that the face on the screen is the
+preset's, and the escape button, which is not built.
 
 ## Arduino setup
 
@@ -257,8 +278,12 @@ half a second at power-on (`Board::kEscapeButton`; not built yet).
 `/preset` says what is running. All of it is in
 [`docs/firmware/STORED_PRESETS.md`](../../docs/firmware/STORED_PRESETS.md).
 
-None of this has run on this board. The same code runs on
-`sultana-bot-v3`, on a different partition; the button has never been read.
+This has run on the board (2026-12-14, against a test bridge: a preset
+fetched, tried and kept, a later version taken by itself, an interrupted
+trial refused, and the way back to the built-in from the bridge), judged by
+the serial log and the bridge's record, not by looking at the face. The
+button has never been read, and `/preset-builtin` was not tried here; the
+same code runs on `sultana-bot-v3`, where it was.
 
 ## Bringing it up
 

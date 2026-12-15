@@ -159,7 +159,10 @@ download, a relaunch during a trial, a damaged blob, a record that is not
 one, signing out.
 
 `PresetStore.cpp` (LittleFS and NVS), `PresetSync` and `CloudHttp` run only
-on a robot. They have run on v3; v4's have been compiled and nothing more.
+on a robot. They have run on both: v3 first, and v4 on 2026-12-14 (a
+preset fetched, tried and kept; a later version taken; an interrupted trial
+refused; back to the built-in from the bridge). v4's escape button is not
+built, and has never been read.
 
 ## The desktop apps
 

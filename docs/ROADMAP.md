@@ -62,8 +62,11 @@ already asks which preset to run.
 
 What has and hasn't run:
 
-- Robots: v3 has fetched, tried, kept and refused presets on the bench; v4's
-  firmware has the same code and has not run it.
+- Robots: both have fetched, tried, kept and refused presets on the bench
+  (v4 on 2026-12-14, the day it was first flashed with this firmware),
+  judged by their serial logs and the bridge's record. Nobody has looked at
+  a preset's face on v4's screen, and its touch controller does not answer
+  at start-up (`robot/sultana-bot-v4/README.md`, Status).
 - The Mac app has; the Windows app has only been compiled.
 - The Face Editor has been used against the dev bridges, not with Firebase
   sign-in or on the live bridge. Its sound preview loads but has not been
