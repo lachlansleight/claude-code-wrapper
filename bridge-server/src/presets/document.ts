@@ -1,13 +1,24 @@
-// A face preset as it is stored and edited: a JSON document, at schema 7.
+// A face preset as it is stored and edited: a JSON document, at schema 8.
 // The shape is the one the Face Editor reads and writes (its
 // `FaceConfigSnapshot`, dashboard/src/preset-document/snapshot.ts),
 // redundancies and all (`keyframe_count` beside `keyframes`, and so on).
 //
 // A device never sees this. The bridge compiles it to a blob (blob.ts), and
 // the limits below are the firmware's (robot/*/src/face/FacePreset.h).
+//
+// Schema 7 has the same shape and is still read: presets stored before
+// schema 8 stay as they are until the Face Editor next saves them. The two
+// differ in what a verb's keyframes mean (channels.ts): at 8 a field moves
+// between its own keys, at 7 it stayed put until the keyframe before its
+// next one, which is how the firmware plays keyframes.
 
-/** The document schema this bridge reads. */
-export const PRESET_SCHEMA_VERSION = 7
+import { filledKeyframes } from './channels.js'
+
+/** The document schema the Face Editor writes, and the built-in is at. */
+export const PRESET_SCHEMA_VERSION = 8
+
+/** The schemas this bridge stores and compiles. */
+export const PRESET_SCHEMAS: readonly number[] = [7, 8]
 
 /** Most emotions and verbs a preset may hold. */
 export const MAX_EMOTIONS = 32
@@ -63,6 +74,7 @@ export interface KeyframeOverride {
   strength: number
 }
 
+/** A time in the verb's loop, and the fields that have a key there. */
 export interface VerbKeyframe {
   time_ms: number
   override_count: number
@@ -182,6 +194,15 @@ export interface PresetDocument {
   frameAnim: FrameAnimConfig
   verbSim: VerbSimConfig
   colours: { background: Rgb; foreground: Rgb }
+}
+
+/**
+ * A verb's keyframes as the firmware plays them: at schema 8, with each
+ * field's line between its keys written out at the keyframes in between; at
+ * schema 7, as they are.
+ */
+export function firmwareKeyframes(doc: PresetDocument, timeline: VerbTimeline): VerbKeyframe[] {
+  return doc.schemaVersion >= 8 ? filledKeyframes(timeline) : timeline.keyframes
 }
 
 /** "VerbAttractingAttention" to "verb_attracting_attention": a row's name in the firmware. */

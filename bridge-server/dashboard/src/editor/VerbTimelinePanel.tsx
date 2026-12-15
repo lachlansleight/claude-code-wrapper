@@ -241,8 +241,9 @@ export function VerbTimelinePanel({
             const n = Math.min(kf.override_count, kf.overrides.length);
             for (let oi = 0; oi < n; oi++) {
                 const o = kf.overrides[oi];
-                if (!o || o.strength <= 0) continue;
-                if (o.field !== fi) continue;
+                if (!o || o.field !== fi) continue;
+                // A key of strength 0, where the verb lets go of the field, is drawn hollow.
+                const letsGo = o.strength <= 0;
                 const snappedT = keyframeDisplayMs(ki);
                 const leftPct = (snappedT / displayMs) * 100;
                 const sel = selectedKeyframeIndex === ki;
@@ -256,14 +257,16 @@ export function VerbTimelinePanel({
                         onPointerCancel={endKeyframeDrag}
                         className={
                             sel
-                                ? "absolute z-[2] h-2 w-2 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize rounded-full border-2 border-emerald-400 bg-emerald-300 p-0 shadow"
-                                : "absolute z-[1] h-2 w-2 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize rounded-full border border-face-border bg-face-accent p-0 shadow hover:bg-face-accent/90"
+                                ? `absolute z-[2] h-2 w-2 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize rounded-full border-2 border-emerald-400 p-0 shadow ${letsGo ? "bg-face-canvas" : "bg-emerald-300"}`
+                                : letsGo
+                                  ? "absolute z-[1] h-2 w-2 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize rounded-full border border-face-accent bg-face-canvas p-0 shadow hover:bg-face-panel-2"
+                                  : "absolute z-[1] h-2 w-2 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize rounded-full border border-face-border bg-face-accent p-0 shadow hover:bg-face-accent/90"
                         }
                         style={{
                             left: `${leftPct}%`,
                             top: "50%",
                         }}
-                        title={`${paramFieldLabel(f)} · kf ${ki} @ ${kf.time_ms}ms (tick ${snappedT}ms) — drag horizontally`}
+                        title={`${paramFieldLabel(f)} · kf ${ki} @ ${kf.time_ms}ms (tick ${snappedT}ms)${letsGo ? " · strength 0: the verb lets go here" : ""} — drag horizontally`}
                     />
                 );
             }

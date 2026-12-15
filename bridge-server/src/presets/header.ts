@@ -24,6 +24,7 @@ import {
   MIDI_MIN,
   TRIGGER_NAMES,
   expressionSlug,
+  firmwareKeyframes,
   type FieldCell,
   type IdleAnimRow,
   type PresetDocument,
@@ -154,7 +155,9 @@ function idleRow(r: IdleAnimRow): string {
 
 function verbTimelines(doc: PresetDocument, expr: (row: number) => string): string {
   const blocks = doc.verbTimelines.map((t) => {
-    const keyframes = t.keyframes.map((k) => {
+    // As the blob has them: what the firmware needs to play the document's keyframes.
+    const filled = firmwareKeyframes(doc, t)
+    const keyframes = filled.map((k) => {
       const overrides = k.overrides
         .map((o) => `             KO(Face::FieldIndex::${fieldEnumName(o.field)}, ${o.targetValue}, ${strength(o.strength)})`)
         .join(',\n')
@@ -168,7 +171,7 @@ ${overrides},
     })
     return `    {${expr(t.verb)},
      ${t.loop_duration_ms}u,
-     ${t.keyframes.length}u,
+     ${filled.length}u,
      {
 ${keyframes.join(',\n')},
      }}`

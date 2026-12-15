@@ -16,7 +16,8 @@ export interface FaceConfigState {
     /**
      * Snapshot / codegen schema version (3 = arm fields in FaceParams, 4 = LED
      * fields, 5 = additive spotlight, 6 = verb notes, 7 = triggers, colours,
-     * the breathing flag and the resting emotion).
+     * the breathing flag and the resting emotion, 8 = a verb's fields each
+     * move between their own keys).
      */
     schemaVersion?: number;
     expressions: string[];

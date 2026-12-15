@@ -100,9 +100,10 @@ account. The document's schema version goes up
 the site's `FACE_CONFIG_SCHEMA_VERSION`), and each has to be brought up to
 it.
 
-**This is the piece that is not built.** The bridge reads one schema version
-and refuses any other; it has nothing that brings an older document up to
-date. The first new field has to add that: a migration in
+**This is the piece that is not built.** The bridge reads the schemas in
+`PRESET_SCHEMAS` (7 and 8, which have the same shape and differ only in what
+a verb's keyframes mean) and refuses any other; it has nothing that brings
+an older document up to date. The first new field has to add that: a migration in
 `bridge-server/src/presets/` (the site's `migrateSchema.ts` is the model: a
 row padded with the field's default), run wherever a stored document is
 read, so that a preset saved before the change still compiles for a device

@@ -26,6 +26,11 @@ opened. Nothing here names an emotion or a verb.
   with a verb's) and `EffectsRenderer.cpp` (the read and write code
   streams). `verbTimeline.ts` keeps one cross-fade for the page, so only one
   engine should be running at a time.
+- **`filledTimeline.ts`**: a verb's timeline as a robot is sent it. In a
+  preset each field moves between its own keys; the firmware's sampler holds
+  a field that a keyframe leaves out, so the bridge's compiler fills the
+  keyframes in between (`src/presets/channels.ts`). The engine samples the
+  timeline filled by that same function, so it draws what the robot plays.
 - **`ledRing.ts`**: port of `face/LedSpotlight.cpp`: how the four `led_*`
   fields light the eight LEDs on v4's base, with their defaults and units.
 - **`ledRingBlend.ts`**: port of the same file's `ledRingBlendTick`: across

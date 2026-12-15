@@ -17,7 +17,7 @@ import {
   MIDI_MAX,
   MIDI_MIN,
   NAME_MAX,
-  PRESET_SCHEMA_VERSION,
+  PRESET_SCHEMAS,
   TRIGGER_NAMES,
   expressionSlug,
   verbSlug,
@@ -97,8 +97,8 @@ const isTimeConstant = (v: unknown) => isNum(v, 0, 1e9) && v > 0
 export function validatePreset(value: unknown): string | null {
   if (!isObj(value)) return 'a preset is an object'
   const doc = value
-  if (doc.schemaVersion !== PRESET_SCHEMA_VERSION) {
-    return `schemaVersion must be ${PRESET_SCHEMA_VERSION}`
+  if (!PRESET_SCHEMAS.includes(doc.schemaVersion as number)) {
+    return `schemaVersion must be ${PRESET_SCHEMAS.join(' or ')}`
   }
 
   // --- Expressions: one row per emotion and per verb -------------------------

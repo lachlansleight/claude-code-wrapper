@@ -40,7 +40,7 @@ has its types, `validate.ts` its rules). Emotions and verbs are both
 |---|---|---|
 | Emotions | Up to 32. Each has a point on the mood map (valence −1…1, activation 0…1) and a row of 32 fields: the face's geometry, the ring colour, four arm fields and four LED fields, each a value and a strength (how hard the row insists when rows are blended). | Emotions |
 | Triangulation | The mesh over the emotions' points that the face is blended across. Never stored: it is worked out from the points, the same way by the editor, the bridge and the header. | (drag a point) |
-| Verbs | Up to 24. Each has a timeline: a loop length and up to 16 keyframes, each overriding some fields (up to 32) with a value and a strength, laid over the emotion's face. A verb's own row is not used. | Verbs |
+| Verbs | Up to 24. Each has a timeline: a loop length and up to 16 keyframes, laid over the emotion's face. A keyframe is a time and the fields that have a key there, each a value and a strength. A field moves in a straight line between its own keys ([below](#a-verbs-keyframes)). A verb's own row is not used. | Verbs |
 | Notes | Up to 48 per verb, for the speaker: start, length, pitch (C2 to C6), waveform, level, noise and envelope, played once or with every loop. A robot without a speaker (v3) ignores them. | Verbs ▸ Audio |
 | Idle animation | Per expression: how often it blinks, how the gaze wanders (off, random glances, orbit, scan) and how far the body bobs. | General |
 | Triggers | Which verb each of the firmware's nine triggers plays, or none: thinking, reading, writing, executing, straining, asleep, waking, attention, celebrating. The firmware decides when a trigger fires ([`firmware/EVENT_RULES.md`](firmware/EVENT_RULES.md)); the preset only says what plays. | Triggers |
@@ -52,6 +52,33 @@ has its types, `validate.ts` its rules). Emotions and verbs are both
 A preset's names are its own. Nothing requires an emotion called neutral or
 a verb called thinking: only that there are at least three emotions, that
 the resting emotion is one of them, and that a trigger's verb exists.
+
+### A verb's keyframes
+
+Every field is a channel of its own. A keyframe's time is shared by all of
+them, but a field only has a key at the keyframes that list it, and it moves
+in a straight line from one of its keys to its next whatever other fields
+have keys in between: a field keyed at 0 and 1200 ms is half way at 600,
+whether or not another field has a key there. After its last key a field
+goes on round the end of the loop to its first, and a field with one key
+keeps it for the whole loop. A key of strength 0 is where the verb lets go
+of the field and the emotion's face shows through: the strength fades out on
+the way to it and back in on the way from it. The timeline draws such a key
+hollow.
+
+The firmware plays keyframes differently: a field a keyframe leaves out
+stays as the keyframe before left it
+([`firmware/VERB_SYSTEM.md`](firmware/VERB_SYSTEM.md)). So when the bridge
+compiles a preset, and when the Face Editor draws one, each field's value is
+written into the keyframes between its keys
+(`bridge-server/src/presets/channels.ts`). No firmware needed changing for
+it, and the blob's layout is the same.
+
+This is schema 8 of the document. At schema 7 a document's keyframes meant
+what the firmware does with them. The bridge still stores and compiles a
+schema 7 preset as it is; the Face Editor, on opening one, adds the keys
+that say what it used to imply, so it plays as it did, and saves it at
+schema 8.
 
 ## The Face Editor
 

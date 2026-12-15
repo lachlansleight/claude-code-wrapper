@@ -74,7 +74,7 @@ export function KeyframeInspector({
             <p className="mb-1.5 text-[0.78em] text-face-muted">
                 {isPlaying
                     ? "Playing: sliders follow the rendered face at the playhead."
-                    : "Paused: drag to edit keyframe target values (green rows) or strengths. Other rows show the face at the playhead until you override them."}
+                    : "Paused: drag to give a field a key here (green rows), or to set its strength. Each field moves in a straight line between its own keys, so a row without a key shows where that field has got to at the playhead."}
             </p>
             <Panel>
                 {selectedKeyframeIndex !== null && !isPlaying ? (

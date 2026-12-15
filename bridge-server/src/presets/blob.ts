@@ -12,6 +12,7 @@ import Delaunator from 'delaunator'
 import {
   TRIGGER_NAMES,
   expressionSlug,
+  firmwareKeyframes,
   verbSlug,
   type PresetDocument,
 } from './document.js'
@@ -256,8 +257,10 @@ export function compilePreset(document: unknown, options: CompileOptions): Uint8
   {
     const o = new Out().u8(doc.verbTimelines.length).zeros(3)
     for (const t of doc.verbTimelines) {
-      o.u8(t.verb).u8(t.keyframes.length).u16(0).u32(t.loop_duration_ms)
-      for (const k of t.keyframes) {
+      // What the firmware needs to play the document's keyframes (channels.ts).
+      const keyframes = firmwareKeyframes(doc, t)
+      o.u8(t.verb).u8(keyframes.length).u16(0).u32(t.loop_duration_ms)
+      for (const k of keyframes) {
         o.u32(k.time_ms).u8(k.overrides.length).zeros(3)
         for (const v of k.overrides) o.u8(v.field).u8(v.strength).i16(v.targetValue)
       }

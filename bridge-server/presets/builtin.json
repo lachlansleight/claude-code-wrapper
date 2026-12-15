@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 7,
+  "schemaVersion": 8,
   "expressions": [
     "Neutral",
     "Happy",
@@ -3019,7 +3019,7 @@
       "keyframes": [
         {
           "time_ms": 0,
-          "override_count": 20,
+          "override_count": 18,
           "overrides": [
             {
               "field": 1,
@@ -3035,11 +3035,6 @@
               "field": 3,
               "targetValue": 0,
               "strength": 75
-            },
-            {
-              "field": 8,
-              "targetValue": 9,
-              "strength": 100
             },
             {
               "field": 9,
@@ -3065,11 +3060,6 @@
               "field": 14,
               "targetValue": 15,
               "strength": 75
-            },
-            {
-              "field": 19,
-              "targetValue": -12,
-              "strength": 100
             },
             {
               "field": 21,
@@ -4470,8 +4460,29 @@
         },
         {
           "time_ms": 660,
-          "override_count": 1,
+          "override_count": 2,
           "overrides": [
+            {
+              "field": 20,
+              "targetValue": -24,
+              "strength": 100
+            },
+            {
+              "field": 2,
+              "targetValue": 13,
+              "strength": 75
+            }
+          ]
+        },
+        {
+          "time_ms": 720,
+          "override_count": 2,
+          "overrides": [
+            {
+              "field": 2,
+              "targetValue": 17,
+              "strength": 75
+            },
             {
               "field": 20,
               "targetValue": -24,
@@ -4480,20 +4491,30 @@
           ]
         },
         {
-          "time_ms": 720,
-          "override_count": 1,
+          "time_ms": 900,
+          "override_count": 2,
           "overrides": [
             {
-              "field": 2,
-              "targetValue": 17,
-              "strength": 75
+              "field": 20,
+              "targetValue": -14,
+              "strength": 100
+            },
+            {
+              "field": 13,
+              "targetValue": 14,
+              "strength": 76
             }
           ]
         },
         {
-          "time_ms": 900,
-          "override_count": 1,
+          "time_ms": 1020,
+          "override_count": 2,
           "overrides": [
+            {
+              "field": 13,
+              "targetValue": 18,
+              "strength": 76
+            },
             {
               "field": 20,
               "targetValue": -14,
@@ -4502,30 +4523,54 @@
           ]
         },
         {
-          "time_ms": 1020,
-          "override_count": 1,
-          "overrides": [
-            {
-              "field": 13,
-              "targetValue": 18,
-              "strength": 76
-            }
-          ]
-        },
-        {
           "time_ms": 1200,
-          "override_count": 1,
+          "override_count": 8,
           "overrides": [
             {
               "field": 20,
               "targetValue": -24,
+              "strength": 100
+            },
+            {
+              "field": 1,
+              "targetValue": 20,
+              "strength": 75
+            },
+            {
+              "field": 2,
+              "targetValue": 17,
+              "strength": 75
+            },
+            {
+              "field": 3,
+              "targetValue": -63,
+              "strength": 77
+            },
+            {
+              "field": 10,
+              "targetValue": 14,
+              "strength": 75
+            },
+            {
+              "field": 13,
+              "targetValue": 18,
+              "strength": 76
+            },
+            {
+              "field": 24,
+              "targetValue": -19,
+              "strength": 100
+            },
+            {
+              "field": 26,
+              "targetValue": 400,
               "strength": 100
             }
           ]
         },
         {
           "time_ms": 1500,
-          "override_count": 13,
+          "override_count": 8,
           "overrides": [
             {
               "field": 1,
@@ -4558,38 +4603,13 @@
               "strength": 100
             },
             {
-              "field": 21,
-              "targetValue": 255,
-              "strength": 100
-            },
-            {
-              "field": 22,
-              "targetValue": 228,
-              "strength": 100
-            },
-            {
-              "field": 23,
-              "targetValue": 38,
-              "strength": 100
-            },
-            {
               "field": 24,
               "targetValue": 10,
               "strength": 100
             },
             {
-              "field": 25,
-              "targetValue": 30,
-              "strength": 100
-            },
-            {
               "field": 26,
               "targetValue": 500,
-              "strength": 100
-            },
-            {
-              "field": 27,
-              "targetValue": 0,
               "strength": 100
             }
           ]

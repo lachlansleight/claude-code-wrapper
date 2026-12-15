@@ -74,8 +74,12 @@ What has and hasn't run:
 
 Left undone, in rough order of usefulness:
 
-- **Migrating stored presets when a field is added.** The bridge reads one
-  schema version and has nothing that brings an older document up to date.
+- **Migrating stored presets when a field is added.** The bridge has
+  nothing that brings an older document up to date. It reads schema 7 and 8
+  only because they have the same shape and differ in what a verb's
+  keyframes mean, which it handles when compiling
+  ([`FACE_PRESETS.md`](FACE_PRESETS.md#a-verbs-keyframes)); a stored
+  schema 7 preset stays one until the Face Editor saves it.
   The first new drawing parameter has to add that
   ([`firmware/ADDING_A_FACE_PARAMETER.md`](firmware/ADDING_A_FACE_PARAMETER.md),
   step 4).
@@ -189,6 +193,15 @@ on Windows 10 only.
 - **A robot removed in the dashboard isn't told why.** Its connection is
   closed and its key refused, but it only pairs again after a restart, when
   it checks its key.
+- **A verb whose first keyframe is not at 0 ms plays wrongly before it.**
+  `sampleVerbTimeline` (`robot/*/src/face/VerbTimeline.cpp`) treats the time
+  before the first keyframe as part of the first segment: `t_mod - t0`
+  underflows there, so the fields get values from far outside the segment
+  until the first keyframe is reached. The site's port
+  (`face-engine/verbTimeline.ts`) extrapolates backwards instead, so the
+  preview is wrong in a different way. It should be the tail of the wrap
+  from the last keyframe. The Face Editor lets the first keyframe be dragged
+  off 0; every built-in verb has one there. Found 2026-12-15, not fixed.
 - **Claude Code's `Agent` tool** (subagents) and `TaskCreate`/`TaskUpdate`
   aren't in `activity-classify.ts`, so they arrive as `tool.unknown`.
 - **The OpenCode plugin** forwards no assistant text, thinking, compaction or

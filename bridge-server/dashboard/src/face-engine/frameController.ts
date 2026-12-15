@@ -24,6 +24,7 @@ import {
 import { cloneFaceConfigState } from "./mutableFaceConfig";
 import { verbTimelineExpressionNames } from "./verbCatalog";
 import type { MutableVerbTimeline } from "./mutableVerbTimelines";
+import { filledTimeline } from "./filledTimeline";
 import {
     PARAM_FIELDS,
     faceParamsFromIndexed,
@@ -405,8 +406,12 @@ export function createFrameController(opts: CreateFrameControllerOptions): Frame
         return { expr: sBlendVerbPreview, timeMs: Math.max(0, t - sBlendVerbEnteredMs) };
     }
 
-    const resolveLiveVerbTable: VerbTimelineTableResolver = (verb: Expression) =>
-        faceConfig.verbTimelines.find(t => t.verb === verb);
+    // A verb's timeline as a robot is sent it: each field written into the
+    // keyframes between its own keys (filledTimeline.ts).
+    const resolveLiveVerbTable: VerbTimelineTableResolver = (verb: Expression) => {
+        const tab = faceConfig.verbTimelines.find(t => t.verb === verb);
+        return tab && filledTimeline(tab);
+    };
     /** True when this engine's preset has a timeline for the expression. */
     const usesVerbTimeline = (verb: Expression): boolean => resolveLiveVerbTable(verb) !== undefined;
     // verbTimeline.ts keeps one cross-fade for the page, and looks verbs up

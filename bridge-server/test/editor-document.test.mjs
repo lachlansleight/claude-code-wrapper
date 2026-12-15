@@ -13,6 +13,7 @@ import { after, before, describe, test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { build } from 'esbuild'
 import { compilePreset } from '../dist/presets/blob.js'
+import { firmwareKeyframes } from '../dist/presets/document.js'
 import { validatePreset } from '../dist/presets/validate.js'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -80,6 +81,40 @@ describe("the Face Editor's documents", () => {
   test('opening the built-in and saving it changes nothing', () => {
     const document = saved(editor.faceConfigFromSnapshot(builtin()))
     assert.deepEqual(document, builtin())
+  })
+
+  test('a preset saved before schema 8 opens playing as it did, and is saved at schema 8', () => {
+    // A verb with a field keyed at 0 and 600 and another at 0 and 1200: at
+    // schema 7 the second stayed put until 600.
+    const old = builtin()
+    old.schemaVersion = 7
+    const timeline = old.verbTimelines.find((t) => t.keyframes.length === 1 && t.keyframes[0].overrides.length >= 2)
+    const [a, b] = timeline.keyframes[0].overrides
+    const other = (o) => ({ ...o, strength: o.strength === 100 ? 50 : 100 })
+    timeline.keyframes.push(
+      { time_ms: 600, override_count: 1, overrides: [other(a)] },
+      { time_ms: 1200, override_count: 1, overrides: [other(b)] },
+    )
+    timeline.keyframe_count = 3
+    timeline.loop_duration_ms = Math.max(timeline.loop_duration_ms, 1800)
+    assert.equal(validatePreset(old), null)
+
+    const document = saved(editor.faceConfigFromSnapshot(old))
+    assert.equal(document.schemaVersion, 8)
+    accepted(document, 'a schema 7 preset, opened and saved')
+    const opened = document.verbTimelines.find((t) => t.verb === timeline.verb)
+    assert.deepEqual(opened.keyframes[1].overrides, [other(a), { ...b }], 'the hold is now a key')
+    // What the firmware is given has every field where it was at each keyframe.
+    const held = (keyframes) => {
+      const fields = new Map()
+      return keyframes.map((k) => {
+        for (const o of k.overrides) fields.set(o.field, o.strength > 0 ? `${o.targetValue}/${o.strength}` : 'off')
+        return [k.time_ms, [...fields].sort((x, y) => x[0] - y[0])]
+      })
+    }
+    assert.deepEqual(held(firmwareKeyframes(document, opened)), held(firmwareKeyframes(old, timeline)))
+    // Opening it again changes nothing more.
+    assert.deepEqual(saved(editor.faceConfigFromSnapshot(document)), document)
   })
 
   test('renaming an emotion keeps the preset whole', () => {

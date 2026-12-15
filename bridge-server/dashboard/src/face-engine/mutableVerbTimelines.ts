@@ -7,6 +7,12 @@ export type MutableKeyframeOverride = {
     strength: number;
 };
 
+/**
+ * A time in the verb's loop, and the fields that have a key there. A field
+ * with no key here is passing through, on its way from its key before to its
+ * key after (`src/presets/channels.ts`); a key of strength 0 is where the
+ * verb lets go of the field.
+ */
 export type MutableVerbKeyframe = {
     time_ms: number;
     override_count: number;

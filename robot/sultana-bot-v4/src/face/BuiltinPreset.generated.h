@@ -285,13 +285,11 @@ static constexpr VerbTimeline kVerbTimelines[] = {
              KO(Face::FieldIndex::EyeRx, 28, 75),
              KO(Face::FieldIndex::EyeOpenAmt, 26, 75),
              KO(Face::FieldIndex::EyeArcAmt, 0, 75),
-             KO(Face::FieldIndex::PupilDx, 9, 100),
              KO(Face::FieldIndex::PupilDy, -8, 100),
              KO(Face::FieldIndex::PupilR, 15, 75),
              KO(Face::FieldIndex::MouthRx, 12, 75),
              KO(Face::FieldIndex::MouthOpenAmt, 1, 75),
              KO(Face::FieldIndex::MouthArcAmt, 15, 75),
-             KO(Face::FieldIndex::FaceRot, -12, 100),
              KO(Face::FieldIndex::RingR, 36, 100),
              KO(Face::FieldIndex::RingG, 56, 100),
              KO(Face::FieldIndex::RingB, 120, 100),
@@ -302,6 +300,8 @@ static constexpr VerbTimeline kVerbTimelines[] = {
              KO(Face::FieldIndex::LedSpotBrightness, 0, 100),
              KO(Face::FieldIndex::LedSpotSize, 200, 100),
              KO(Face::FieldIndex::LedSpotPos, 0, 100),
+             KO(Face::FieldIndex::PupilDx, 9, 100),
+             KO(Face::FieldIndex::FaceRot, -12, 100),
              },
          },
          {
@@ -687,42 +687,53 @@ static constexpr VerbTimeline kVerbTimelines[] = {
          },
          {
              660u,
-             1u,
+             2u,
              {
              KO(Face::FieldIndex::FaceY, -24, 100),
+             KO(Face::FieldIndex::EyeOpenAmt, 13, 75),
              },
          },
          {
              720u,
-             1u,
+             2u,
              {
              KO(Face::FieldIndex::EyeOpenAmt, 17, 75),
-             },
-         },
-         {
-             900u,
-             1u,
-             {
-             KO(Face::FieldIndex::FaceY, -14, 100),
-             },
-         },
-         {
-             1020u,
-             1u,
-             {
-             KO(Face::FieldIndex::MouthOpenAmt, 18, 76),
-             },
-         },
-         {
-             1200u,
-             1u,
-             {
              KO(Face::FieldIndex::FaceY, -24, 100),
              },
          },
          {
+             900u,
+             2u,
+             {
+             KO(Face::FieldIndex::FaceY, -14, 100),
+             KO(Face::FieldIndex::MouthOpenAmt, 14, 76),
+             },
+         },
+         {
+             1020u,
+             2u,
+             {
+             KO(Face::FieldIndex::MouthOpenAmt, 18, 76),
+             KO(Face::FieldIndex::FaceY, -14, 100),
+             },
+         },
+         {
+             1200u,
+             8u,
+             {
+             KO(Face::FieldIndex::FaceY, -24, 100),
+             KO(Face::FieldIndex::EyeRx, 20, 75),
+             KO(Face::FieldIndex::EyeOpenAmt, 17, 75),
+             KO(Face::FieldIndex::EyeArcAmt, -63, 77),
+             KO(Face::FieldIndex::PupilR, 14, 75),
+             KO(Face::FieldIndex::MouthOpenAmt, 18, 76),
+             KO(Face::FieldIndex::ArmMinDeg, -19, 100),
+             KO(Face::FieldIndex::ArmPeriodMs, 400, 100),
+             },
+         },
+         {
              1500u,
-             13u,
+             8u,
              {
              KO(Face::FieldIndex::EyeRx, 20, 76),
              KO(Face::FieldIndex::EyeOpenAmt, 0, 75),
@@ -730,13 +741,8 @@ static constexpr VerbTimeline kVerbTimelines[] = {
              KO(Face::FieldIndex::PupilR, 14, 76),
              KO(Face::FieldIndex::MouthOpenAmt, 0, 75),
              KO(Face::FieldIndex::FaceY, 0, 100),
-             KO(Face::FieldIndex::RingR, 255, 100),
-             KO(Face::FieldIndex::RingG, 228, 100),
-             KO(Face::FieldIndex::RingB, 38, 100),
              KO(Face::FieldIndex::ArmMinDeg, 10, 100),
-             KO(Face::FieldIndex::ArmMaxDeg, 30, 100),
              KO(Face::FieldIndex::ArmPeriodMs, 500, 100),
-             KO(Face::FieldIndex::ArmIntervalMs, 0, 100),
              },
          },
      }},

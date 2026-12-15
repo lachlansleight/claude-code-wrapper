@@ -11,15 +11,17 @@ import {
     LED_EMOTION_STRENGTH,
     LED_FIELD_DEFAULTS,
 } from "../face-engine/ledRing";
+import { explicitHolds } from "../../../src/presets/channels";
 
 /**
  * Schema version this editor writes. 3 = arm fields in FaceParams; 4 = LED
  * fields; 5 = the spotlight brightness adds instead of multiplying; 6 = verbs
  * carry notes for the speaker; 7 = the config says which verb each firmware
  * trigger plays, its background and foreground colours, which emotions
- * breathe, and which emotion is the resting one.
+ * breathe, and which emotion is the resting one; 8 = in a verb, each field
+ * moves between its own keys.
  */
-export const FACE_CONFIG_SCHEMA_VERSION = 7;
+export const FACE_CONFIG_SCHEMA_VERSION = 8;
 
 /** Legacy v2 arm table row (removed from schema v3). */
 interface LegacyArmPreset {
@@ -200,8 +202,26 @@ function migrateToV7(config: FaceConfigState): FaceConfigState {
     };
 }
 
+/**
+ * v7 → v8: a field now moves in a straight line between its own keys. Until
+ * now one that a keyframe left out stayed put until the keyframe before its
+ * next key (as the firmware plays keyframes), so each verb gets the keys
+ * that say so, and plays as it did. Only for a config from before v8: on a
+ * v8 config those keys would undo what its gaps mean.
+ */
+function migrateToV8(config: FaceConfigState): FaceConfigState {
+    if ((config.schemaVersion ?? 2) >= 8) return config;
+    const verbTimelines = config.verbTimelines.map(tab => {
+        const keyframes = explicitHolds(tab);
+        return { ...tab, keyframe_count: keyframes.length, keyframes };
+    });
+    return { ...config, verbTimelines, schemaVersion: 8 };
+}
+
 /** Bring a config of any older schema up to `FACE_CONFIG_SCHEMA_VERSION`. */
 export function migrateFaceConfig(config: FaceConfigState): FaceConfigState {
     const wasV4 = config.schemaVersion === 4;
-    return migrateToV7(migrateToV6(migrateToV5(migrateToV4(migrateToV3(config)), wasV4)));
+    return migrateToV8(
+        migrateToV7(migrateToV6(migrateToV5(migrateToV4(migrateToV3(config)), wasV4)))
+    );
 }

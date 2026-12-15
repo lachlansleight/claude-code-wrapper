@@ -248,7 +248,11 @@ export function applyStrengthSliderToVerbTimeline(
     sortKeyframes(tab);
 }
 
-/** Fields that have an explicit override row on the given keyframe (for green UI). */
+/**
+ * Fields that have a key on the given keyframe (for green UI). One of
+ * strength 0 counts: it is where the verb lets go of the field, and the
+ * field's line runs through it like any other key.
+ */
 export function fieldsInKeyframeOverrides(
     tab: MutableVerbTimeline,
     keyframeIndex: number | null
@@ -260,7 +264,7 @@ export function fieldsInKeyframeOverrides(
     const n = Math.min(kf.override_count, kf.overrides.length);
     for (let i = 0; i < n; i++) {
         const o = kf.overrides[i];
-        if (o && o.strength > 0) out.push(o.field);
+        if (o) out.push(o.field);
     }
     return out;
 }

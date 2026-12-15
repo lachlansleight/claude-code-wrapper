@@ -195,6 +195,14 @@ Each keyframe:
 | 3 bytes | 0 |
 | | For each override: `u8` field, `u8` strength (0 to 100), `i16` value, within that field's range |
 
+A field that a keyframe does not override stays as the keyframes before left
+it, and an override of strength 0 lets go of the field
+([`VERB_SYSTEM.md`](VERB_SYSTEM.md)). A preset's document means something
+else by a gap (the field is on its way between its own keys), so the
+compiler writes the value the field has reached into each keyframe between
+them (`bridge-server/src/presets/channels.ts`): a blob may hold overrides
+the document does not.
+
 ### `SNDS`: verb sounds
 
 | Type | What |

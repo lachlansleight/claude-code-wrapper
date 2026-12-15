@@ -354,6 +354,16 @@ only → decay strength toward 0 as `u → 1`; `to` only → ramp strength up
 from 0). Fields absent from both cumulative endpoints stay off
 (`hasField == false`).
 
+**This is not what a preset's document means by a keyframe.** In the Face
+Editor a field moves in a straight line between its own keys, however many
+keyframes of other fields lie between them
+([`FACE_PRESETS.md`](../FACE_PRESETS.md#a-verbs-keyframes)). The sampler
+above would hold the field at each keyframe that leaves it out, so the
+bridge's compiler writes the field's value into those keyframes
+(`filledKeyframes` in `bridge-server/src/presets/channels.ts`), in the blob
+and in the built-in's header alike. The timelines the firmware holds are
+therefore already filled in, and the sampler needs to know nothing of it.
+
 ## Verb colours
 
 Verbs have no colour setting of their own. The mood ring is the effective

@@ -57,7 +57,7 @@ bridge-server/                # the bridge service (Node); local or hosted
     activity-classify.ts      # tool name → ActivityKind table
     activity-summary.ts       # ActivityRef.summary builder
     adapters/{claude,codex,cursor,opencode,index,types}.ts
-    presets/                  # face presets: the document, validate.ts, blob.ts (compiles one for a device), builtin.ts, header.ts (the firmware's built-in header)
+    presets/                  # face presets: the document, validate.ts, blob.ts (compiles one for a device), channels.ts (a verb's keyframes, filled in for the firmware), builtin.ts, header.ts (the firmware's built-in header)
     transcript.ts             # mid-turn assistant text from Claude transcripts (local mode)
     env-json.ts               # how the hosted bridge's Firebase settings are encoded in its environment
     turn-logs.ts, logger.ts, types.ts, mojibake.ts, dotenv.ts
@@ -284,6 +284,18 @@ all adapter memory) and infers the resolution
   is not built yet.
 - When driving a robot from the site (a bus's "Drive this bus by hand", the
   Face Editor's buttons), use a test bridge, not the live one on 8787.
+- A verb's keyframes mean one thing in a preset's document and another to
+  the firmware. In a document (schema 8) each field moves in a straight line
+  between its own keys; the firmware's sampler holds a field that a keyframe
+  leaves out. `bridge-server/src/presets/channels.ts` bridges the two:
+  `filledKeyframes` writes each field into the keyframes between its keys,
+  for the blob, the built-in's header and the site's engine
+  (`face-engine/filledTimeline.ts`) alike, so the firmware's sampler and its
+  port stay as they are. Schema 7 meant what the firmware does; the bridge
+  still compiles it unfilled, and the editor converts it on opening
+  (`explicitHolds`). `test/channels.test.mjs` covers both.
+  [`docs/FACE_PRESETS.md`](docs/FACE_PRESETS.md#a-verbs-keyframes) has the
+  rules.
 - A preset reaches a device as a **blob**
   ([`docs/firmware/PRESET_BLOB.md`](docs/firmware/PRESET_BLOB.md)). The
   layout exists three times and they change together: the firmware's loader
