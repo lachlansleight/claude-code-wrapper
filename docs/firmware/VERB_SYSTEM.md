@@ -341,6 +341,13 @@ first builds a **cumulative state** after each keyframe in order, then
 keyframe indices (including the wrap segment from the last keyframe
 back toward keyframe 0).
 
+The wrap segment runs from the last keyframe, round the end of the loop,
+to the first. If the first keyframe is not at 0 ms, the time before it is
+the end of that segment, which began at the last keyframe of the loop
+before. Nothing requires a keyframe to be inside the loop; one past its
+end is never reached, and the sample stays between what the two keyframes
+say.
+
 **Cumulative merge:** for keyframes `0 .. i` applied in order, each
 override replaces that field's value; **`strength == 0` clears** the
 field so the verb stops overriding it from that point onward (relinquish

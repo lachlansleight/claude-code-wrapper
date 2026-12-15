@@ -10,6 +10,8 @@
 // Then the LED ring across a verb change (src/face/LedSpotlight.cpp): each
 // verb's ring keeps playing while the fade blends their lights.
 //
+// Then a verb whose first keyframe is not at 0 ms (src/face/VerbTimeline.cpp).
+//
 // Then the blob loader (src/face/PresetBlob.cpp): that a preset written as a
 // blob loads back as itself, and that every damaged blob is refused. This
 // test is built with the sanitizers on, so a loader that read or wrote out
@@ -480,6 +482,78 @@ void testLedDissolve() {
 
   FaceConfig::setActive(nullptr);
   Face::ledRingBlendReset();
+}
+
+// A verb whose first keyframe is not at 0 ms. The time before it is the end
+// of the stretch that runs from the last keyframe round the end of the loop,
+// not part of the first segment. Every built-in verb has a keyframe at 0, so
+// the fixtures never play this.
+void testBeforeFirstKeyframe() {
+  using Face::FieldIndex;
+  const Preset& builtin = FaceConfig::builtin();
+  if (builtin.verbCount < 1) {
+    printf("FAILED  the built-in has no verb to test a late first keyframe with\n");
+    ++gFailures;
+    return;
+  }
+  const Face::Expression verb = builtin.verbExpressions[0];
+  const uint8_t field = (uint8_t)FieldIndex::LedSpotPos;
+
+  static FaceConfig::VerbTimeline timeline;
+  auto make = [&](uint32_t loop, uint32_t firstMs, uint32_t lastMs) {
+    memset(&timeline, 0, sizeof(timeline));
+    timeline.verb = verb;
+    timeline.loop_duration_ms = loop;
+    timeline.keyframe_count = 2;
+    timeline.keyframes[0].time_ms = firstMs;
+    timeline.keyframes[0].override_count = 1;
+    timeline.keyframes[0].overrides[0] = {field, 0, 100};
+    timeline.keyframes[1].time_ms = lastMs;
+    timeline.keyframes[1].override_count = 1;
+    timeline.keyframes[1].overrides[0] = {field, 400, 100};
+  };
+  Preset variant = builtin;
+  variant.verbTimelines = &timeline;
+  variant.verbTimelineCount = 1;
+  FaceConfig::setActive(&variant);
+
+  auto at = [&](uint32_t ms) -> int {
+    bool has[(size_t)FieldIndex::Count];
+    Face::ParamI16 vals[(size_t)FieldIndex::Count];
+    Face::sampleVerbTimeline(verb, ms, has, vals);
+    return has[field] ? vals[field].value : -1;
+  };
+
+  // 0 at 200 ms, 400 at 600 ms, in a loop of 1000: the way back from 400 to
+  // 0 takes the 600 ms from 600 round to 200.
+  make(1000, 200, 600);
+  check(at(200) == 0 && at(400) == 200 && at(600) == 400, "between its keyframes a verb is as before");
+  check(at(800) == 267 && at(999) == 134, "after the last keyframe it heads for the first");
+  check(at(0) == 133 && at(100) == 67 && at(199) == 1,
+        "before the first keyframe it is still on its way there from the last");
+  check(at(1000) == at(0) && at(1100) == at(100), "and the same on every loop");
+  bool smooth = true;
+  for (uint32_t ms = 0; ms < 2000; ++ms) {
+    const int a = at(ms);
+    const int b = at(ms + 1);
+    if (a < 0 || a > 400 || abs(b - a) > 2) smooth = false;
+  }
+  check(smooth, "a verb with a late first keyframe never jumps or leaves its keyframes' range");
+
+  // Nothing promises that a keyframe is inside the loop. Such a verb cannot
+  // play as drawn, but it must stay within what its keyframes say.
+  bool sane = true;
+  const uint32_t outside[][3] = {{1000, 200, 1100}, {1000, 200, 1500}, {1000, 1200, 1500}, {1000, 200, 200}};
+  for (const auto& t : outside) {
+    make(t[0], t[1], t[2]);
+    for (uint32_t ms = 0; ms < 2000; ++ms) {
+      const int v = at(ms);
+      if (v < 0 || v > 400) sane = false;
+    }
+  }
+  check(sane, "a keyframe past the end of the loop gives no value from outside the keyframes");
+
+  FaceConfig::setActive(nullptr);
 }
 
 // The fixtures never show a face that holds still, or one asleep with no
@@ -1569,6 +1643,7 @@ int main() {
   testVariant();
   testBreathing();
   testLedDissolve();
+  testBeforeFirstKeyframe();
   testBlobRoundTrip();
   testBlobVariant();
   testBlobDamage();

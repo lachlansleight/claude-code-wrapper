@@ -193,15 +193,6 @@ on Windows 10 only.
 - **A robot removed in the dashboard isn't told why.** Its connection is
   closed and its key refused, but it only pairs again after a restart, when
   it checks its key.
-- **A verb whose first keyframe is not at 0 ms plays wrongly before it.**
-  `sampleVerbTimeline` (`robot/*/src/face/VerbTimeline.cpp`) treats the time
-  before the first keyframe as part of the first segment: `t_mod - t0`
-  underflows there, so the fields get values from far outside the segment
-  until the first keyframe is reached. The site's port
-  (`face-engine/verbTimeline.ts`) extrapolates backwards instead, so the
-  preview is wrong in a different way. It should be the tail of the wrap
-  from the last keyframe. The Face Editor lets the first keyframe be dragged
-  off 0; every built-in verb has one there. Found 2026-12-15, not fixed.
 - **Claude Code's `Agent` tool** (subagents) and `TaskCreate`/`TaskUpdate`
   aren't in `activity-classify.ts`, so they arrive as `tool.unknown`.
 - **The OpenCode plugin** forwards no assistant text, thinking, compaction or

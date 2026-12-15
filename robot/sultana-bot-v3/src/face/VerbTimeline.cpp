@@ -176,11 +176,18 @@ void sampleVerbTimeline(Expression verb, uint32_t time_in_verb_ms, bool* hasFiel
   float u = 0.0f;
 
   const FaceConfig::VerbKeyframe* kfs = tab->keyframes;
-  if (t_mod >= kfs[K - 1u].time_ms) {
+  const uint32_t first = kfs[0].time_ms;
+  const uint32_t last = kfs[K - 1u].time_ms;
+  if (t_mod < first || t_mod >= last) {
+    // Round the end of the loop, from the last keyframe to the first. The
+    // time before the first keyframe is the end of that stretch: it began at
+    // the last keyframe of the loop before. The sums are signed because
+    // nothing promises that a keyframe is inside the loop.
     i0 = (uint8_t)(K - 1u);
     i1 = 0;
-    const uint32_t span = L - kfs[K - 1u].time_ms + kfs[0].time_ms;
-    u = span > 0u ? (float)(t_mod - kfs[K - 1u].time_ms) / (float)span : 0.0f;
+    const int64_t from = t_mod < first ? (int64_t)last - (int64_t)L : (int64_t)last;
+    const int64_t span = (int64_t)L - (int64_t)last + (int64_t)first;
+    u = span > 0 ? clamp01f((float)((int64_t)t_mod - from) / (float)span) : 0.0f;
   } else {
     uint8_t seg = 0;
     for (; seg + 1u < K; ++seg) {

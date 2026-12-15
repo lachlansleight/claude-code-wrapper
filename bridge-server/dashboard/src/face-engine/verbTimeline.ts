@@ -159,11 +159,17 @@ export function sampleVerbTimelineFromTable(
     let i1 = 0;
     let u = 0;
 
-    if (tMod >= kfs[K - 1]!.time_ms) {
+    const first = kfs[0]!.time_ms;
+    const last = kfs[K - 1]!.time_ms;
+    if (tMod < first || tMod >= last) {
+        // Round the end of the loop, from the last keyframe to the first. The
+        // time before the first keyframe is the end of that stretch: it began
+        // at the last keyframe of the loop before.
         i0 = K - 1;
         i1 = 0;
-        const span = L - kfs[K - 1]!.time_ms + kfs[0]!.time_ms;
-        u = span > 0 ? (tMod - kfs[K - 1]!.time_ms) / span : 0;
+        const from = tMod < first ? last - L : last;
+        const span = L - last + first;
+        u = span > 0 ? clamp01f((tMod - from) / span) : 0;
     } else {
         let seg = 0;
         for (; seg + 1 < K; seg++) {

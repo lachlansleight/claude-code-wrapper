@@ -126,6 +126,35 @@ describe("a verb's keyframes", () => {
     assert.equal(plays(t, A, 1200).value, 72)
   })
 
+  test('before the first keyframe a field is still on its way there from its last key', () => {
+    // Nothing has a key at 0. The firmware's own numbers for this are in v4's preset test.
+    const late = timeline(1000, at(200, key(A, 0)), at(600, key(A, 400)))
+    assert.deepEqual(
+      [0, 100, 199, 200, 400, 600, 800, 999].map((ms) => played(late.loop_duration_ms, late.keyframes, A, ms).value),
+      [133, 67, 1, 0, 200, 400, 267, 134],
+    )
+    // Two fields with keys of their own, the first of them at 300.
+    const t = timeline(1800, at(300, key(A, 0), key(B, 500)), at(900, key(A, 100)), at(1500, key(B, 750)))
+    assert.equal(plays(t, B, 0).value, 625)
+    assert.equal(plays(t, B, 1650).value, 688)
+    assert.equal(plays(t, A, 0).value, 25)
+    assert.equal(plays(t, A, 1500).value, 50)
+    for (let ms = 0; ms < 3600; ms++) {
+      const step = Math.abs(plays(t, B, ms + 1).value - plays(t, B, ms).value)
+      assert.ok(step <= 1, `a jump of ${step} at ${ms} ms`)
+    }
+  })
+
+  test('a keyframe past the end of the loop gives no value from outside the keyframes', () => {
+    for (const [loop, first, last] of [[1000, 200, 1100], [1000, 200, 1500], [1000, 1200, 1500], [1000, 200, 200]]) {
+      const keyframes = [at(first, key(A, 0)), at(last, key(A, 400))]
+      for (let ms = 0; ms < 2000; ms++) {
+        const got = played(loop, keyframes, A, ms)
+        assert.ok(got && got.value >= 0 && got.value <= 400, `${got?.value} at ${ms} ms of ${first}..${last}`)
+      }
+    }
+  })
+
   test('a field with one key keeps it for the whole loop, wherever the key is', () => {
     const t = timeline(1800, at(0, key(A, 0)), at(600, key(A, 100), key(B, 40)), at(1200, key(A, 0)))
     for (const ms of [0, 300, 600, 1000, 1500, 1799]) assert.deepEqual(plays(t, B, ms), { value: 40, strength: 100 })
