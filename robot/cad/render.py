@@ -29,6 +29,8 @@ COLOURS = {
     "speaker_foam": "#3d405b",
     "pd_clamp": "#8e6cc0",
     "pinion_7t": "#c9a227",
+    "button_plate": "#86a8c8",
+    "tact_switch": "#343a40",
 }
 SHELLS = ("bezel", "back_shell")
 OUTSIDE = ("bezel", "back_shell", "arm_left", "arm_right", "display_board")

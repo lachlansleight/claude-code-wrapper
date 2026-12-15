@@ -24,7 +24,8 @@ gear_left/right  involute gears, each with a stub that reaches out to just
 arm_left/right plug into the stubs from outside, through slots in the back shell.
 back_shell     slides on from behind and is held by three snap catches. Carries
                the back port (a panel-mount USB-C socket, screwed on from the
-               inside), the LED ring and the speaker (held by speaker_clamp).
+               inside), a tactile switch above it (held by button_plate), the
+               LED ring and the speaker (held by speaker_clamp).
 
 Frames
 ------
@@ -35,7 +36,7 @@ World frame: the body rotated about X so the face tilts up by face_tilt_deg.
 The bottom flat, the LED ring and a bottom speaker are built in world coordinates.
 
 Bought parts (display board, X27.168, port board, VID6606 board, LED ring,
-speaker, pinion) are simple placeholders taken from their drawings, so the fit
+speaker, pinion, tactile switch) are simple placeholders taken from their drawings, so the fit
 checks mean something. They go into the STEP assembly but not the STLs.
 """
 
@@ -92,8 +93,8 @@ class Params:
     glass_clear: float = 0.25       # radial clearance around the glass
     face_lip: float = 1.2           # shell in front of the glass
     face_window_d: float = 46.6     # visible opening (active area is 45.68)
-    face_window_up: float = 1.75    # window centre above the glass's centre: the active area sits about
-                                    # this much low in the glass (seen on the first print, glass snug)
+    face_window_up: float = -1.75   # window centre above the glass's centre (negative = below): the active
+                                    # area sits about this much low in the glass (seen on the prints, glass snug)
     face_rim_extra: float = 0.0     # widen the flat face ring beyond the minimum
     display_rot_deg: float = 180.0  # board rotation; 0 = USB-C at the bottom as in Waveshare's drawing
     lcd_stack: float = 3.5          # glass + LCD in front of the PCB
@@ -120,7 +121,9 @@ class Params:
     # part behind the lip bends. Keep that length long and the hook tapered: bending strain
     # grows with thickness and falls with length squared (the first print's 8 mm hooks bent
     # to ~7% and took a set).
-    snap_angles: tuple = (90.0, 200.0, 340.0)  # around the seam, clear of the arm slots and twist-lock
+    snap_angles: tuple = (90.0, 225.0, 315.0)  # around the seam, clear of the arm slots and twist-lock. The lower
+                                    # two sit between the arms' lowest reach and the floor (below ~228/312 they
+                                    # meet it), so more arm travel down leaves them no room
     snap_w: float = 8.0             # hook width: hold and stiffness grow with it, strain doesn't
     snap_t: float = 1.6             # hook thickness at the root
     snap_tip_t: float = 1.0         # ... tapering to this at the tip
@@ -141,13 +144,17 @@ class Params:
     gear_gap_front: float = 0.4     # P1 back face to gear front face
     gear_gap_back: float = 1.0      # gear back face to P2 (X27 shaft collar needs >= 0.8)
     post_d: float = 5.0             # P1-to-P2 posts (M2 screws through P2)
-    posts: tuple = (0.0, 14.0, -24.0, -17.0, 20.0, -10.0)  # x,z pairs, relative to (0, pivot_z); keep the
-                                    # left one out from under the X27, whose housing covers its screw
+    posts: tuple = (0.0, 14.0, -2.5, -16.0, 7.0, -15.0)  # x,z pairs, relative to (0, pivot_z); out of the
+                                    # gear stubs' sweep, and the left one clear of the X27's sleeve, which covers
+                                    # its screw
     # The display module (board + front carrier) twist-locks into the bezel: lugs on
     # three legs of the front carrier go in through slots in the bezel's back edge,
     # then turn along a groove whose ramp pulls the glass down onto the face lip.
     # (Screw bosses can't work here: the glass has to pass them on its way in.)
-    lock_angles: tuple = (50.0, 170.0, 325.0)  # where the legs end up
+    lock_angles: tuple = (350.0, 50.0, 200.0)  # where the legs end up. Each sweeps the lock_twist_deg before it
+                                    # going in, which has to miss the snap hooks; and each has to stay clear of
+                                    # P1's cut-outs for the USB plug (55-125) and the board's speaker plug (2-25),
+                                    # and off the bottom (the floor and LED ring, about 235-305)
     lock_twist_deg: float = 15.0    # turn to lock: clockwise, looking from behind
     lock_draw: float = 0.3          # how far the ramp pulls the module forward over the turn
     leg_w: float = 4.0
@@ -167,6 +174,9 @@ class Params:
     gear_t: float = 4.0
     gear_backlash: float = 0.25     # each tooth this much thinner at the pitch circle (0.15 meshed a little tight)
     gear_tip_trim: float = 0.1      # teeth this much shorter than a full addendum, for root clearance
+    gear_root_extra: float = 0.3    # gaps between the teeth this much deeper than standard: printed roots fill in,
+                                    # and the tips scraped them (felt as a notch at every tooth)
+    gear_spacing_extra: float = 0.2 # the gears' centres this much further apart than their pitch circles meet
     pivot_z: float = 4.0            # pivot height in the face plane (body frame)
     # The left gear doesn't grip the X27's smooth 1 mm shaft itself: a brass pinion presses
     # into a round hole in the gear's back face, its teeth biting into the plastic, and the
@@ -196,10 +206,10 @@ class Params:
 
     # --- Arms (separate parts) ------------------------------------------------
     arm_rest_deg: float = 25.0      # arm angle above horizontal at offset 0
-    arm_travel_deg: tuple = (-30.0, 35.0)  # offsets the slots and checks cover
-    arm_len: float = 21.0           # from the stub end to the tip
-    arm_root_w: float = 5.0         # width where it leaves the stub (seen from the front)
-    arm_tip_w: float = 2.6          # width at the tip
+    arm_travel_deg: tuple = (-65.0, 35.0)  # offsets the slots and checks cover (-65 = 40 deg below horizontal)
+    arm_len: float = 26.0           # from the stub end to the tip
+    arm_root_w: float = 8.0         # width where it leaves the stub (seen from the front)
+    arm_tip_w: float = 4.6          # width at the tip
     arm_t: float = 3.2              # depth front-to-back
     arm_curve_deg: float = 0.0      # bend the arm upward along its length (0 = straight)
     slot_clear: float = 0.6
@@ -270,6 +280,25 @@ class Params:
     usbc_cut: tuple = (9.4, 4.4)
     plug_recess: tuple = (13.0, 7.5)  # outside pocket for the cable's overmould
 
+    # --- Back button: a 6 x 6 mm through-hole tactile switch -----------------------------
+    # Above the USB-C socket on the back flat. The switch sits plunger-out in a shallow pocket
+    # on the back wall's inside, the plunger through a hole. A plate screwed to a boss either
+    # side presses it against the wall, running between its two rows of legs (top and bottom).
+    button: bool = True
+    button_up: float = 8.5          # its centre above the socket's centre
+    button_body: tuple = (6.0, 6.0, 3.5)  # switch body: width, height, plunger face to base
+    button_legs: tuple = (6.5, 4.5, 3.5)  # leg rows apart (top and bottom), legs apart in a row, length past the base
+    button_hole_d: float = 4.0      # the plunger's hole (most are 3.5 round)
+    button_plunger: float = 2.5     # plunger above the body, for the placeholder only (a 6 mm switch). Any
+                                    # plunger standing more than the wall's thickness above its body comes through
+    button_pocket_clear: float = 0.2
+    button_pocket_h: float = 2.0    # the pocket's walls, from the wall's inside
+    button_boss_u: float = 6.2      # the plate's two bosses, either side of the switch's centre
+    button_boss_d: float = 5.0
+    button_plate: tuple = (4.6, 1.6)  # the plate's width over the switch (it fits between the leg rows), thickness
+    button_squeeze: float = 0.2     # the bosses stop this much short of the switch's base, so the plate clamps it
+    button_screw_len: float = 5.0   # M2 self-tapping, through the plate into a boss
+
     # --- VID6606 on an SOP-28 adapter -------------------------------------------
     drv_size: tuple = (18.0, 20.5, 5.0)  # x, z, thickness
     drv_pos: tuple = (19.5, -1.0)   # (x, z) on the back of P2
@@ -309,7 +338,7 @@ class Params:
     clamp_arc: tuple = (320.0, 140.0)  # the plate runs counter-clockwise (seen from above) from the first angle to the second; 90 = back
     clamp_post_r: float = 18.6      # posts, from the ring's centre: just clear of the LED ring
     clamp_post_d: float = 4.5
-    clamp_post_angles: tuple = (335.0, 40.0, 115.0)
+    clamp_post_angles: tuple = (355.0, 40.0, 115.0)  # the first clear of the snap hook at 315
     foot_angles: tuple = (30.0, 150.0, 270.0)
     foot_r: float = 15.0
 
@@ -410,13 +439,13 @@ def sector(cx, cz, r_in, r_out, a0, a1, n=72):
     return Polygon(*(outer + inner), align=None)
 
 
-def involute_gear(module, teeth, backlash, pa_deg=20.0, steps=10, tip_trim=0.0):
+def involute_gear(module, teeth, backlash, pa_deg=20.0, steps=10, tip_trim=0.0, root_extra=0.0):
     """2D involute spur gear centred on the origin, a tooth on +X."""
     pa = math.radians(pa_deg)
     rp = module * teeth / 2
     rb = rp * math.cos(pa)
     ra = rp + module - tip_trim
-    rf = rp - 1.25 * module
+    rf = rp - 1.25 * module - root_extra
     inv = lambda a: math.tan(a) - a  # noqa: E731
     half = math.pi / (2 * teeth) - backlash / (2 * rp)
 
@@ -533,8 +562,10 @@ class Sultana:
             self.notes.append(f"X27 shaft engages its gear by only {self.shaft_engage:.1f} mm")
 
         self.pitch_r = p.gear_module * p.gear_teeth / 2
-        self.tip_r = self.pitch_r + p.gear_module
-        self.pivots = {"L": (-self.pitch_r, p.pivot_z), "R": (self.pitch_r, p.pivot_z)}
+        self.tip_r = self.pitch_r + p.gear_module - p.gear_tip_trim
+        self.root_r = self.pitch_r - 1.25 * p.gear_module - p.gear_root_extra
+        half_gap = self.pitch_r + p.gear_spacing_extra / 2
+        self.pivots = {"L": (-half_gap, p.pivot_z), "R": (half_gap, p.pivot_z)}
 
         # The back shell slides on from behind, so everything behind the lip has to
         # pass through its narrowest point.
@@ -551,6 +582,23 @@ class Sultana:
         self.back_n = Vector(0, math.cos(e), math.sin(e))
         self.back_dist = math.sqrt(self.R**2 - (p.back_flat_d / 2) ** 2)
         self.floor_z = -math.sqrt(self.R**2 - (p.bottom_flat_d / 2) ** 2)
+
+    def gear_mesh(self):
+        """The mesh as modelled: centre distance, room between each tip and the other gear's
+        root, play between the teeth's sides (at the pitch circle, both teeth together), and
+        contact ratio (how many tooth pairs share the load on average; under ~1.2 it gets notchy)."""
+        p = self.p
+        a = 2 * self.pivots["R"][0]
+        pa = math.radians(20.0)
+        rb = self.pitch_r * math.cos(pa)
+        aw = math.acos(min(1.0, 2 * rb / a))  # working pressure angle at this spacing
+        contact = (2 * math.sqrt(max(self.tip_r**2 - rb**2, 0.0)) - a * math.sin(aw)) / (math.pi * p.gear_module * math.cos(pa))
+        return {
+            "centre_distance": round(a, 2),
+            "tip_to_root": round(a - self.tip_r - self.root_r, 2),
+            "backlash": round(2 * p.gear_backlash + 2 * p.gear_spacing_extra * math.tan(pa), 2),
+            "contact_ratio": round(contact, 2),
+        }
 
     def y(self, depth: float) -> float:
         return depth - self.face_y
@@ -684,7 +732,9 @@ class Sultana:
                         y_front, self.y(self.d_split + p.lip_h + 0.2))
             out = slot if out is None else out + slot
             n = 10
-            a0, a1 = start - half, ang + half
+            # the groove starts just inside the slot's far edge: started at the slot's near edge,
+            # its faces coincided with the slot's and OCC dropped both (the leg at 200 deg)
+            a0, a1 = start + half - 0.05, ang + half
             for k in range(n):
                 s0 = a0 + (a1 - a0) * k / n
                 s1 = a0 + (a1 - a0) * (k + 1) / n
@@ -888,6 +938,9 @@ class Sultana:
         back = back - self.to_world(cut) - self.to_world(recess)
         if p.port == "socket":
             back = back - self.to_world(self.sock_pilots())
+        if p.button:
+            back = back + (self.to_world(self.btn_pad()) & self.outer_w)
+            back = back - self.to_world(self.btn_cuts())
 
         # floor: LED windows, feet, a low wall that locates the LED ring, and the speaker
         # clamp's posts with their screw holes from underneath
@@ -1198,7 +1251,8 @@ class Sultana:
         p = self.p
         px, pz = self.pivots[side]
         y0 = self.y(self.d_gear)
-        g = involute_gear(p.gear_module, p.gear_teeth, p.gear_backlash, tip_trim=p.gear_tip_trim)
+        g = involute_gear(p.gear_module, p.gear_teeth, p.gear_backlash, tip_trim=p.gear_tip_trim,
+                          root_extra=p.gear_root_extra)
         if side == "R" and p.gear_teeth % 2 == 0:
             g = Rot(0, 0, 180 / p.gear_teeth) * g
         g = Pos(px, pz) * g
@@ -1341,6 +1395,90 @@ class Sultana:
         p = self.p
         start = p.sock_board[2] + p.screw_head[1] + 0.2
         return [self.sock_hole(u, start, start + length, d) for u in self.sock_hole_u()]
+
+    # -- the back button, in its own frame -----------------------------------------------
+    def btn_axes(self):
+        """(origin, u, v, inward): origin is the middle of the switch's plunger face, on the back
+        wall's inside. u runs to the right, v up, inward into the shell."""
+        p = self.p
+        n = self.back_n
+        up = Vector(0, -n.Z, n.Y)
+        right = Vector(1, 0, 0)
+        origin = n * (self.back_dist - p.wall) + right * p.port_offset_x + up * (p.port_offset_z + p.button_up)
+        return origin, right, up, Vector(-n.X, -n.Y, -n.Z)
+
+    def btn_box(self, u0, u1, v0, v1, i0, i1):
+        origin, u, _, inward = self.btn_axes()
+        pl = Plane(origin=origin, x_dir=u, z_dir=inward)  # local y = inward x u = up
+        return pl * Pos((u0 + u1) / 2, (v0 + v1) / 2, (i0 + i1) / 2) * Box(u1 - u0, v1 - v0, i1 - i0)
+
+    def btn_cyl(self, u, v, i0, i1, d):
+        origin, ax_u, ax_v, inward = self.btn_axes()
+        c = origin + ax_u * u + ax_v * v + inward * i0
+        return cyl_along((c.X, c.Y, c.Z), (inward.X, inward.Y, inward.Z), i1 - i0, d)
+
+    def btn_boss_top(self):
+        return self.p.button_body[2] - self.p.button_squeeze
+
+    def btn_pad(self):
+        """The pocket's walls and the two bosses, from inside the wall (the shell trims them to it)."""
+        p = self.p
+        w, h, _ = p.button_body
+        c, t = p.button_pocket_clear, 1.0
+        root = -(p.wall + 0.5)
+        frame = (self.btn_box(-w / 2 - c - t, w / 2 + c + t, -h / 2 - c - t, h / 2 + c + t, root, p.button_pocket_h)
+                 - self.btn_box(-w / 2 - c, w / 2 + c, -h / 2 - c, h / 2 + c, root - 1, p.button_pocket_h + 1))
+        for s in (-1, 1):
+            frame = frame + self.btn_cyl(s * p.button_boss_u, 0, root, self.btn_boss_top(), p.button_boss_d)
+        return frame
+
+    def btn_cuts(self):
+        """The plunger's hole, the pocket (so nothing else fills it), and the bosses' pilot holes."""
+        p = self.p
+        w, h, d = p.button_body
+        c = p.button_pocket_clear
+        cut = self.btn_cyl(0, 0, -(p.wall + 2), 0.1, p.button_hole_d)
+        cut = cut + self.btn_box(-w / 2 - c, w / 2 + c, -h / 2 - c, h / 2 + c, 0, d + 0.5)
+        depth = p.button_screw_len - p.button_plate[1] + 0.4
+        for s in (-1, 1):
+            cut = cut + self.btn_cyl(s * p.button_boss_u, 0, self.btn_boss_top() - depth, self.btn_boss_top() + 0.1,
+                                     p.screw_pilot_d)
+        return cut
+
+    def tact_switch(self):
+        """Placeholder: body, plunger, and four legs in two rows, top and bottom."""
+        p = self.p
+        w, h, d = p.button_body
+        rows, pitch, leg = p.button_legs
+        sw = self.btn_box(-w / 2, w / 2, -h / 2, h / 2, 0, d)
+        sw = sw + self.btn_cyl(0, 0, -p.button_plunger, 0.01, 3.5)
+        for su in (-1, 1):
+            for sv in (-1, 1):
+                u, v = su * pitch / 2, sv * rows / 2
+                sw = sw + self.btn_box(u - 0.35, u + 0.35, v - 0.25, v + 0.25, d - 0.5, d + leg)
+                v0, v1 = sorted((sv * (h / 2 - 0.01), v + sv * 0.25))  # from the body's side out to the leg
+                sw = sw + self.btn_box(u - 0.35, u + 0.35, v0, v1, d - 0.5, d)
+        return sw
+
+    def button_plate(self):
+        """A strip across the switch's base between its leg rows, widening at each end round a screw."""
+        p = self.p
+        bw, bt = p.button_plate
+        i0 = p.button_body[2]
+        bu = p.button_boss_u
+        plate = self.btn_box(-bu, bu, -bw / 2, bw / 2, i0, i0 + bt)
+        for s in (-1, 1):
+            plate = plate + self.btn_cyl(s * bu, 0, i0, i0 + bt, p.button_boss_d + 0.5)
+            plate = plate - self.btn_cyl(s * bu, 0, i0 - 1, i0 + bt + 1, p.screw_clear_d)
+        return plate
+
+    def btn_screw_names(self):
+        return [f"screw_m2x{self.p.button_screw_len:g}_button_{i}" for i in (1, 2)]
+
+    def btn_driver_paths(self, length=45.0, d=4.0):
+        p = self.p
+        start = p.button_body[2] + p.button_plate[1] + p.screw_head[1] + 0.2
+        return [self.btn_cyl(s * p.button_boss_u, 0, start, start + length, d) for s in (-1, 1)]
 
     # -- the PD board, in its own frame -------------------------------------------------
     def pd_axes(self):
@@ -1502,6 +1640,14 @@ class Sultana:
                 head = cyl_along((c.X, c.Y, c.Z), (inward.X, inward.Y, inward.Z), p.screw_head[1], p.screw_head[0])
                 shank = cyl_along((c.X, c.Y, c.Z), (out_dir.X, out_dir.Y, out_dir.Z), p.sock_screw_len, 1.9)
                 out[name] = (head + shank, {"port_board", "back_shell"})
+        if p.button:
+            origin, ax_u, ax_v, inward = self.btn_axes()
+            out_dir = Vector(-inward.X, -inward.Y, -inward.Z)
+            for name, s in zip(self.btn_screw_names(), (-1, 1)):
+                c = origin + ax_u * (s * p.button_boss_u) + inward * (p.button_body[2] + p.button_plate[1])
+                head = cyl_along((c.X, c.Y, c.Z), (inward.X, inward.Y, inward.Z), p.screw_head[1], p.screw_head[0])
+                shank = cyl_along((c.X, c.Y, c.Z), (out_dir.X, out_dir.Y, out_dir.Z), p.button_screw_len, 1.9)
+                out[name] = (head + shank, {"button_plate", "back_shell"})
         ys = self.y(self.d_split)
         rm = self.magnet_r()
         for i, ang in enumerate(self.magnet_list(), 1):
@@ -1641,6 +1787,8 @@ class Sultana:
             parts["pd_clamp"] = tw(self.pd_clamp())
         if p.speaker_mode == "bottom":
             parts["speaker_clamp"] = self.speaker_clamp()
+        if p.button:
+            parts["button_plate"] = tw(self.button_plate())
         bought = {
             "display_board": tw(self.display_board()),
             "usb_plug_keepout": tw(self.usb_plug()),
@@ -1653,6 +1801,8 @@ class Sultana:
         spk = self.speaker()
         if spk is not None:
             bought["speaker"] = spk
+        if p.button:
+            bought["tact_switch"] = tw(self.tact_switch())
         self.hosts = {"pinion_7t": {"x27", "gear_left"}}  # pressed onto the shaft, and into the gear
         for name, (shape, hosts) in self.fasteners().items():
             bought[name] = tw(shape)
@@ -1818,9 +1968,10 @@ def fit_report(m: Sultana, parts, bought):
 
 
 # What goes into the back shell on the bench, in order, before it slides on.
-BACK_BENCH = ("led_ring", "speaker", "speaker_foam", "speaker_clamp", "port_board", "pd_clamp")
+BACK_BENCH = ("led_ring", "speaker", "speaker_foam", "speaker_clamp", "port_board", "pd_clamp", "tact_switch",
+              "button_plate")
 BACK_BENCH_SCREWS = ("screw_m2x6_speaker", "screw_m2x6_pd", "screw_m2x4_port", "screw_m2x5_port",
-                     "screw_m2x6_port", "magnet_back")
+                     "screw_m2x6_port", "magnet_back", "screw_m2x4_button", "screw_m2x5_button", "screw_m2x6_button")
 
 
 def world_dir(m: Sultana, v):
@@ -1860,6 +2011,8 @@ def loading_report(m: Sultana, allp):
         moves += [("port_board", out_n, 8.0), ("pd_clamp", out_n, 20.0)]
     elif p.port == "socket":
         moves += [("port_board", out_n, 25.0)]
+    if p.button:
+        moves += [("tact_switch", out_n, 12.0), ("button_plate", out_n, 15.0)]
     for name, d, dist in moves:
         if name not in allp:
             continue
@@ -1882,15 +2035,19 @@ def loading_report(m: Sultana, allp):
             free = free_travel(spk, d, others, limit=2.0, step=0.1)
             if free is None or free > 0.6:
                 out.append(f"speaker moves {'>2' if free is None else f'{free:.1f}'} mm {label} with its clamp on")
+    fitted = {k: allp[k] for k in allp
+              if k in ("back_shell", *BACK_BENCH) or k.startswith("screw_m2x6_speaker")}
+    drives = []
     if p.port == "socket":
-        fitted = {k: allp[k] for k in allp
-                  if k in ("back_shell", *BACK_BENCH) or k.startswith("screw_m2x6_speaker")}
-        for name, path in zip(m.sock_screw_names(), m.sock_driver_paths()):
-            shaft = m.to_world(path)
-            sb = shaft.bounding_box()
-            blocked = [k for k, s in fitted.items() if boxes_meet(sb, s.bounding_box()) and overlap(shaft, s) > 0.05]
-            if blocked:
-                out.append(f"no straight screwdriver path to {name}: {', '.join(blocked)} in the way")
+        drives += list(zip(m.sock_screw_names(), m.sock_driver_paths()))
+    if p.button:
+        drives += list(zip(m.btn_screw_names(), m.btn_driver_paths()))
+    for name, path in drives:
+        shaft = m.to_world(path)
+        sb = shaft.bounding_box()
+        blocked = [k for k, s in fitted.items() if boxes_meet(sb, s.bounding_box()) and overlap(shaft, s) > 0.05]
+        if blocked:
+            out.append(f"no straight screwdriver path to {name}: {', '.join(blocked)} in the way")
     if p.port == "pd" and "pd_clamp" in allp:
         board = allp["port_board"]
         others = [s for s in have if s is not board]
@@ -1934,6 +2091,16 @@ def display_path(m: Sultana, allp):
     return hits or "clear"
 
 
+def arm_tip_above_table(m: Sultana):
+    """The arms' lowest point at the bottom of their travel, above the table the feet stand on."""
+    p = m.p
+    lo = p.arm_travel_deg[0]
+    table = m.floor_z - p.foot_h
+    low = min(m.to_world(rotate_about(m.arm(side), m, side, lo if side == "R" else -lo)).bounding_box().min.Z
+              for side in ("L", "R"))
+    return round(low - table, 1)
+
+
 def summary(m: Sultana, parts):
     p = m.p
     bb = parts["bezel"].bounding_box().add(parts["back_shell"].bounding_box())
@@ -1951,8 +2118,9 @@ def summary(m: Sultana, parts):
         "stub_len_from_pivot": round(m.stub_len, 1),
         "snap_strain_pct": round(100 * m.snap_strain(), 2),
         "arm_reach_from_pivot": round(m.stub_len + p.arm_len, 1),
+        "arm_tip_above_table_at_lowest": arm_tip_above_table(m),
         "x27_shaft_in_gear_mm": round(m.shaft_engage, 2),
-        "pivot_spacing": round(2 * m.pitch_r, 2),
+        "gear_mesh": m.gear_mesh(),
         **({"port": {
             "type": p.port,
             "mouth_behind_outside": round(p.wall + m.sock_pad_h(), 2),

@@ -42,6 +42,8 @@ LABELS = {
     "led_ring": "WS2812B ring, 8 LEDs",
     "speaker": "Speaker (Adafruit 1890)",
     "bearing_mr105zz": "MR105ZZ bearing, 5×10×4",
+    "tact_switch": "6×6 mm tactile switch, through-hole (GPIO13)",
+    "button_plate": "Button plate",
 }
 
 COLOURS = {
@@ -66,6 +68,8 @@ COLOURS = {
     "led_ring": "#e63946",
     "speaker": "#495057",
     "bearing_mr105zz": "#c0c6cc",
+    "tact_switch": "#343a40",
+    "button_plate": "#86a8c8",
 }
 
 
@@ -84,6 +88,8 @@ def label_for(name: str) -> str:
         return f"M2×6 self-tapping screw, PD clamp ({name[-1]})"
     if name.startswith("screw_m2x") and "_port_" in name:
         return f"M2×{name.split('x')[1].split('_')[0]} self-tapping screw, USB-C socket ({name[-1]})"
+    if name.startswith("screw_m2x") and "_button_" in name:
+        return f"M2×{name.split('x')[1].split('_')[0]} self-tapping screw, button plate ({name[-1]})"
     if name.startswith("screw_m2x6_speaker"):
         return f"M2×6 countersunk self-tapping screw, speaker clamp ({name[-1]})"
     if name.startswith("magnet_bezel"):
@@ -145,6 +151,7 @@ def steps_for(m, names):
 
     port = m.p.port
     port_screws = [n for n in names if n.startswith("screw_m2x") and "_port_" in n]
+    button_screws = [n for n in names if n.startswith("screw_m2x") and "_button_" in n]
 
     twist_axis = list(world((0, -1, 0)))  # turning about it is counter-clockwise from the front
     twist = m.p.lock_twist_deg
@@ -159,7 +166,8 @@ def steps_for(m, names):
     motor_bench = _mul(back, 75)
     shell_bench = _mul(back, 135)
     shell_parts = ["back_shell", *pick("magnet_back"), "led_ring", "speaker", "speaker_clamp", "speaker_foam",
-                   *pick("screw_m2x6_speaker"), "port_board", "pd_clamp", *pick("screw_m2x6_pd"), *port_screws]
+                   *pick("screw_m2x6_speaker"), "port_board", "pd_clamp", *pick("screw_m2x6_pd"), *port_screws,
+                   "tact_switch", "button_plate", *button_screws]
     motor_parts = ["carrier_back", "x27", "pinion_7t", "motor_strap", *pick("screw_m2x6_strap"),
                    "vid6606_board", "gear_left"]
     module = ["display_board", "usb_plug_keepout", "carrier_front", *pick("washer_m2"), *pick("screw_m2x4_standoff")]
@@ -244,10 +252,17 @@ def steps_for(m, names):
                     "about 1.2 mm and holds the speaker down. " + (
                         f"Solder the wires to the USB-C socket first. Lay it mouth down on the pad inside the back "
                         f"wall, over the opening, and screw it down through its two holes with M2×{m.p.sock_screw_len:g} "
-                        "self-tappers, straight in from the shell's open side. Then wire across: the socket's 5 V "
+                        "self-tappers, straight in from the shell's open side. " + (
+                            "Solder a wire to each of two diagonally opposite legs of the tactile switch (a "
+                            "diagonal pair always switches, whichever legs are joined inside). Push it plunger "
+                            "first into the pocket above the socket with its legs at the top and bottom, and "
+                            f"screw the plate across its back with two M2×{m.p.button_screw_len:g} self-tappers: "
+                            "the plate runs between the two rows of legs. " if m.p.button else "") +
+                        "Then wire across: the socket's 5 V "
                         "and GND to the capacitor, the VID6606, the LED ring (through the diode) and the USB-C "
-                        "plug; its D+ and D- to the plug; LED data to GPIO12; the speaker to J10. Press the wires "
-                        "into the clips on the shell's inner wall so they stay against it."
+                        "plug; its D+ and D- to the plug; LED data to GPIO12; the speaker to J10" +
+                        ("; the switch between test pad TP2 (GPIO13) and GND" if m.p.button else "") +
+                        ". Press the wires into the clips on the shell's inner wall so they stay against it."
                         if port == "socket" else
                         "Put the PD board's "
                         "USB-C receptacle into the opening in the back, slide the fork down the board until it stops "
@@ -264,7 +279,10 @@ def steps_for(m, names):
                       mv(["speaker_clamp", "speaker_foam"], at(shell_bench, _mul(up, 15)), shell_bench),
                       mv(pick("screw_m2x6_speaker"), at(shell_bench, _mul(up, 18)), shell_bench),
                       *([mv(["port_board"], at(shell_bench, _mul(inward, 45)), shell_bench),
-                         mv(port_screws, at(shell_bench, _mul(inward, 50)), shell_bench)]
+                         mv(port_screws, at(shell_bench, _mul(inward, 50)), shell_bench),
+                         mv(["tact_switch"], at(shell_bench, _mul(inward, 25)), shell_bench),
+                         mv(["button_plate"], at(shell_bench, _mul(inward, 35)), shell_bench),
+                         mv(button_screws, at(shell_bench, _mul(inward, 42)), shell_bench)]
                         if port == "socket" else
                         [mv(["port_board"], at(shell_bench, _mul(front, 40), _mul(inward, 8)), at(shell_bench, _mul(inward, 8))),
                          mv(["port_board"], at(shell_bench, _mul(inward, 8)), shell_bench),

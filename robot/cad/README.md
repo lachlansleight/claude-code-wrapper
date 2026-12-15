@@ -74,9 +74,9 @@ The ones you'll most likely want:
 | `sphere_d` | Body diameter. Everything else follows. |
 | `wall` | Shell wall thickness. |
 | `face_tilt_deg` | How far the face looks up when the robot sits on a table. |
-| `face_window_d`, `face_window_up`, `face_lip`, `face_rim_extra` | Visible opening and how far its centre sits above the glass's (the display's active area sits low in its glass), how much shell covers the glass edge, extra flat ring around the face. |
+| `face_window_d`, `face_window_up`, `face_lip`, `face_rim_extra` | Visible opening and how far its centre sits above the glass's (negative: below, since the display's active area sits low in its glass), how much shell covers the glass edge, extra flat ring around the face. |
 | `arm_rest_deg` | Arm angle above horizontal at offset 0. |
-| `arm_travel_deg` | Range of offsets the slots and checks cover. The firmware should clamp to the same range. |
+| `arm_travel_deg` | Range of offsets the slots and checks cover: -65 to 35, so 40° below horizontal to 60° above. The firmware should clamp to the same range. Lower than that, the tips meet the table (`summary.arm_tip_above_table_at_lowest`), and the lower snap catches have no room left. |
 | `arm_len`, `arm_root_w`, `arm_tip_w`, `arm_t` | Visible arm length, taper (width at the root and tip, as seen from the front), and front-to-back depth. |
 | `arm_curve_deg` | Bend the arm upward along its length. |
 | `bottom_flat_d`, `back_flat_d` | The flat it sits on, and the flat that carries the USB-C port. |
@@ -87,12 +87,14 @@ The ones you'll most likely want:
 | `sock_board`, `sock_hole_pitch`, `sock_body` | The panel-mount socket: its board (length, height, thickness), the spacing of its two screw holes, and the receptacle behind the board. |
 | `sock_screw_len`, `sock_floor`, `sock_skin` | The socket's screws, the plastic left between their tips and the outside, and the wall left between the plug pocket and the board. |
 | `plug_recess` | The pocket on the outside for the cable's overmould: width, height. |
-| `gear_module`, `gear_teeth`, `pivot_z` | Gear size and pivot height; pivot spacing is module × teeth. |
-| `snap_angles`, `snap_w`, `snap_t`, `snap_tip_t`, `snap_len`, `snap_engage`, `snap_hold_deg` | Where the catches sit; their width, thickness at root and tip, and length; how far they hook, and how hard they hold. |
-| `lock_angles`, `lock_twist_deg`, `lock_draw`, `lug_bearing` | The display module's twist-lock: where the legs sit, how far it turns, how much the ramp pulls it in, and how much the lugs grip. |
-| `posts` | The three posts between the carriers. Keep their screws out from under the X27, which goes on first. |
+| `gear_module`, `gear_teeth`, `pivot_z` | Gear size and pivot height. |
+| `gear_backlash`, `gear_tip_trim`, `gear_root_extra`, `gear_spacing_extra` | How loose the mesh is: teeth thinner, tips shorter, the gaps between teeth deeper, and the gears further apart than standard. `summary.gear_mesh` gives the result (see What's approximate). |
+| `snap_angles`, `snap_w`, `snap_t`, `snap_tip_t`, `snap_len`, `snap_engage`, `snap_hold_deg` | Where the catches sit; their width, thickness at root and tip, and length; how far they hook, and how hard they hold. The lower two sit between the arms' lowest reach and the floor, with only a few degrees to spare each way. |
+| `lock_angles`, `lock_twist_deg`, `lock_draw`, `lug_bearing` | The display module's twist-lock: where the legs sit, how far it turns, how much the ramp pulls it in, and how much the lugs grip. Each leg sweeps the twist before its angle going in, which has to miss the snap hooks; the legs also have to stay out of the front carrier's cut-outs for the USB plug (55–125°) and the board's speaker plug (2–25°), and off the bottom, where the floor and LED ring leave no room (about 235–305°). |
+| `posts` | The three posts between the carriers. Keep them out of the gear stubs' sweep, and their screws clear of the X27 and its sleeve, which go on first. |
 | `strap_posts` | Where each X27 ear strap screws down, in the motor's own frame. |
-| `clamp_arc`, `clamp_post_angles` | The arc of speaker rim the speaker clamp covers, and its three posts. Only the back-right half has room for it. |
+| `clamp_arc`, `clamp_post_angles` | The arc of speaker rim the speaker clamp covers, and its three posts. Only the back-right half has room for it, and the first post has to stay clear of the snap hook at 315°. |
+| `button`, `button_up`, `button_hole_d` | The back button: on or off, how far its centre sits above the USB-C socket's, and the plunger's hole. |
 | `pd_post_u`, `pd_post_gap` | With `port="pd"`: the PD clamp's two posts, either side of the receptacle. |
 | `tongue_rib` | The crush ribs on each arm's tongue: raise it for a tighter press fit and reprint the arms. |
 | `wire_clips` | The wire clips inside the back shell: where each sits (azimuth, elevation, as the robot sits) and which way the wires run through it. |
@@ -113,13 +115,15 @@ Every run prints a JSON report (also saved as `out/report.json`):
   the snap hooks, bent in as they ride over the shell's blocks, hit anything.
 - **display_module_in**: the display module (board, USB plug, front carrier and its screws), turned to the twist-lock's start angle, pushed into the bezel from behind and then turned home, checked against the bezel at each step.
 - **back_shell_loading**: the back shell's bench work in order. The LED ring,
-  speaker and speaker clamp drop in from above; the USB-C socket comes straight in
-  onto its pad. Each is checked against what's already there. The speaker is
+  speaker and speaker clamp drop in from above; the USB-C socket, the button's
+  switch and its plate come straight in onto the back wall. Each is checked
+  against what's already there. The speaker is
   pushed every way with its clamp on, to check it can't move more than 0.6 mm.
   Then a screwdriver
-  shaft is stood on each of the socket's screws, to check it has a straight path out
-  of the shell's open side. (With `port="pd"` the PD board and its clamp are checked
-  instead, and the board is pushed every way to check the clamp holds it.)
+  shaft is stood on each of the socket's and the button plate's screws, to check it
+  has a straight path out of the shell's open side. (With `port="pd"` the PD board
+  and its clamp are checked instead of the socket, and the board is pushed every
+  way to check the clamp holds it.)
 - **torque**: mass, centre of mass and inertia of each gear + arm from the actual geometry, the torque the X27 needs (gravity at the worst angle plus inertia at `accel_limit_dps2`), and the margin against the X27 datasheet.
 
 A clean run reports `none` and then `clear` for the other four.
@@ -140,8 +144,8 @@ checked, so step through the viewer for those.
 
 Printed (STLs in `out/`): `bezel`, `back_shell`, `carrier_front`,
 `carrier_back`, `motor_strap` (two small straps in one file), `gear_left`,
-`gear_right`, `arm_left`, `arm_right`, `speaker_clamp` (and `pd_clamp` with
-`port="pd"`). The wire clips are part of `back_shell`. `pinion_fit_test` is a
+`gear_right`, `arm_left`, `arm_right`, `speaker_clamp`, `button_plate` (and
+`pd_clamp` with `port="pd"`). The wire clips are part of `back_shell`. `pinion_fit_test` is a
 test plate for sizing the left gear's pinion hole (see What's approximate).
 
 Bought:
@@ -167,11 +171,17 @@ Bought:
 - 2 mm adhesive-backed foam (EVA or neoprene) for the speaker clamp's gasket
 - MR105ZZ ball bearing (5 × 10 × 4 mm, metal shields rather than rubber seals,
   which drag) for the right gear; set `bearing=false` to use a plain printed pin
+- 6 × 6 mm through-hole tactile switch (4 legs, 3.5 mm body) for the back
+  button. Pick the plunger height by feel: the wall is 1.8 mm thick, so the
+  plunger has to stand more than that above the body to come through (a 6 mm
+  switch stands about 0.7 mm proud, a 7 mm one about 1.7 mm). Expect to steady
+  the robot with your other hand while you press it
 - M2 screws, all pan head unless noted:
   - 3 × M2×4 machine screws into the board's brass standoffs, each with an M2
     washer (DIN 125, 5 mm OD) under the head
   - 3 × M2×5 self-tapping, motor plate onto the carrier posts
   - 2 × M2×5 self-tapping, USB-C socket
+  - 2 × M2×5 self-tapping, button plate
   - 2 × M2×6 self-tapping, X27 ear straps
   - 3 × M2×6 countersunk self-tapping, speaker clamp
 
@@ -198,7 +208,7 @@ Mac from seeing the board over a C-to-C cable.
 | GPIO44 | UART header RXD | VID6606 f(scx) (step); quiet during boot |
 | GPIO43 | UART header TXD | VID6606 CW/CCW (direction); it chatters at boot, which is harmless here |
 | GPIO12 | test pad TP1 (labelled IO12, next to BOOT) | LED ring data |
-| GPIO13 | test pad TP2 (labelled IO13) | Kept for a button on the back of the body (planned; not in the model yet). The VID6606's RESET is tied to its supply instead. |
+| GPIO13 | test pad TP2 (labelled IO13) | The button on the back: the tactile switch between TP2 and GND (the firmware turns on the pin's pull-up). The VID6606's RESET is tied to its supply instead. |
 
 - The Waveshare I2C header's pin order is SCL, SDA, 3V3, GND, the reverse of
   STEMMA QT, so make up a cable rather than using a stock Qwiic cable. Check
@@ -249,7 +259,12 @@ The viewer animates these same steps.
    the ring round the magnet stops it sliding. Solder the wires to the USB-C socket first, then lay it mouth down on
    the pad inside the back wall, over the opening, and screw it down through
    its two holes (M2×5), straight in from the shell's open side. Nothing shows
-   on the outside but the pocket and the socket's mouth. Wire everything, and
+   on the outside but the pocket and the socket's mouth. Solder a wire to each
+   of two diagonally opposite legs of the tactile switch (a diagonal pair always
+   switches, whichever legs are joined inside), push it plunger first into the
+   pocket above the socket with its legs at the top and bottom, and screw
+   `button_plate` across its back (M2×5): the plate runs between the two rows
+   of legs. Wire everything, and
    press the wires into the four clips on the back shell's inner wall so they
    stay against it.
 9. Slide the back shell on from behind until the three catches click.
@@ -257,8 +272,9 @@ The viewer animates these same steps.
     arm. The ribs on the tongues make it a press fit; if an arm works loose over
     time, raise `tongue_rib` and reprint the arm.
 
-**What holds it closed:** three snap catches around the seam (top, lower left,
-lower right). Each is a hook on the bezel that rides over a block inside the
+**What holds it closed:** three snap catches around the seam (top, and lower
+left and lower right at 225° and 315°, below the arms' reach). Each is a hook
+on the bezel that rides over a block inside the
 back shell and drops into a pocket. The barb's holding face is angled
 (`snap_hold_deg`, 50° by default), so a firm straight pull opens it without
 tools; at 90° it would only open by prying.
@@ -271,7 +287,11 @@ them back on, and the `display_module_in` check flags them). To take the
 display out, turn the module back 15° and lift it out.
 
 The arms carry no load. With the shell held by the catches, they sit in their
-slots with 0.6 mm clearance on each side.
+slots with 0.6 mm clearance on each side. They're 26 mm long, 8 mm wide at the
+root and 4.6 mm at the tip, which brings the X27's torque margin down to about
+1.45× its datasheet minimum (2.1× typical; `torque` in the report). If it skips
+steps on the fastest expressions, slow those or thin the arms (`arm_t`). The
+estimate takes the arms as solid; with sparse infill they're lighter.
 
 The hooks flex by about `snap_engage - snap_clear` going on. Each is fused to
 the bezel's lip for its first 1.5 mm behind the seam, so only the length behind
@@ -303,10 +323,12 @@ update `Params` before printing anything that matters:
   gap the first print's clamp left over the frame, with the LED ring resting on
   its LEDs. The 2 mm foam covers about ±0.5 mm of error; measure the gap again
   with the new clamp and adjust `speaker_rim_h` if it's off.
-- `face_window_up` (1.75 mm): the picture looked 1–2 mm low in the first print's
-  window. With the smaller window there's only 0.5 mm of black border each side,
-  so if you can see the border at the top or bottom, measure the top and bottom
-  borders and move the window by half the difference.
+- `face_window_up` (-1.75 mm, below the glass's centre): the picture looked 1–2
+  mm low in the first print's window. The next revision moved the window up by
+  1.75 mm, the wrong way, which made it worse. With the smaller window there's
+  only 0.5 mm of black border each side, so if you can see the border at the top
+  or bottom, measure the top and bottom borders and move the window by half the
+  difference.
 - The USB-C socket's receptacle behind its board (`sock_body`, assumed 9.2 ×
   3.5 × 7.5 mm deep) and that its screw holes are centred on the receptacle.
 - The plug pocket (`plug_recess`, 13 × 7.5 mm). The socket's mouth sits 5.2 mm
@@ -320,16 +342,31 @@ update `Params` before printing anything that matters:
   into each hole in turn; the one that takes it with a firm press, square and
   without cracking, is your `pinion_hole_d`. Push it back out from behind with
   a pin. `pinion_hole_d=0` gives the old hex pocket, for epoxy.
-- The gear mesh (`gear_backlash`, `gear_tip_trim`): 0.15 mm backlash meshed a
-  little tight on the first print, so it's now 0.25 mm with the tooth tips cut
-  0.1 mm short. Each 0.1 mm more backlash per gear loosens the mesh about as
-  much as moving the gears 0.27 mm apart, and only the gears need reprinting.
+- The gear mesh. The first print meshed a little tight; a later one, with
+  thinner teeth (`gear_backlash` 0.25 mm) and tips cut 0.1 mm short
+  (`gear_tip_trim`), bound with a notch at every tooth once the plates were
+  screwed together. Most likely the tips were scraping the bottoms of the gaps
+  between the other gear's teeth: a printer can't get right into the narrow
+  bottom of each gap, and the left gear's position goes through the X27, its
+  sleeve and the motor plate's screw holes, each with a little play. So the gaps
+  are now 0.3 mm deeper (`gear_root_extra`) and the gears 0.2 mm further apart
+  (`gear_spacing_extra`). `summary.gear_mesh` gives the result: 18.2 mm between
+  centres, 0.85 mm between each tip and the other gear's root, 0.65 mm of play
+  between the teeth, and a contact ratio of 1.21. Don't move the gears much
+  further apart: at 0.4 mm the contact ratio drops to about 1.0, where one pair
+  of teeth lets go just as the next takes over, which feels notchy too. The
+  teeth only overlap by 1.6 mm, so the useful range is a few tenths. If the
+  mesh still binds at one point in each turn rather than at every tooth, the
+  left gear is wobbling on its pinion instead.
 - Press fits (`bearing_fit`, `bearing_pin_fit`, `tongue_fit`)
   depend on your printer; print a test gear first.
 - The twist-lock's grip (`lock_draw`, `lug_bearing`) and the snap catches'
   hold: print the bezel and front carrier and try them before the rest.
 
-Printed so far: the shells, carriers and gears from an earlier revision; the
-twist-lock works, the speaker clamp left a gap over the speaker, and the snap
-hooks bent. The new hooks, speaker clamp and foam, wire clips, arm tongue ribs,
-washers, ear straps, pinion pocket and the USB-C socket's pad are untested.
+Printed so far: several revisions. The first showed the twist-lock working, a
+gap over the speaker under its clamp, and snap hooks that bent. Later ones
+showed the face window moved the wrong way, the gears binding at every tooth,
+the brass pinion loose in its hole, and the arms unable to swing down past the
+lower snap catches. Untested: the lower window, the gear mesh, the moved catches,
+twist-lock legs, carrier posts and speaker clamp post, the bigger arms, and the
+back button.
