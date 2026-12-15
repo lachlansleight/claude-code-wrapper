@@ -27,6 +27,8 @@ void invalidateEffectiveParams() { sLastSmoothMs = 0; }
 
 const FaceParams& effectiveFaceParams() { return sEffective; }
 
+const FaceParams& smoothedEmotionParams() { return sSmoothedEmotion; }
+
 void tickEffectiveParams(const SceneContext& ctx, uint32_t now) {
   const uint32_t dt = (sLastSmoothMs == 0) ? 0 : (now - sLastSmoothMs);
   sLastSmoothMs = now;

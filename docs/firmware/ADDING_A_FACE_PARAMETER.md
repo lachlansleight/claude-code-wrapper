@@ -50,7 +50,7 @@ both.
 | `face/FacePrimitives.h` | The field in `enum class FieldIndex` (before `Count`), a `ParamI16` member in `struct FaceParams` in the same position, and its range in `kFieldRanges`, again in the same position. |
 | `face/SceneTypes.cpp` | A `case` in `fieldConstRef` and in `fieldMutRef`. Everything that walks a row by index (the verb timeline sampler, the emotion and verb combine, the smoothing) goes through these two. |
 | `behaviour/EmotionBlend.cpp` | A line in `blendThree`, which blends the three emotions around the current mood field by field. A field left out stays zero whenever no verb is playing. |
-| Whatever uses it | The renderer or driver that reads the new member of the effective row: `face/FaceRenderer.cpp` for the face, `face/LedSpotlight.cpp` for the LED ring, `hal/MotionBehaviors.cpp` for the arm. A robot without the hardware for it simply never reads it (v3 has no LED ring). |
+| Whatever uses it | The renderer or driver that reads the new member of the effective row: `face/FaceRenderer.cpp` for the face, `face/LedSpotlight.cpp` for the LED ring (which samples each verb itself, so a new `led_*` field also goes in its `kLedFields`), `hal/MotionBehaviors.cpp` for the arm. A robot without the hardware for it simply never reads it (v3 has no LED ring). |
 
 Nothing else in the firmware names fields: the tables are sized from
 `FieldIndex::Count`, and `FacePreset.h` describes a row only as a
@@ -86,7 +86,7 @@ home page and Face Editor draw with. Paths are under
 | `face-engine/faceConfigTypes.ts` | The field in `enum FieldIndex`, in the same position as the firmware's. |
 | `face-engine/faceParams.ts` | The field's name in `PARAM_FIELDS` (same order again), its label in `PARAM_FIELD_LABEL`, and a place in `PARAM_UI_SECTIONS`, which lays out the sliders. |
 | `editor/lib/simulatorLayout.ts` | Its slider range in `PARAM_SLIDER_RANGE`, and its scale in `PARAM_DISPLAY_SCALE` if it is fixed point. |
-| The engine port | Whatever draws or previews it: `face-engine/faceRenderer.ts`, `ledRing.ts`, `emotionArmSim.ts`. The blend and the timeline sampler work by index and need nothing. |
+| The engine port | Whatever draws or previews it: `face-engine/faceRenderer.ts`, `ledRing.ts` (and the row `ledRingBlend.ts` builds for each verb), `emotionArmSim.ts`. The blend and the timeline sampler work by index and need nothing. |
 | `preset-document/migrateSchema.ts` | A new schema version (`FACE_CONFIG_SCHEMA_VERSION`) and a migration step that gives an older document the field, for when the editor opens one. A short row is padded by `padRow`, which takes each missing cell from `defaultCell`: add the field's default there. If verbs should set it, add it to their first keyframe as `migrateToV4` did for the LED fields. |
 | `face-engine/faceConfigState.ts` | The schema version's meaning, in the comment on `schemaVersion`. |
 | `bridge-server/src/presets/header.ts` | Usually nothing. `faceRow` prints an emotion's row as four lines and puts every field past the 28th on the last one; `SIGNED_FIELDS` lists the fields printed with a sign. The field's name in `Face::FieldIndex` is taken from its name in `fields.ts`. |

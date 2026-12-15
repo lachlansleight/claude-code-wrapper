@@ -28,6 +28,10 @@ opened. Nothing here names an emotion or a verb.
   engine should be running at a time.
 - **`ledRing.ts`**: port of `face/LedSpotlight.cpp`: how the four `led_*`
   fields light the eight LEDs on v4's base, with their defaults and units.
+- **`ledRingBlend.ts`**: port of the same file's `ledRingBlendTick`: across
+  a verb change the ring keeps each verb playing and mixes their lights,
+  where the face blends fields. One per engine. `test/led-ring-blend.test.mjs`
+  runs it through the scenarios of the firmware's own test.
 - **`emotionArmSim.ts`**, **`emotionArmBob.ts`**: the arm's emotion sweep, as
   `hal/Motion.cpp` runs it, and the body bob that follows it.
 - **`faceParams.ts`**, **`faceConfigTypes.ts`**, **`engineBase.ts`**: the

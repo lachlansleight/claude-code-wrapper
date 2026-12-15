@@ -20,6 +20,10 @@ it has run on the v4 board yet.
 - Bring the v4 board up, part by part: its README lists the serial commands
   for checking each one. The hosted-bridge client is the same code that
   runs on v3.
+- See the LED ring change verbs. Across a verb change it now mixes each
+  verb's lights and no longer blends the spotlight's position, which made
+  it spin (`robot/sultana-bot-v4/README.md`, The LED ring). Checked on a
+  desktop and in the Face Editor's preview, not on the board.
 - Hear the speaker. No verb has notes yet, and the synth has only been
   checked as samples on a desktop. Once it has been heard on the board:
   decide whether the note range (C2 to C6) should move up, since the small

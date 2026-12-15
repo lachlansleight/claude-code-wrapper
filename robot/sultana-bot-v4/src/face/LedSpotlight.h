@@ -3,6 +3,7 @@
 #include <stdint.h>
 
 #include "FacePrimitives.h"
+#include "SceneTypes.h"
 
 /**
  * @file LedSpotlight.h
@@ -21,8 +22,11 @@
  * All of this is in the LED's own (linear) values, after the colour is
  * gamma-corrected. The fields are int16 in thousandths (`kLedFieldScale`),
  * keyframed in the face editor's verb timelines; every emotion row holds the
- * defaults. Mirrored by the Face Editor in
- * `bridge-server/dashboard/src/face-engine/ledRing.ts`.
+ * defaults.
+ *
+ * When the verb changes the ring dissolves instead of blending the fields:
+ * see `ledRingBlendTick`. Mirrored by the Face Editor in
+ * `bridge-server/dashboard/src/face-engine/ledRing.ts` and `ledRingBlend.ts`.
  */
 namespace Face {
 
@@ -45,5 +49,41 @@ struct LedLight {
  */
 void ledRingLights(const FaceParams& p, float frontTurns, bool clockwise, LedLight* out,
                    uint8_t count);
+
+/**
+ * The ring across a verb change.
+ *
+ * The rest of the face cross-fades its fields when the verb changes
+ * (`sampleEffectiveVerb`). That is wrong for the ring: a spotlight position
+ * that has turned to 1.7 would be carried back to 0 in half a second, a fast
+ * spin nobody asked for. So the ring does not read the effective row's
+ * `led_*` fields. It keeps every verb that is still fading as a layer, each
+ * playing its own timeline on its own clock, works out each layer's lights,
+ * and blends the lights: the old spotlight keeps turning as it dims while
+ * the new one brightens where it is.
+ *
+ * A layer's weight ramps over `kVerbTransitionDurMs`, like the face's
+ * cross-fade. A verb that arrives during a fade starts another: the layers
+ * already there keep the shares they had and fade out together. No verb (an
+ * emotion alone) is a layer too, lit as the emotion's row says.
+ */
+
+/// Forget every layer. Call when the face starts (`setup`, `sultana_core_init`).
+void ledRingBlendReset();
+
+/**
+ * Once per loop, after `tickEffectiveParams`, with the same expression, time
+ * and clock it was given.
+ *
+ * @param emotion the emotion's row under the verbs (`smoothedEmotionParams()`).
+ */
+void ledRingBlendTick(Expression expression, uint32_t nowMs, uint32_t timeInVerbMs,
+                      const FaceParams& emotion);
+
+/// Light for each LED as of the last `ledRingBlendTick`; arguments as `ledRingLights`.
+void ledRingBlendedLights(float frontTurns, bool clockwise, LedLight* out, uint8_t count);
+
+/// How many verbs the ring is showing at once (1 when no fade is running).
+uint8_t ledRingBlendLayerCount();
 
 }  // namespace Face

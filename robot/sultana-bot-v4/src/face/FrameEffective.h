@@ -15,6 +15,9 @@ void tickEffectiveParams(const SceneContext& ctx, uint32_t now);
 /** Last combined face + arm parameters (emotion smooth + verb overrides). */
 const FaceParams& effectiveFaceParams();
 
+/** The emotion's row under the verb, smoothed: what `effectiveFaceParams()` is with no verb. */
+const FaceParams& smoothedEmotionParams();
+
 void invalidateEffectiveParams();
 
 }  // namespace Face

@@ -113,13 +113,16 @@ void startLocalBridge() {
 }
 
 // The LED ring on the base shows the same colour as the ring on the face,
-// scaled and spotlit as the face data's led_* fields say.
-void updateLedRing() {
+// scaled and spotlit as the face data's led_* fields say. Across a verb
+// change it dissolves between the verbs (Face::ledRingBlendTick).
+void updateLedRing(const Face::SceneContext& ctx, uint32_t now) {
+  Face::ledRingBlendTick(ctx.effective_expression, now, ctx.verb_time_in_current_ms,
+                         Face::smoothedEmotionParams());
   uint8_t r, g, b;
   Face::moodRingColor(r, g, b);
   Face::LedLight lights[Board::kLedRingCount];
-  Face::ledRingLights(Face::effectiveFaceParams(), Board::kLedRingFrontTurns,
-                      Board::kLedRingClockwise, lights, Board::kLedRingCount);
+  Face::ledRingBlendedLights(Board::kLedRingFrontTurns, Board::kLedRingClockwise, lights,
+                             Board::kLedRingCount);
   for (uint8_t i = 0; i < Board::kLedRingCount; ++i) {
     LedRing::setPixel(i, r, g, b, lights[i].scale, lights[i].add);
   }
@@ -152,6 +155,7 @@ void setup() {
   Motion::begin();
   MotionBehaviors::begin();
   Face::begin();
+  Face::ledRingBlendReset();
   ProvisioningUI::begin();
 
   const bool hasProvisioned = Provisioning::load(gCfg);
@@ -222,7 +226,7 @@ void loop() {
   MotionBehaviors::tick(ctx);
   Motion::tick();
   Face::tick(ctx);
-  updateLedRing();
+  updateLedRing(ctx, now);
 
   #if DEBUG_SERIAL_VERBOSE
   if (now - sLastSceneContextLogMs >= kSceneContextLogMs) {

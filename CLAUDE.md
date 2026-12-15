@@ -354,6 +354,13 @@ all adapter memory) and infers the resolution
   app reads the Makefile's lists, so it needs nothing). v4's hardware
   drivers get a host version under `robot/sultana-bot-v4/host/hal/` instead
   (also added to SultanaCore).
+- The LED ring's fade between verbs exists twice:
+  `ledRingBlendTick` in `robot/sultana-bot-v4/src/face/LedSpotlight.cpp` and
+  `bridge-server/dashboard/src/face-engine/ledRingBlend.ts`. The ring does
+  not blend its `led_*` fields across a verb change: it keeps each verb
+  playing and mixes their lights. Change both, and both tests, which run the
+  same scenarios (`testLedDissolve` in v4's preset test,
+  `test/led-ring-blend.test.mjs`).
 - The robot's synth exists twice: `robot/sultana-bot-v4/src/audio/Synth.cpp`
   and the Face Editor's preview of it,
   `bridge-server/dashboard/public/verb-synth.worklet.js` (plain JavaScript,

@@ -170,6 +170,7 @@ void sultana_core_init(uint32_t now_ms, uint32_t rng_seed) {
   Motion::begin();
   MotionBehaviors::begin();
   Face::begin();
+  Face::ledRingBlendReset();
 
   EventRouter::begin();
   Bridge::onMessage(&EventRouter::onBridgeMessage);
@@ -226,11 +227,13 @@ bool sultana_core_tick(uint32_t now_ms) {
   Motion::tick();
   Face::tick(ctx);
   {
+    Face::ledRingBlendTick(ctx.effective_expression, millis(), ctx.verb_time_in_current_ms,
+                           Face::smoothedEmotionParams());
     uint8_t r, g, b;
     Face::moodRingColor(r, g, b);
     Face::LedLight lights[Board::kLedRingCount];
-    Face::ledRingLights(Face::effectiveFaceParams(), Board::kLedRingFrontTurns,
-                        Board::kLedRingClockwise, lights, Board::kLedRingCount);
+    Face::ledRingBlendedLights(Board::kLedRingFrontTurns, Board::kLedRingClockwise, lights,
+                               Board::kLedRingCount);
     for (uint8_t i = 0; i < Board::kLedRingCount; ++i) {
       LedRing::setPixel(i, r, g, b, lights[i].scale, lights[i].add);
     }

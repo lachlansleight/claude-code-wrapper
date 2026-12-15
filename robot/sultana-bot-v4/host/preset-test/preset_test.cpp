@@ -7,6 +7,9 @@
 // then a variant of it is made active: triggers moved to other verbs, some
 // playing nothing, other colours and another resting emotion.
 //
+// Then the LED ring across a verb change (src/face/LedSpotlight.cpp): each
+// verb's ring keeps playing while the fade blends their lights.
+//
 // Then the blob loader (src/face/PresetBlob.cpp): that a preset written as a
 // blob loads back as itself, and that every damaged blob is refused. This
 // test is built with the sanitizers on, so a loader that read or wrote out
@@ -30,8 +33,10 @@
 #include "blob_writer.h"
 #include "face/FacePreset.h"
 #include "face/FrameController.h"
+#include "face/LedSpotlight.h"
 #include "face/PresetBlob.h"
 #include "face/SceneTypes.h"
+#include "face/VerbTimeline.h"
 #include "PresetStore_host.h"
 #include "app/StoredPreset.h"
 #include "hal/PresetStore.h"
@@ -275,6 +280,175 @@ void testVariant() {
   start();
   check(&FaceConfig::active() == &FaceConfig::builtin(), "setActive(nullptr) restores the built-in");
   check(VerbSystem::currentTrigger() == Trigger::Asleep, "and it starts asleep again");
+}
+
+// The ring across a verb change: no field is blended, so a spotlight that
+// has turned part of the way round is never carried back. Each verb keeps
+// playing on its own clock and their lights are mixed.
+void testLedDissolve() {
+  using Face::FieldIndex;
+  using Face::LedLight;
+  constexpr uint8_t kLeds = 8;
+  const Preset& builtin = FaceConfig::builtin();
+  if (builtin.verbCount < 3) {
+    printf("FAILED  the built-in has too few verbs to test the ring with\n");
+    ++gFailures;
+    return;
+  }
+  const Face::Expression spin = builtin.verbExpressions[1];
+  const Face::Expression still = builtin.verbExpressions[2];
+
+  auto set = [](FaceConfig::VerbKeyframe& kf, FieldIndex field, int16_t value) {
+    FaceConfig::KeyframeOverride& o = kf.overrides[kf.override_count++];
+    o.field = (uint8_t)field;
+    o.targetValue = value;
+    o.strength = 100;
+  };
+
+  // "spin" takes a one-LED spotlight three times round each second, which is
+  // one LED every 125 / 3 ms. "still" holds one a quarter turn round, on LED 2.
+  static FaceConfig::VerbTimeline timelines[2];
+  memset(timelines, 0, sizeof(timelines));
+  timelines[0].verb = spin;
+  timelines[0].loop_duration_ms = 1000;
+  timelines[0].keyframe_count = 2;
+  set(timelines[0].keyframes[0], FieldIndex::LedSpotBrightness, 1000);
+  set(timelines[0].keyframes[0], FieldIndex::LedSpotSize, 125);
+  set(timelines[0].keyframes[0], FieldIndex::LedSpotPos, 0);
+  timelines[0].keyframes[1].time_ms = 1000;
+  set(timelines[0].keyframes[1], FieldIndex::LedSpotPos, 3000);
+  timelines[1].verb = still;
+  timelines[1].keyframe_count = 1;
+  set(timelines[1].keyframes[0], FieldIndex::LedSpotBrightness, 1000);
+  set(timelines[1].keyframes[0], FieldIndex::LedSpotSize, 125);
+  set(timelines[1].keyframes[0], FieldIndex::LedSpotPos, 250);
+
+  Preset variant = builtin;
+  variant.verbTimelines = timelines;
+  variant.verbTimelineCount = 2;
+  FaceConfig::setActive(&variant);
+
+  // The emotion under the verbs: every LED at 0.3, no spotlight.
+  Face::FaceParams emotion{};
+  emotion.led_brightness = {300, 50};
+  emotion.led_spot_brightness = {0, 50};
+  emotion.led_spot_size = {200, 50};
+  emotion.led_spot_pos = {0, 50};
+
+  LedLight lights[kLeds];
+  auto read = [&]() { Face::ledRingBlendedLights(0.0f, true, lights, kLeds); };
+  // True if the spotlight adds `add[i]` to LED i, and every LED is at 0.3.
+  auto spotIs = [&](const float* add) {
+    for (uint8_t i = 0; i < kLeds; ++i) {
+      if (fabsf(lights[i].add - add[i]) > 0.002f) return false;
+      if (fabsf(lights[i].scale - 0.3f) > 0.002f) return false;
+    }
+    return true;
+  };
+
+  // spin alone. 250 ms in, the spotlight is three quarters of a turn round.
+  uint32_t now = 5000;
+  Face::ledRingBlendReset();
+  Face::ledRingBlendTick(spin, now, 0, emotion);
+  now += 250;
+  Face::ledRingBlendTick(spin, now, 250, emotion);
+  read();
+  {
+    const float want[kLeds] = {0, 0, 0, 0, 0, 0, 1, 0};
+    check(spotIs(want) && Face::ledRingBlendLayerCount() == 1,
+          "one verb lights the ring as its timeline says");
+  }
+
+  // The verb ends. It was at 0.75 turns, and the emotion's position is 0:
+  // blending the field would sweep the spotlight back across LEDs 7 and 0.
+  // Instead it goes on at its own speed, dimming, and every step of the way
+  // is the verb's ring and the emotion's ring mixed.
+  bool mixed = true;
+  bool counted = true;
+  for (uint32_t dt = 1; dt < Face::kVerbTransitionDurMs; ++dt) {
+    Face::ledRingBlendTick(Face::kNoExpression, now + dt, 0, emotion);
+    read();
+    Face::FaceParams row = emotion;
+    bool has[(size_t)FieldIndex::Count];
+    Face::ParamI16 vals[(size_t)FieldIndex::Count];
+    Face::sampleVerbTimeline(spin, 250 + dt, has, vals);
+    for (uint8_t f = 0; f < (uint8_t)FieldIndex::Count; ++f) {
+      if (has[f]) Face::fieldMutRef(row, (FieldIndex)f) = vals[f];
+    }
+    LedLight verbLights[kLeds];
+    Face::ledRingLights(row, 0.0f, true, verbLights, kLeds);
+    const float left = 1.0f - (float)dt / (float)Face::kVerbTransitionDurMs;
+    for (uint8_t i = 0; i < kLeds; ++i) {
+      if (fabsf(lights[i].add - left * verbLights[i].add) > 0.002f) mixed = false;
+      if (fabsf(lights[i].scale - 0.3f) > 0.002f) mixed = false;
+    }
+    if (Face::ledRingBlendLayerCount() != 2) counted = false;
+  }
+  check(mixed, "a verb that ends keeps turning its spotlight while it dims");
+  check(counted, "the verb that ended is shown until the fade is over");
+
+  // Half way through that fade the verb is 500 ms in: 1.5 turns, LED 4.
+  Face::ledRingBlendReset();
+  Face::ledRingBlendTick(spin, now, 250, emotion);
+  Face::ledRingBlendTick(Face::kNoExpression, now, 0, emotion);
+  Face::ledRingBlendTick(Face::kNoExpression, now + 250, 0, emotion);
+  read();
+  {
+    const float want[kLeds] = {0, 0, 0, 0, 0.5f, 0, 0, 0};
+    check(spotIs(want), "half way out, the spotlight is where the verb has taken it, at half");
+  }
+  Face::ledRingBlendTick(Face::kNoExpression, now + 500, 0, emotion);
+  read();
+  {
+    const float want[kLeds] = {0, 0, 0, 0, 0, 0, 0, 0};
+    check(spotIs(want) && Face::ledRingBlendLayerCount() == 1,
+          "after the fade only the emotion is left");
+  }
+
+  // Verb to verb: both spotlights show, one dimming as the other brightens.
+  now = 9000;
+  Face::ledRingBlendReset();
+  Face::ledRingBlendTick(spin, now, 250, emotion);
+  Face::ledRingBlendTick(still, now, 0, emotion);
+  Face::ledRingBlendTick(still, now + 250, 250, emotion);
+  read();
+  {
+    const float want[kLeds] = {0, 0, 0.5f, 0, 0.5f, 0, 0, 0};
+    check(spotIs(want), "between two verbs both spotlights show, each where its verb has it");
+  }
+
+  // A third arrives half way through. The two already there keep the half
+  // each had and fade out together, the first still turning: 750 ms in it
+  // is at 2.25 turns, LED 2, where the other one is.
+  Face::ledRingBlendTick(Face::kNoExpression, now + 250, 0, emotion);
+  check(Face::ledRingBlendLayerCount() == 3, "a verb arriving during a fade joins it");
+  Face::ledRingBlendTick(Face::kNoExpression, now + 375, 0, emotion);
+  read();
+  {
+    // 625 ms in the spinning one is at 1.875 turns, LED 7.
+    const float want[kLeds] = {0, 0, 0.375f, 0, 0, 0, 0, 0.375f};
+    check(spotIs(want), "the verbs it interrupted keep their shares and keep playing");
+  }
+  Face::ledRingBlendTick(Face::kNoExpression, now + 750, 0, emotion);
+  check(Face::ledRingBlendLayerCount() == 1, "and are gone when its fade is over");
+
+  // More verbs than there are layers, all inside one fade: the faintest is
+  // dropped and the rest still add up to the whole ring.
+  Face::ledRingBlendReset();
+  bool whole = true;
+  for (uint32_t i = 0; i < 12; ++i) {
+    const Face::Expression e = i % 3 == 0 ? spin : (i % 3 == 1 ? still : Face::kNoExpression);
+    Face::ledRingBlendTick(e, now + i * 40, i * 40, emotion);
+    read();
+    for (uint8_t led = 0; led < kLeds; ++led) {
+      if (fabsf(lights[led].scale - 0.3f) > 0.002f) whole = false;
+    }
+  }
+  check(whole && Face::ledRingBlendLayerCount() <= 4,
+        "verbs changing faster than they fade never dim or brighten the ring");
+
+  FaceConfig::setActive(nullptr);
+  Face::ledRingBlendReset();
 }
 
 // The fixtures never show a face that holds still, or one asleep with no
@@ -1363,6 +1537,7 @@ int main() {
   testWellFormed(FaceConfig::builtin());
   testVariant();
   testBreathing();
+  testLedDissolve();
   testBlobRoundTrip();
   testBlobVariant();
   testBlobDamage();

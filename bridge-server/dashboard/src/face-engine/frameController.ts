@@ -52,7 +52,8 @@ import {
 import { TFTSprite, tft } from "./tftSprite";
 import type { BlendTriangle, EmotionTriangulationTable } from "./types";
 import { kVerbTransitionDurMs } from "./engineBase";
-import { ledLinearRgb, ledRingLights } from "./ledRing";
+import { type LedLight, ledLinearRgb, ledRingLights } from "./ledRing";
+import { createLedRingBlend } from "./ledRingBlend";
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from "./screenGeometry";
 import {
     isVerbExpression,
@@ -316,6 +317,10 @@ export function createFrameController(opts: CreateFrameControllerOptions): Frame
     let sLastSettingsVersion = 0;
 
     let sCurrentParams: FaceParams = faceParamsFromIndexed(sSmoothed);
+    // The LED ring: dissolved between verbs by ledBlend (see ledRingBlend.ts),
+    // or straight from the row in static mode. Null until the first tick.
+    const ledBlend = createLedRingBlend();
+    let sLedLights: LedLight[] | null = null;
     let sLiveBlinkAmt = 0;
     let sLiveGdx = 0;
     let sLiveGdy = 0;
@@ -743,6 +748,8 @@ export function createFrameController(opts: CreateFrameControllerOptions): Frame
             strength: 0,
         }));
         sampleEffectiveVerb(exprEnum, t, verbTime, verbHas, verbVals, resolveLiveVerbTable);
+        ledBlend.tick(exprEnum, t, verbTime, sSmoothed, resolveLiveVerbTable);
+        sLedLights = ledBlend.lights();
 
         let combined = combineEmotionVerbFace(sSmoothed, verbHas, verbVals);
         updateArmOffset(t, combined, armVerbTimeMs(exprEnum, verbTime));
@@ -848,6 +855,8 @@ export function createFrameController(opts: CreateFrameControllerOptions): Frame
             );
         }
         sCurrentParams = { ...p };
+        // A row set by hand lights the ring as it says, with no verb to fade from.
+        sLedLights = ledRingLights(p);
         sLastRendered = indexedFromFaceParams(p);
         pushSpriteToCanvas();
     }
@@ -893,6 +902,8 @@ export function createFrameController(opts: CreateFrameControllerOptions): Frame
             verbVals,
             resolveLiveVerbTable
         );
+        ledBlend.tick(blendVerbPhaseExpr, t, blendVerbTimeMs, sSmoothed, resolveLiveVerbTable);
+        sLedLights = ledBlend.lights();
 
         let combined = combineEmotionVerbFace(sSmoothed, verbHas, verbVals);
         const armVerbMs =
@@ -987,6 +998,8 @@ export function createFrameController(opts: CreateFrameControllerOptions): Frame
             sprite = new TFTSprite(SCREEN_WIDTH, SCREEN_HEIGHT);
             outputCanvas = canvas;
             resetVerbTransition();
+            ledBlend.reset();
+            sLedLights = null;
             sSmoothed = cloneFaceParamsIndexed(faceConfig.baseTargets[0]!);
             sLastRendered = cloneFaceParamsIndexed(faceConfig.baseTargets[0]!);
             sLastExprIdx = -1;
@@ -1289,8 +1302,9 @@ export function createFrameController(opts: CreateFrameControllerOptions): Frame
         },
         ledRing(): LedRingState {
             const p = sCurrentParams;
+            const lights = sLedLights ?? ledRingLights(p);
             return {
-                leds: ledRingLights(p).map(light => ledLinearRgb(p.ring_r, p.ring_g, p.ring_b, light)),
+                leds: lights.map(light => ledLinearRgb(p.ring_r, p.ring_g, p.ring_b, light)),
             };
         },
 

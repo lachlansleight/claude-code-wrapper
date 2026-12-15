@@ -148,6 +148,18 @@ keyframe, and every emotion holds them, so the ring has values with or
 without a verb. `loop()` sets the ring after each `Face::tick`
 (`updateLedRing` in `sultana-bot-v4.ino`).
 
+When the verb changes, the ring dissolves; it does not blend the four fields
+as the face blends its own. Blending would carry a spotlight that has turned
+to 1.7 back to 0 in half a second, a fast spin that no timeline holds. So
+the ring keeps each verb that is still fading, playing its own timeline on
+its own clock, and mixes the lights they give: over the 500 ms of a verb
+change the old spotlight goes on turning as it dims, and the new one
+brightens where its verb has it. A verb that arrives during a fade joins it,
+and the ones already fading keep their shares. No verb is the emotion's
+values, and fades the same way (`Face::ledRingBlendTick` in
+[`src/face/LedSpotlight.h`](src/face/LedSpotlight.h)). The effective row's
+`led_*` fields are therefore not what the ring shows during a change.
+
 The ring can go into the body at any rotation: set
 `Board::kLedRingFrontTurns` to where the front of the robot is, in turns from
 LED 0 (the first on the data line) in the direction the LEDs are numbered,
